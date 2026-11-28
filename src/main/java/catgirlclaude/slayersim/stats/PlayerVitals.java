@@ -265,6 +265,12 @@ public final class PlayerVitals {
             return true;
         }
 
+        public void restoreMana(double amount, double maxMana) {
+            if (amount > 0.0) {
+                this.currentMana = Math.min(maxMana, this.currentMana + amount);
+            }
+        }
+
         public boolean consumeSoulflow(SkyblockProfile profile, int cost) {
             if (cost <= 0) {
                 return true;

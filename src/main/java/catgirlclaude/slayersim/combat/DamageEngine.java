@@ -2,6 +2,12 @@ package catgirlclaude.slayersim.combat;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.items.WeaponItem;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -15,9 +21,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.EnderMan;
 
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -226,23 +236,89 @@ public final class DamageEngine {
         StatBlock stats = StatPipeline.getStats(attacker);
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
 
-        // Phase 2 custom items will contribute Stat.DAMAGE directly; until then fall back to vanilla hit damage.
+        ItemDef heldDef = ItemRegistry.resolve(attacker.getItemInHand(InteractionHand.MAIN_HAND));
         double weaponDamage = stats.get(Stat.DAMAGE) > 0.0
                 ? stats.get(Stat.DAMAGE)
                 : Math.max(0.0, vanillaAmount);
 
+        double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
+        if (heldDef != null) {
+            ItemData data = heldDef.data();
+            if (heldDef.item() instanceof WeaponItem weaponItem) {
+                additiveBonus += weaponItem.getBonusAdditiveDamagePercent(attacker, target, data);
+            }
+            additiveBonus += computeMeleeEnchantBonusPercent(stats, mobState, target, data);
+            if (heldDef.getReforge() == Reforge.FABLED && ThreadLocalRandom.current().nextDouble() < 0.25) {
+                additiveBonus += ThreadLocalRandom.current().nextDouble(0.0, 15.0);
+            }
+        }
+
         DamageContext ctx = DamageContext.melee(
                 weaponDamage,
-                CombatXpManager.getCombatDamageBonusPercent(combatLevel),
+                additiveBonus,
                 1.0,
                 mobState.getDefense()
         );
 
         mobState.setInvulnerableUntilTick(now + computeInvulnerabilityTicks(stats.get(Stat.BONUS_ATTACK_SPEED)));
-        return applyPlayerHitToMob(attacker, target, level, stats, profile, mobState, ctx);
+        DamageResult result = applyPlayerHitToMob(attacker, target, level, stats, profile, mobState, ctx);
+        if (heldDef != null) {
+            ItemData data = heldDef.data();
+            if (heldDef.item() instanceof WeaponItem weaponItem) {
+                weaponItem.onMeleeHit(attacker, target, data, result);
+            }
+            PlayerVitals.State vitals = PlayerVitals.getOrCreate(attacker, stats);
+            int syphonLvl = data.getEnchantLevel(Enchant.SYPHON);
+            if (syphonLvl > 0 && result.critical()) {
+                double heal = Enchant.SYPHON.getSyphonHealAmount(syphonLvl, stats.get(Stat.HEALTH), stats.get(Stat.CRIT_DAMAGE));
+                vitals.heal(heal, stats);
+            }
+            int manaStealLvl = data.getEnchantLevel(Enchant.MANA_STEAL);
+            if (manaStealLvl > 0) {
+                double maxMana = PlayerVitals.computeMaxMana(stats.get(Stat.INTELLIGENCE));
+                double restored = Enchant.MANA_STEAL.getManaStealRestore(manaStealLvl, maxMana);
+                vitals.restoreMana(restored, maxMana);
+            }
+        }
+        return true;
     }
 
-    public static boolean applyPlayerHitToMob(
+    private static double computeMeleeEnchantBonusPercent(
+            StatBlock stats,
+            MobHealthManager.SkyblockMobState mobState,
+            LivingEntity target,
+            ItemData data
+    ) {
+        double bonus = 0.0;
+        bonus += Enchant.SHARPNESS.getSharpnessBonusPercent(data.getEnchantLevel(Enchant.SHARPNESS));
+        if (target.getType().builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) {
+            bonus += Enchant.SMITE.getSmiteBonusPercent(data.getEnchantLevel(Enchant.SMITE));
+        }
+        if (target instanceof EnderMan) {
+            bonus += Enchant.ENDER_SLAYER.getEnderSlayerBonusPercent(data.getEnchantLevel(Enchant.ENDER_SLAYER));
+        }
+        if (target instanceof Blaze) {
+            bonus += Enchant.SMOLDERING.getSmolderingBonusPercent(data.getEnchantLevel(Enchant.SMOLDERING));
+        }
+        bonus += Enchant.GIANT_KILLER.getGiantKillerBonusPercent(
+                data.getEnchantLevel(Enchant.GIANT_KILLER),
+                stats.get(Stat.HEALTH),
+                mobState.getCurrentHealth()
+        );
+        bonus += Enchant.PROSECUTE.getProsecuteBonusPercent(
+                data.getEnchantLevel(Enchant.PROSECUTE),
+                mobState.getCurrentHealth(),
+                mobState.getMaxHealth()
+        );
+        bonus += Enchant.EXECUTE.getExecuteBonusPercent(
+                data.getEnchantLevel(Enchant.EXECUTE),
+                mobState.getCurrentHealth(),
+                mobState.getMaxHealth()
+        );
+        return bonus;
+    }
+
+    public static DamageResult applyPlayerHitToMob(
             ServerPlayer attacker,
             LivingEntity target,
             ServerLevel level,
@@ -265,7 +341,7 @@ public final class DamageEngine {
         if (killed) {
             withMixinBypass(() -> MobHealthManager.finishKill(target, level));
             CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
-            return true;
+            return result;
         }
 
         if (result.ferocityExtraHits() > 0) {
@@ -291,7 +367,7 @@ public final class DamageEngine {
                 ));
             }
         }
-        return true;
+        return result;
     }
 
     /**

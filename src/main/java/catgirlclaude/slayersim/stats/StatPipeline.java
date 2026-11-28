@@ -3,7 +3,13 @@ package catgirlclaude.slayersim.stats;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.Reforge;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,6 +44,39 @@ public final class StatPipeline {
             if (combatLevel > 0) {
                 acc.addFlat(Stat.CRIT_CHANCE, CombatXpManager.getCombatCritChanceBonus(combatLevel), "Combat Skill");
             }
+        });
+
+        // Held SkyBlock weapon/tool + worn armor + Renowned/Loving + active player buffs
+        registerSource((player, profile, acc) -> {
+            ItemStack mainHand = player.getItemInHand(InteractionHand.MAIN_HAND);
+            ItemDef heldDef = ItemRegistry.resolve(mainHand);
+            if (heldDef != null && !heldDef.item().getCategory().isArmor()) {
+                acc.addBlock(heldDef.computeTotalStats(), "Held:" + heldDef.item().getSkyblockId());
+            }
+
+            int renownedPieces = 0;
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                ItemDef armorDef = ItemRegistry.resolve(player.getItemBySlot(slot));
+                if (armorDef != null && armorDef.item().getCategory().isArmor()) {
+                    acc.addBlock(armorDef.computeTotalStats(), "Armor:" + armorDef.item().getSkyblockId());
+                    Reforge reforge = armorDef.getReforge();
+                    if (reforge == Reforge.RENOWNED) {
+                        renownedPieces++;
+                    } else if (reforge == Reforge.LOVING) {
+                        acc.addFlat(Stat.ABILITY_DAMAGE, 5.0, "Reforge:Loving");
+                    }
+                }
+            }
+
+            if (renownedPieces > 0) {
+                double factor = Math.pow(1.01, renownedPieces);
+                for (Stat stat : Stat.values()) {
+                    acc.addMultiplicative(stat, factor, "Reforge:Renowned");
+                }
+            }
+
+            long tick = player.level().getServer().getTickCount();
+            PlayerBuffManager.contributeToStats(player.getUUID(), tick, acc);
         });
     }
 

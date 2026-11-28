@@ -4,6 +4,10 @@ import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.commands.DebugCommands;
+import catgirlclaude.slayersim.commands.ItemCommands;
+import catgirlclaude.slayersim.items.AbilityDispatcher;
+import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -24,9 +28,13 @@ public class Slayersim implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                DebugCommands.register(dispatcher)
-        );
+        ItemRegistry.registerDefaults();
+        AbilityDispatcher.register();
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            DebugCommands.register(dispatcher);
+            ItemCommands.register(dispatcher);
+        });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.getPlayer();
@@ -38,9 +46,18 @@ public class Slayersim implements ModInitializer {
             ServerPlayer player = handler.getPlayer();
             StatPipeline.invalidate(player.getUUID());
             PlayerVitals.remove(player.getUUID());
+            PlayerBuffManager.clearPlayer(player.getUUID());
+            AbilityDispatcher.clearPlayer(player.getUUID());
+        });
+
+        ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) -> {
+            if (entity instanceof ServerPlayer player) {
+                StatPipeline.invalidate(player.getUUID());
+            }
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            PlayerBuffManager.tick(server);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 StatBlock stats = StatPipeline.getStats(player);
                 PlayerVitals.tick(player, stats);
@@ -56,12 +73,14 @@ public class Slayersim implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             StatPipeline.clearCache();
             PlayerVitals.clearAll();
+            PlayerBuffManager.clearAll();
+            AbilityDispatcher.clearAll();
             MobHealthManager.clear();
             DamageNumbers.clearAll();
             DamageEngine.clearFerocityQueue();
         });
 
-        LOGGER.info("SlayerSim initialized (server-side combat & stats core active).");
+        LOGGER.info("SlayerSim initialized ({} SkyBlock items registered).", ItemRegistry.allIds().size());
     }
 
     public static Identifier id(String path) {

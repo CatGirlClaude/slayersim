@@ -1,0 +1,178 @@
+package catgirlclaude.slayersim.items;
+
+import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.stats.StatPipeline;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Routes player click events on {@link AbilityItem}s with anti-double-click protection,
+ * cooldown enforcement, Ultimate Wise Mana scaling, and Soulflow checks.
+ */
+public final class AbilityDispatcher {
+
+    private static final Map<String, Long> LAST_TRIGGER_TICK = new ConcurrentHashMap<>();
+    private static final Map<String, Long> COOLDOWNS = new ConcurrentHashMap<>();
+
+    private AbilityDispatcher() {
+    }
+
+    public static void register() {
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            boolean handled = dispatch(sp, sp.getItemInHand(hand), resolveRightClick(sp));
+            return handled ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+        });
+
+        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
+            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            boolean handled = dispatch(sp, sp.getItemInHand(hand), resolveRightClick(sp));
+            return handled ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+        });
+
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            boolean handled = dispatch(sp, sp.getItemInHand(hand), resolveLeftClick(sp));
+            return handled ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+        });
+
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            dispatch(sp, sp.getItemInHand(hand), resolveLeftClick(sp));
+            return InteractionResult.PASS;
+        });
+    }
+
+    private static AbilityItem.AbilityTrigger resolveRightClick(ServerPlayer player) {
+        return player.isShiftKeyDown()
+                ? AbilityItem.AbilityTrigger.SHIFT_RIGHT_CLICK
+                : AbilityItem.AbilityTrigger.RIGHT_CLICK;
+    }
+
+    private static AbilityItem.AbilityTrigger resolveLeftClick(ServerPlayer player) {
+        return player.isShiftKeyDown()
+                ? AbilityItem.AbilityTrigger.SHIFT_LEFT_CLICK
+                : AbilityItem.AbilityTrigger.LEFT_CLICK;
+    }
+
+    private static boolean dispatch(ServerPlayer player, ItemStack stack, AbilityItem.AbilityTrigger trigger) {
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null || !(def.item() instanceof AbilityItem abilityItem)) {
+            return false;
+        }
+
+        AbilityItem.AbilityDefinition ability = abilityItem.getAbilities(def.data()).stream()
+                .filter(a -> a.trigger() == trigger)
+                .findFirst()
+                .orElse(null);
+
+        // Fallback: if player sneaks and item only defines non-sneak trigger, allow firing it
+        if (ability == null && trigger == AbilityItem.AbilityTrigger.SHIFT_RIGHT_CLICK) {
+            ability = abilityItem.getAbilities(def.data()).stream()
+                    .filter(a -> a.trigger() == AbilityItem.AbilityTrigger.RIGHT_CLICK)
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (ability == null && trigger == AbilityItem.AbilityTrigger.SHIFT_LEFT_CLICK) {
+            ability = abilityItem.getAbilities(def.data()).stream()
+                    .filter(a -> a.trigger() == AbilityItem.AbilityTrigger.LEFT_CLICK)
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (ability == null) {
+            return false;
+        }
+
+        long now = player.level().getServer().getTickCount();
+        String clickType = (trigger == AbilityItem.AbilityTrigger.RIGHT_CLICK || trigger == AbilityItem.AbilityTrigger.SHIFT_RIGHT_CLICK)
+                ? "R"
+                : "L";
+        String dedupKey = player.getUUID() + ":" + clickType;
+        Long prevTick = LAST_TRIGGER_TICK.get(dedupKey);
+        if (prevTick != null && prevTick == now) {
+            return true;
+        }
+        LAST_TRIGGER_TICK.put(dedupKey, now);
+
+        String cdKey = player.getUUID() + ":" + def.item().getSkyblockId() + ":" + ability.name();
+        Long readyAt = COOLDOWNS.get(cdKey);
+        if (readyAt != null && now < readyAt) {
+            double remainingSec = (readyAt - now) / 20.0;
+            player.sendSystemMessage(Component.literal(String.format(
+                    Locale.ROOT, "This ability is on cooldown for %.1fs.", remainingSec
+            )).withStyle(ChatFormatting.RED));
+            return true;
+        }
+
+        StatBlock stats = StatPipeline.getStats(player);
+        PlayerVitals.State vitals = PlayerVitals.getOrCreate(player, stats);
+        double effectiveManaCost = ability.manaCost() * def.getManaCostMultiplier();
+
+        if (vitals.getCurrentMana() + vitals.getOverflowMana() < effectiveManaCost) {
+            player.sendSystemMessage(Component.literal("NOT ENOUGH MANA!").withStyle(ChatFormatting.RED));
+            return true;
+        }
+
+        var profile = catgirlclaude.slayersim.data.ProfileManager.getProfile(player);
+        if (profile.getSoulflow() < ability.soulflowCost()) {
+            player.sendSystemMessage(Component.literal("NOT ENOUGH SOULFLOW!").withStyle(ChatFormatting.RED));
+            return true;
+        }
+
+        boolean executed = abilityItem.onAbilityUse(player, stack, def.data(), ability);
+        if (!executed) {
+            return true;
+        }
+
+        vitals.consumeMana(effectiveManaCost);
+        vitals.consumeSoulflow(profile, ability.soulflowCost());
+        if (ability.cooldownTicks() > 0) {
+            COOLDOWNS.put(cdKey, now + ability.cooldownTicks());
+        }
+
+        if (effectiveManaCost > 0 || ability.soulflowCost() > 0) {
+            player.sendSystemMessage(
+                    Component.literal("Used " + ability.name() + "! ")
+                            .withStyle(ChatFormatting.GOLD)
+                            .append(Component.literal(String.format(Locale.ROOT, "(-%.0f Mana)", effectiveManaCost))
+                                    .withStyle(ChatFormatting.AQUA)),
+                    true
+            );
+        }
+        return true;
+    }
+
+    public static void clearPlayer(UUID playerId) {
+        String prefix = playerId.toString() + ":";
+        LAST_TRIGGER_TICK.keySet().removeIf(k -> k.startsWith(prefix));
+        COOLDOWNS.keySet().removeIf(k -> k.startsWith(prefix));
+    }
+
+    public static void clearAll() {
+        LAST_TRIGGER_TICK.clear();
+        COOLDOWNS.clear();
+    }
+}

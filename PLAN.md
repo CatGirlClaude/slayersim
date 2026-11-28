@@ -125,15 +125,15 @@ catgirlclaude.slayersim/
 - [x] **Unit tests**: verify damage formulas, Defense/Vitality scaling, and stat pipeline aggregation.
 
 ### Phase 2: Item System, Enchantments, Reforges, and Upgrades
-- [ ] **Item framework (`items/`)** inspired by `strad-dev/m7`:
+- [x] **Item framework (`items/`)** inspired by `strad-dev/m7`:
   - `SkyblockItem` + capability interfaces (`AbilityItem`, `WeaponItem`, `BowItem`, `WearableItem`, `AttunableItem`, `DeployableItem`).
   - `ItemData` backed by `DataComponents.CUSTOM_DATA` + `ItemDef` + `ItemLoreBuilder` (name colored by effective rarity, formatted stats, ability descriptions, rarity footer).
   - Right/left-click ability dispatcher with cooldowns, Mana/Soulflow consumption, and anti-double-click guards.
-- [ ] **Reforges, Enchantments, and Upgrades**:
+- [x] **Reforges, Enchantments, and Upgrades**:
   - Reforge tables for melee weapons, bows, armor, and equipment (e.g., Withered, Fabled, Ancient, Renowned, Necrotic, Spiritual, Precise, Waxed, Strengthened).
   - Key combat enchantments (Sharpness, Smite, Ender Slayer, Giant Killer, Prosecute/Execute, First/Triple-Strike, Syphon, Critical, Lethality, Thunderlord, Venomous, Smoldering, Mana Steal, Vicious, Champion) and Ultimate Enchants (Swarm, Soul Eater, Ultimate Wise, Chimera, Inferno, Fatal Tempo, Legion, Last Stand, Habanero Tactics).
   - Upgrades: Hot Potato Books, Fuming Potato Books, Recombobulator 3000, Art of War, Gemstones (Jasper, Ruby, Sapphire, Onyx, Opal, Amethyst).
-- [ ] **Developer command `/item` / `/sb give`**: fast item & upgrade testing before adding full sandbox catalog UI.
+- [x] **Developer command `/item` / `/sb give`**: fast item & upgrade testing before adding full sandbox catalog UI.
 
 ### Phase 3: Worlds (Bobby Islands), Sub-Areas, and Warp System
 - [ ] **Void dimensions and Bobby import (`world/`)**:
