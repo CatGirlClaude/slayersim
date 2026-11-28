@@ -44,6 +44,11 @@ public final class WarpManager {
     }
 
     public static boolean warp(ServerPlayer player, String warpNameOrAlias) {
+        if (!SkyblockWorldScope.isActive()) {
+            player.sendSystemMessage(Component.literal("SkyBlock warps are disabled on vanilla worlds. Use 'Play SkyBlock' from the title screen or run /slayersim enableworld and rejoin.")
+                    .withStyle(ChatFormatting.RED));
+            return false;
+        }
         WarpPoint warp = IslandRegistry.getWarp(warpNameOrAlias);
         if (warp == null) {
             player.sendSystemMessage(Component.literal("Unknown warp '" + warpNameOrAlias + "'. Use /warps to list destinations.")

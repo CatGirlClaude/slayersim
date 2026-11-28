@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -48,6 +49,7 @@ public final class ScoreboardManager {
 
     private static final Scoreboard DUMMY_SCOREBOARD = new Scoreboard();
     private static final Map<UUID, List<Component>> SENT_LINES = new ConcurrentHashMap<>();
+    private static final Set<UUID> INITIALIZED_PLAYERS = ConcurrentHashMap.newKeySet();
     private static volatile Function<ServerPlayer, SlayerSidebarStatus> slayerStatusProvider;
 
     private ScoreboardManager() {
@@ -62,6 +64,7 @@ public final class ScoreboardManager {
         player.connection.send(new ClientboundSetObjectivePacket(obj, ClientboundSetObjectivePacket.METHOD_ADD));
         player.connection.send(new ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, obj));
         SENT_LINES.remove(player.getUUID());
+        INITIALIZED_PLAYERS.add(player.getUUID());
         updatePlayer(player);
     }
 
@@ -74,6 +77,9 @@ public final class ScoreboardManager {
     }
 
     public static void updatePlayer(ServerPlayer player) {
+        if (!INITIALIZED_PLAYERS.contains(player.getUUID())) {
+            return;
+        }
         SkyblockProfile profile = ProfileManager.getProfile(player);
         long clockTime = player.level().getOverworldClockTime();
         IslandId island = IslandId.fromDimension(player.level().dimension());
@@ -116,10 +122,12 @@ public final class ScoreboardManager {
     }
 
     public static void removePlayer(ServerPlayer player) {
+        INITIALIZED_PLAYERS.remove(player.getUUID());
         SENT_LINES.remove(player.getUUID());
     }
 
     public static void clearAll() {
+        INITIALIZED_PLAYERS.clear();
         SENT_LINES.clear();
     }
 

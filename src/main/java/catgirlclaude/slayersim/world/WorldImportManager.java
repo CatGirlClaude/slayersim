@@ -58,6 +58,10 @@ public final class WorldImportManager {
     }
 
     public static void onServerStarting(MinecraftServer server) {
+        onServerStarting(server, false);
+    }
+
+    public static void onServerStarting(MinecraftServer server, boolean forceImport) {
         Path worldsDir = getWorldsConfigDir();
         Path savesDir = FabricLoader.getInstance().getGameDir().resolve("saves");
         try {
@@ -84,7 +88,7 @@ public final class WorldImportManager {
             Slayersim.LOGGER.error("Failed to prepare world import directories", e);
         }
 
-        Path saveRoot = server.getWorldPath(LevelResource.ROOT);
+        Path saveRoot = SkyblockWorldScope.normalizeSaveRoot(server.getWorldPath(LevelResource.ROOT));
         for (IslandId island : IslandId.values()) {
             Path targetRegionDir = saveRoot
                     .resolve("dimensions")
@@ -97,12 +101,13 @@ public final class WorldImportManager {
                 if (sourceDir == null) {
                     continue;
                 }
-                ImportReport report = importRegionFiles(sourceDir, targetRegionDir);
+                ImportReport report = importRegionFiles(sourceDir, targetRegionDir, forceImport);
                 if (report.copiedCount() > 0) {
                     SlayerSimLogger.info(
                             SlayerSimLogger.Category.WORLD,
                             "Imported " + report.copiedCount() + " .mca region file(s) for island '" + island.getId()
-                                    + "' from '" + sourceDir + "' (skipped " + report.skippedCount() + " non-.mca file(s))."
+                                    + "' from '" + sourceDir + "' (skipped " + report.skippedCount()
+                                    + " non-.mca file(s), force=" + forceImport + ")."
                     );
                 }
             } catch (IOException e) {
@@ -200,17 +205,36 @@ public final class WorldImportManager {
         }
     }
 
-    /**
-     * Copies {@code *.mca} files from {@code sourceDir} to {@code targetRegionDir} if the target
-     * directory has no existing {@code *.mca} files. Works across both disk and JAR filesystems.
-     */
     public static ImportReport importRegionFiles(Path sourceDir, Path targetRegionDir) throws IOException {
+        return importRegionFiles(sourceDir, targetRegionDir, false);
+    }
+
+    /**
+     * Copies {@code *.mca} files from {@code sourceDir} to {@code targetRegionDir}. When
+     * {@code forceOverwrite} is false, skips if {@code targetRegionDir} already has {@code *.mca} files;
+     * when true, deletes stale {@code *.mca} files first and re-imports cleanly.
+     */
+    public static ImportReport importRegionFiles(
+            Path sourceDir,
+            Path targetRegionDir,
+            boolean forceOverwrite
+    ) throws IOException {
         if (sourceDir == null || !Files.isDirectory(sourceDir)) {
             return new ImportReport(0, 0, false);
         }
 
-        if (hasAnyMcaFile(targetRegionDir)) {
+        if (!forceOverwrite && hasAnyMcaFile(targetRegionDir)) {
             return new ImportReport(0, 0, true);
+        }
+
+        if (forceOverwrite && Files.isDirectory(targetRegionDir)) {
+            try (Stream<Path> existing = Files.list(targetRegionDir)) {
+                for (Path oldFile : (Iterable<Path>) existing::iterator) {
+                    if (Files.isRegularFile(oldFile) && isMcaFile(oldFile)) {
+                        Files.deleteIfExists(oldFile);
+                    }
+                }
+            }
         }
 
         int copied = 0;

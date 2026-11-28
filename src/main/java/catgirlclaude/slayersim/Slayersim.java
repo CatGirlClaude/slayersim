@@ -58,6 +58,9 @@ public class Slayersim implements ModInitializer {
         NpcManager.registerEvents();
 
         WarpManager.registerIslandChangeListener((player, island) -> {
+            if (!SkyblockWorldScope.isActive()) {
+                return;
+            }
             ProfileManager.getProfile(player).setLastIslandId(island.getId());
             ScoreboardManager.updatePlayer(player);
             TabListManager.updatePlayer(player);
@@ -75,7 +78,9 @@ public class Slayersim implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             if (SkyblockWorldScope.evaluateForServer(server)) {
-                WorldImportManager.onServerStarting(server);
+                boolean forceImport = SkyblockWorldScope.needsIslandImport(server);
+                WorldImportManager.onServerStarting(server, forceImport);
+                SkyblockWorldScope.markIslandsImported(server);
             }
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {

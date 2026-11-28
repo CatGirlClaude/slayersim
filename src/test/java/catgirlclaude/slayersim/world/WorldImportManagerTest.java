@@ -56,6 +56,13 @@ class WorldImportManagerTest {
         assertTrue(report.targetAlreadyPopulated());
         assertEquals(0, report.copiedCount());
         assertEquals("existing-data", Files.readString(target.resolve("r.0.0.mca")));
+
+        Files.writeString(target.resolve("r.99.99.mca"), "stale-empty-void");
+        WorldImportManager.ImportReport forced = WorldImportManager.importRegionFiles(source, target, true);
+        assertFalse(forced.targetAlreadyPopulated());
+        assertEquals(1, forced.copiedCount());
+        assertEquals("new-data", Files.readString(target.resolve("r.0.0.mca")));
+        assertFalse(Files.exists(target.resolve("r.99.99.mca")));
     }
 
     @Test

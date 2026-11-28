@@ -130,8 +130,11 @@ public final class TabListManager {
     }
 
     public static void updatePlayer(ServerPlayer player) {
+        if (!SENT_CELLS.containsKey(player.getUUID())) {
+            return;
+        }
         Component[] next = buildCells(player);
-        Component[] prev = SENT_CELLS.computeIfAbsent(player.getUUID(), k -> new Component[TOTAL_SLOTS]);
+        Component[] prev = SENT_CELLS.get(player.getUUID());
 
         List<ClientboundPlayerInfoUpdatePacket.Entry> changed = new ArrayList<>();
         for (int i = 0; i < TOTAL_SLOTS; i++) {

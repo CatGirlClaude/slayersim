@@ -25,17 +25,25 @@ class SkyblockWorldScopeAndLoggingTest {
     }
 
     @Test
-    void skyblockWorldScopeDetectsDedicatedFolderAndMarker(@TempDir Path tempDir) throws IOException {
+    void skyblockWorldScopeDetectsDedicatedFolderTrailingDotAndImportState(@TempDir Path tempDir) throws IOException {
         Path dedicated = tempDir.resolve(SkyblockWorldScope.DEDICATED_WORLD_FOLDER);
         Files.createDirectories(dedicated);
         assertTrue(SkyblockWorldScope.isSkyblockSaveDir(dedicated));
+        // Regression test: Minecraft's server.getWorldPath(LevelResource.ROOT) appends "."
+        assertTrue(SkyblockWorldScope.isSkyblockSaveDir(dedicated.resolve(".")));
+
+        assertTrue(SkyblockWorldScope.needsIslandImport(dedicated.resolve(".")));
+        SkyblockWorldScope.markIslandsImported(dedicated.resolve("."));
+        assertFalse(SkyblockWorldScope.needsIslandImport(dedicated));
 
         Path vanilla = tempDir.resolve("New World");
         Files.createDirectories(vanilla);
         assertFalse(SkyblockWorldScope.isSkyblockSaveDir(vanilla));
+        assertFalse(SkyblockWorldScope.isSkyblockSaveDir(vanilla.resolve(".")));
 
         Files.writeString(vanilla.resolve(SkyblockWorldScope.MARKER_FILE), "slayersim=true\n");
         assertTrue(SkyblockWorldScope.isSkyblockSaveDir(vanilla));
+        assertTrue(SkyblockWorldScope.needsIslandImport(vanilla));
     }
 
     @Test
