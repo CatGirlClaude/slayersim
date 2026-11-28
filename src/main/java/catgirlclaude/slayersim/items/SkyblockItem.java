@@ -1,0 +1,74 @@
+package catgirlclaude.slayersim.items;
+
+import catgirlclaude.slayersim.stats.StatBlock;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * Base contract for every custom SkyBlock item (one class per item definition).
+ */
+public interface SkyblockItem {
+
+    String getSkyblockId();
+
+    String getDisplayName();
+
+    Item getVanillaItem();
+
+    Rarity getBaseRarity();
+
+    ItemCategory getCategory();
+
+    StatBlock getBaseStats();
+
+    default List<GemstoneSlot.GemstoneSlotType> getGemstoneSlotTypes() {
+        return List.of();
+    }
+
+    default boolean isStackable() {
+        return getCategory() == ItemCategory.MATERIAL || getCategory() == ItemCategory.MISC;
+    }
+
+    default boolean hasGlint() {
+        return false;
+    }
+
+    default Integer getLeatherColor() {
+        return null;
+    }
+
+    default List<Component> getExtraLore(ItemData data) {
+        return List.of();
+    }
+
+    default StatBlock getExtraStats(ItemData data) {
+        return StatBlock.empty();
+    }
+
+    default ItemData createDefaultData() {
+        ItemData.Builder builder = ItemData.builder(getSkyblockId());
+        if (!isStackable()) {
+            builder.randomUuidIfAbsent();
+        }
+        return builder.build();
+    }
+
+    default ItemStack createItemStack() {
+        return createItemStack(createDefaultData());
+    }
+
+    default ItemStack createItemStack(ItemData data) {
+        ItemStack stack = new ItemStack(getVanillaItem());
+        ItemData.writeTo(stack, data);
+        ItemLoreBuilder.apply(stack, new ItemDef(this, data));
+        return stack;
+    }
+
+    default void rebuildItemStack(ItemStack stack, ItemData updatedData) {
+        ItemData.writeTo(stack, updatedData);
+        ItemLoreBuilder.apply(stack, new ItemDef(this, updatedData));
+    }
+}
