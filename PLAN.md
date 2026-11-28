@@ -7,6 +7,7 @@
 - **Phase 5 gear priority**: prioritize **T4 Voidgloom Melee** first (Atomsplit Katana, Final Destination Armor, Summoning Ring / Reaper Scythe, Ender Dragon & Enderman Pets, healing/utility essentials), followed by Blaze Slayer gear for Phase 7.
 - **Initial worlds**: **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`) — loaded from Anvil region files (`r.X.Z.mca`) extracted from the **Bobby** mod (with datapack **void** dimensions so vanilla terrain never generates outside Bobby chunks).
 - **Dependencies**: **Zero external libraries** (only `fabric-api` + JUnit for tests). Custom lightweight server-side GUI framework (`AbstractContainerMenu` / `ChestMenu`), virtual Scoreboard, and 80-slot Tab List built on native MC `26.1` packets.
+- **Server-first + optional client layer**: All core gameplay, combat, items, worlds, Slayers, and in-game UI remain strictly server-side; an optional, non-vital `client/` layer handles UX polish (revamped title screen, `"Play SkyBlock"` persistent world entry) without ever acting as a gameplay backbone.
 - **Textures & icons**: vanilla textures (vanilla items, dyed leather armor, custom player heads), using **`Skyblock Font` PUA glyphs by default** (`assets/minecraft/font/default.json`: `stats.png` `U+E000`–`U+E02D`, `skills.png` `U+E050`–`U+E05B`, `icons.png` `U+E060`–`U+E068` + `✔`/`✖`, `mobs.png` `U+E070`–`U+E087`) centralized in `ui/SkyblockIcons.java`.
 
 ---
@@ -216,6 +217,11 @@ catgirlclaude.slayersim/
 - [ ] **Correct Hub spawn location**: Move the Hub spawn point in `IslandRegistry` / `WarpManager` to the authentic location in front of the Community Center, facing the Private Island portal.
 - [ ] **Easy NPC system**: Add a lightweight server-side NPC framework (entity/display + skin/nametag + right-click interaction callbacks) for placing interactive SkyBlock NPCs across islands.
 - [ ] **Classic Armor Stand nametag style for damage splashes**: Keep using `Display.TextDisplay` in `DamageNumbers`, but configure its rendering properties (background, shadow/see-through, billboarding, scale) so damage splashes look like classic Minecraft armor stand nametags.
+- [ ] **Optional client-side layer, revamped title screen & dedicated SkyBlock world**:
+  - Add a non-vital `client/` module (`catgirlclaude.slayersim.client`, `client` entrypoint in `fabric.mod.json`) that is never a backbone for core gameplay.
+  - Revamp the main game title screen to look less vanilla and add a **"Play SkyBlock"** button.
+  - Scope SlayerSim to **one persistent dedicated SkyBlock world** rather than injecting SkyBlock into every singleplayer world.
+  - On first entry into SkyBlock, spawn the player on **Private Island** (`slayersim:private_island`) with a welcome message; on subsequent entries, spawn the player at the **spawn point of whichever island they last left on**.
 
 ---
 

@@ -24,12 +24,12 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 - **Gradle dependencies in 26.1**: use standard configurations (`implementation`, `compileOnly`, `include`), **never** deprecated `modImplementation` or `remapJar`.
 - **MC 26.1 class naming**: official Mojang names (e.g., `net.minecraft.resources.Identifier`, `ServerLevel`, `ServerPlayer`, `DataComponents`, `CompoundTag`). Do not use Yarn names (`ResourceLocation` -> `Identifier`, `ServerWorld` -> `ServerLevel`, `NbtCompound` -> `CompoundTag`).
 
-### "Server-Side Only in Singleplayer" & Zero-Dependencies Principle
+### Server-First Architecture, Optional Client Layer & Zero-Dependencies Principle
 - **Zero external dependencies**: the mod's only runtime dependency is `fabric-api` (plus JUnit in `testImplementation`). **Do not add** third-party libraries (e.g., SGui, Polymer, Fantasy) — build all UI and dimension mechanics using native Minecraft `26.1` + Fabric API.
-- The mod is designed for **singleplayer** (integrated server inside the Minecraft client), but **all logic must live strictly on the server side**.
+- The mod is designed for **singleplayer** (integrated server inside the Minecraft client), and **all core gameplay logic, combat, stats, items, worlds, Slayers, and in-game UI** must remain **strictly server-side** using native MC `26.1` server mechanisms. Client-side code must **never** become a backbone or hard requirement for the mod's gameplay.
 - In `fabric.mod.json`, **`"environment": "*"` must be preserved** (setting `"server"` would block loading the mod in singleplayer!).
-- **FORBIDDEN**: importing `net.minecraft.client.*`, creating client-side mixins, custom `Screen`s, custom renderers, or custom packets requiring client-side code.
-- Implement all UI and visual effects exclusively via native server-side mechanisms:
+- **Optional client-side layer (`client/` package)**: non-vital client-side code (`catgirlclaude.slayersim.client`, `client` entrypoint / client mixins) is permitted strictly for launcher/UX polish (e.g., revamped main title screen, `"Play SkyBlock"` entry flow) and future optional enhancements. Server-side packages must **never** import `net.minecraft.client.*`.
+- Implement all core in-game UI and visual effects exclusively via native server-side mechanisms:
   - **GUI**: custom lightweight wrapper over `AbstractContainerMenu` / `ChestMenu` / `SimpleContainer`,
   - **Scoreboard**: per-player virtual scoreboard (packets `ClientboundSetDisplayObjectivePacket`, `ClientboundSetObjectivePacket`, `ClientboundSetScorePacket`),
   - **Tab List**: 80-slot (4×20) SkyBlock layout via fake entries using `ClientboundPlayerInfoUpdatePacket` + `ClientboundTabListPacket`,
