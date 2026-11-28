@@ -4,6 +4,10 @@ import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.world.IslandId;
+import catgirlclaude.slayersim.world.IslandRegistry;
+import catgirlclaude.slayersim.world.WarpPoint;
+import catgirlclaude.slayersim.world.WorldImportManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -45,18 +49,31 @@ public final class PlayerDeathHandler {
         player.resetFallDistance();
 
         ServerLevel level = (ServerLevel) player.level();
-        LevelData.RespawnData respawn = level.getRespawnData();
-        BlockPos pos = respawn.pos();
-        player.teleportTo(
-                level,
-                pos.getX() + 0.5,
-                pos.getY() + 0.1,
-                pos.getZ() + 0.5,
-                Set.of(),
-                respawn.yaw(),
-                respawn.pitch(),
-                true
-        );
+        IslandId island = IslandId.fromDimension(level.dimension());
+        if (island != null) {
+            WarpPoint spawn = IslandRegistry.getDefaultWarp(island);
+            if (spawn.placeholder()) {
+                WorldImportManager.ensureSafetyPlatform(
+                        level,
+                        BlockPos.containing(spawn.x(), spawn.y(), spawn.z()),
+                        island
+                );
+            }
+            player.teleportTo(level, spawn.x(), spawn.y(), spawn.z(), Set.of(), spawn.yaw(), spawn.pitch(), true);
+        } else {
+            LevelData.RespawnData respawn = level.getRespawnData();
+            BlockPos pos = respawn.pos();
+            player.teleportTo(
+                    level,
+                    pos.getX() + 0.5,
+                    pos.getY() + 0.1,
+                    pos.getZ() + 0.5,
+                    Set.of(),
+                    respawn.yaw(),
+                    respawn.pitch(),
+                    true
+            );
+        }
 
         Component msg = killer != null
                 ? Component.literal(" " + SkyblockIcons.SKULL + " ")
