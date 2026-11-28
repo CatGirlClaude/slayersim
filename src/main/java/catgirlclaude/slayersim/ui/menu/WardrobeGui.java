@@ -17,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.Equippable;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Authentic 2-page, 18-slot Hypixel SkyBlock Wardrobe GUI (9 armor sets per page).
@@ -56,11 +57,17 @@ public final class WardrobeGui {
             for (int pieceIdx = 0; pieceIdx < EquipmentStorage.ARMOR_PIECES; pieceIdx++) {
                 ItemStack stored = storage.getWardrobePiece(wardrobeSlot, pieceIdx);
                 if (stored.isEmpty()) {
+                    String lowerPiece = PIECE_NAMES[pieceIdx].toLowerCase(Locale.ROOT);
                     gui.setSlot(pieceIdx, col, MenuIcons.button(
                             COLUMN_PANES[col],
                             "Slot " + (wardrobeSlot + 1) + " " + PIECE_NAMES[pieceIdx],
                             ChatFormatting.GRAY,
-                            List.of(MenuIcons.plain("Click an armor piece in your inventory to store!", ChatFormatting.DARK_GRAY))
+                            List.of(
+                                    MenuIcons.plain("Place a " + lowerPiece + " here to add it", ChatFormatting.GRAY),
+                                    MenuIcons.plain("to the armor set.", ChatFormatting.GRAY),
+                                    Component.empty(),
+                                    MenuIcons.plain("Click a " + lowerPiece + " in your inventory!", ChatFormatting.YELLOW)
+                            )
                     ));
                 } else {
                     final int targetPiece = pieceIdx;
@@ -80,34 +87,55 @@ public final class WardrobeGui {
                 }
             }
 
-            // Row 4: Equip / Unequip / Empty indicator dye
+            // Row 4: Equipped / Ready / Empty indicator dye
             boolean empty = storage.isWardrobeSlotEmpty(wardrobeSlot);
             Item dye;
-            String label;
-            ChatFormatting color;
-            String hint;
+            Component title;
+            List<Component> lore;
             if (isEquipped) {
                 dye = Items.LIME_DYE;
-                label = "Slot " + (wardrobeSlot + 1) + ": Equipped";
-                color = ChatFormatting.GREEN;
-                hint = "Click to unequip armor back to Wardrobe!";
+                title = MenuIcons.line(
+                        MenuIcons.text("Slot " + (wardrobeSlot + 1) + ": ", ChatFormatting.GRAY),
+                        MenuIcons.text("Equipped", ChatFormatting.GREEN)
+                );
+                lore = List.of(
+                        MenuIcons.plain("This armor set is currently", ChatFormatting.GRAY),
+                        MenuIcons.plain("equipped.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to unequip!", ChatFormatting.YELLOW)
+                );
             } else if (!empty) {
                 dye = Items.PINK_DYE;
-                label = "Slot " + (wardrobeSlot + 1) + ": Ready";
-                color = ChatFormatting.LIGHT_PURPLE;
-                hint = "Click to equip this armor set!";
+                title = MenuIcons.line(
+                        MenuIcons.text("Slot " + (wardrobeSlot + 1) + ": ", ChatFormatting.GRAY),
+                        MenuIcons.text("Ready", ChatFormatting.LIGHT_PURPLE)
+                );
+                lore = List.of(
+                        MenuIcons.plain("Equip this armor set onto your", ChatFormatting.GRAY),
+                        MenuIcons.plain("character.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to equip!", ChatFormatting.YELLOW)
+                );
             } else {
                 dye = Items.GRAY_DYE;
-                label = "Slot " + (wardrobeSlot + 1) + ": Empty";
-                color = ChatFormatting.GRAY;
-                hint = "Click while wearing armor to store it here!";
+                title = MenuIcons.line(
+                        MenuIcons.text("Slot " + (wardrobeSlot + 1) + ": ", ChatFormatting.GRAY),
+                        MenuIcons.text("Empty", ChatFormatting.DARK_GRAY)
+                );
+                lore = List.of(
+                        MenuIcons.plain("This wardrobe slot contains no", ChatFormatting.GRAY),
+                        MenuIcons.plain("armor.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click while wearing armor to", ChatFormatting.YELLOW),
+                        MenuIcons.plain("store your equipped set here!", ChatFormatting.YELLOW)
+                );
             }
 
             gui.setSlot(4, col, MenuIcons.button(
                     dye,
-                    label,
-                    color,
-                    List.of(MenuIcons.plain(hint, ChatFormatting.YELLOW))
+                    title,
+                    lore,
+                    isEquipped
             ), (p, s, a) -> {
                 storage.equipOrSwapWardrobeSlot(p, wardrobeSlot);
                 profile.markDirty();
@@ -119,16 +147,16 @@ public final class WardrobeGui {
         if (page == 0) {
             gui.setSlot(5, 8, MenuIcons.button(
                     Items.ARROW,
-                    "Next Page (Slots 10–18)",
+                    "Next Page",
                     ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page 2/2", ChatFormatting.GRAY))
+                    List.of(MenuIcons.plain("Page 2", ChatFormatting.YELLOW))
             ), (p, s, a) -> open(p, 1));
         } else {
             gui.setSlot(5, 0, MenuIcons.button(
                     Items.ARROW,
-                    "Previous Page (Slots 1–9)",
+                    "Previous Page",
                     ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page 1/2", ChatFormatting.GRAY))
+                    List.of(MenuIcons.plain("Page 1", ChatFormatting.YELLOW))
             ), (p, s, a) -> open(p, 0));
         }
 

@@ -10,6 +10,7 @@ import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,9 +20,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Alpha-inspired Centauri Sandbox GUI (6x9) consolidating all sandbox controls
- * (item spawning, Hex upgrades, skill/slayer XP, coins, MP presets, toggles) so the
- * main SkyBlock menus remain 1:1 with live Hypixel SkyBlock.
+ * Alpha Hypixel Network "Centauri" NPC Sandbox GUI (6x9): Featured Items, The Hex,
+ * Loadouts, Skill/Slayer XP, Coin/Soulflow Generators, and Sandbox utilities.
  */
 public final class CentauriGui {
 
@@ -38,16 +38,30 @@ public final class CentauriGui {
         int blazeLvl = profile.getSlayerLevel(SlayerType.BLAZE);
         int mp = MagicalPower.computeEffectiveMp(bag);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Centauri — Alpha Sandbox"));
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.NETHER_STAR,
+                "Centauri",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(
+                        MenuIcons.plain("Alpha Sandbox Assistant", ChatFormatting.DARK_GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Spawn featured items, grant Coins", ChatFormatting.GRAY),
+                        MenuIcons.plain("or Soulflow, max Skills & Slayers,", ChatFormatting.GRAY),
+                        MenuIcons.plain("and open testing utilities.", ChatFormatting.GRAY)
+                )
+        ));
 
         // Row 1: Gear & Loadouts
         gui.setSlot(11, MenuIcons.button(
                 Items.CHEST,
-                "Item Catalog",
+                "Featured Items",
                 ChatFormatting.LIGHT_PURPLE,
                 List.of(
-                        MenuIcons.plain("Spawn any registered SkyBlock weapon,", ChatFormatting.GRAY),
-                        MenuIcons.plain("armor set, or utility item.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Browse and spawn any registered", ChatFormatting.GRAY),
+                        MenuIcons.plain("SkyBlock weapon, armor set, or", ChatFormatting.GRAY),
+                        MenuIcons.plain("utility item.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
@@ -55,7 +69,7 @@ public final class CentauriGui {
 
         gui.setSlot(13, MenuIcons.button(
                 Items.ENCHANTING_TABLE,
-                "The Hex (Item Upgrades)",
+                "The Hex",
                 ChatFormatting.DARK_PURPLE,
                 List.of(
                         MenuIcons.plain("Reforge, enchant, potato book,", ChatFormatting.GRAY),
@@ -67,7 +81,7 @@ public final class CentauriGui {
 
         gui.setSlot(15, MenuIcons.button(
                 Items.BARREL,
-                "Sandbox Loadouts",
+                "Loadouts",
                 ChatFormatting.GOLD,
                 List.of(
                         MenuIcons.plain("Save and swap full combat loadouts.", ChatFormatting.GRAY),
@@ -76,13 +90,14 @@ public final class CentauriGui {
                 )
         ), (p, s, a) -> LoadoutGui.open(p));
 
-        // Row 2: Levels & Currencies
+        // Row 2: Levels & Coin / Soulflow Generators
         gui.setSlot(19, MenuIcons.button(
                 Items.DIAMOND_SWORD,
-                "Combat Skill (" + combatLevel + "/60)",
+                "Max Combat Skill",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain(String.format(Locale.ROOT, "XP: %,.0f", profile.getCombatXp()), ChatFormatting.GRAY),
+                        MenuIcons.kv("Current Level", combatLevel + "/" + CombatXpManager.MAX_LEVEL, ChatFormatting.AQUA),
+                        MenuIcons.kv("Combat XP", String.format(Locale.ROOT, "%,.0f", profile.getCombatXp()), ChatFormatting.YELLOW),
                         Component.empty(),
                         MenuIcons.plain("Left-Click: +5 Levels", ChatFormatting.YELLOW),
                         MenuIcons.plain("Right-Click: Set Combat 60", ChatFormatting.GOLD),
@@ -103,10 +118,11 @@ public final class CentauriGui {
 
         gui.setSlot(21, MenuIcons.button(
                 Items.ENDER_PEARL,
-                "Enderman Slayer (" + endLvl + "/9)",
+                "Enderman Slayer XP",
                 ChatFormatting.DARK_PURPLE,
                 List.of(
-                        MenuIcons.plain(String.format(Locale.ROOT, "XP: %,d", profile.getSlayerXp(SlayerType.ENDERMAN)), ChatFormatting.GRAY),
+                        MenuIcons.kv("Slayer Level", endLvl + "/9", ChatFormatting.AQUA),
+                        MenuIcons.kv("Slayer XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(SlayerType.ENDERMAN)), ChatFormatting.LIGHT_PURPLE),
                         Component.empty(),
                         MenuIcons.plain("Left-Click: +10,000 XP", ChatFormatting.YELLOW),
                         MenuIcons.plain("Right-Click: Set Level 9", ChatFormatting.GOLD),
@@ -125,10 +141,11 @@ public final class CentauriGui {
 
         gui.setSlot(22, MenuIcons.button(
                 Items.BLAZE_POWDER,
-                "Blaze Slayer (" + blazeLvl + "/9)",
+                "Blaze Slayer XP",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain(String.format(Locale.ROOT, "XP: %,d", profile.getSlayerXp(SlayerType.BLAZE)), ChatFormatting.GRAY),
+                        MenuIcons.kv("Slayer Level", blazeLvl + "/9", ChatFormatting.AQUA),
+                        MenuIcons.kv("Slayer XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(SlayerType.BLAZE)), ChatFormatting.YELLOW),
                         Component.empty(),
                         MenuIcons.plain("Left-Click: +10,000 XP", ChatFormatting.YELLOW),
                         MenuIcons.plain("Right-Click: Set Level 9", ChatFormatting.GOLD),
@@ -147,10 +164,10 @@ public final class CentauriGui {
 
         gui.setSlot(24, MenuIcons.button(
                 Items.GOLD_INGOT,
-                "Purse Coins",
+                "Coin Generator",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain(String.format(Locale.ROOT, "Current Purse: %,.0f", profile.getPurse()), ChatFormatting.YELLOW),
+                        MenuIcons.kv("Purse", String.format(Locale.ROOT, "%,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
                         Component.empty(),
                         MenuIcons.plain("Left-Click: +10,000,000 Coins", ChatFormatting.GREEN),
                         MenuIcons.plain("Right-Click: +1,000,000,000 Coins", ChatFormatting.GOLD),
@@ -169,9 +186,11 @@ public final class CentauriGui {
 
         gui.setSlot(25, MenuIcons.button(
                 Items.ENDER_EYE,
-                "Soulflow (" + String.format(Locale.ROOT, "%,d", profile.getSoulflow()) + ")",
+                "Soulflow Generator",
                 ChatFormatting.DARK_AQUA,
                 List.of(
+                        MenuIcons.kv("Soulflow", String.format(Locale.ROOT, "%,d", profile.getSoulflow()), ChatFormatting.DARK_AQUA),
+                        Component.empty(),
                         MenuIcons.plain("Left-Click: +1,000 Soulflow", ChatFormatting.AQUA),
                         MenuIcons.plain("Right-Click: +10,000 Soulflow", ChatFormatting.LIGHT_PURPLE)
                 )
@@ -181,13 +200,15 @@ public final class CentauriGui {
             open(p);
         });
 
-        // Row 3: Combat Setup & Vitals
+        // Row 3: Toy Box Utilities
         gui.setSlot(29, MenuIcons.texturedHead(
                 MenuIcons.TEX_BAGS,
-                String.format(Locale.ROOT, "Magical Power (%,d MP)", mp),
+                "Magical Power",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain("Left-Click: Open Maxwell Thaumaturgy", ChatFormatting.YELLOW),
+                        MenuIcons.kv("Current MP", String.format(Locale.ROOT, "%,d MP", mp), ChatFormatting.GOLD),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: Open Maxwell", ChatFormatting.YELLOW),
                         MenuIcons.plain("Right-Click: Quick-set 1,300 MP", ChatFormatting.AQUA)
                 )
         ), (p, s, action) -> {
@@ -205,14 +226,22 @@ public final class CentauriGui {
                 Items.BONE,
                 "Pets",
                 ChatFormatting.GREEN,
-                List.of(MenuIcons.plain("Summon or swap sandbox pets", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Summon or swap sandbox pets.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> PetsGui.open(p));
 
         gui.setSlot(31, MenuIcons.button(
                 Items.GOLDEN_APPLE,
-                "Heal & Refill Vitals",
+                "Refill Health & Mana",
                 ChatFormatting.RED,
-                List.of(MenuIcons.plain("Restores Health and Mana to 100%", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Restores Health and Mana to 100%.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to heal!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> {
             PlayerVitals.getOrCreate(p, stats).resetToFull(stats);
             open(p);
@@ -220,25 +249,39 @@ public final class CentauriGui {
 
         gui.setSlot(32, MenuIcons.button(
                 Items.WITHER_SKELETON_SKULL,
-                "Slayer (Maddox)",
+                "Maddox the Slayer",
                 ChatFormatting.DARK_PURPLE,
-                List.of(MenuIcons.plain("Open Maddox Slayer menu", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Open Slayer menu.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> MaddoxGui.open(p));
 
         gui.setSlot(33, MenuIcons.button(
                 Items.ARMOR_STAND,
                 "Wardrobe",
                 ChatFormatting.LIGHT_PURPLE,
-                List.of(MenuIcons.plain("Open 18-slot Wardrobe", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Open 18-slot Wardrobe.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> WardrobeGui.open(p, 0));
 
         // Row 4: Toggles
         boolean freeHex = profile.isFreeHexMode();
         gui.setSlot(39, MenuIcons.button(
                 freeHex ? Items.NETHER_STAR : Items.COAL,
-                "Free-Hex Mode: " + (freeHex ? "ON" : "OFF"),
-                freeHex ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY,
-                List.of(MenuIcons.plain("Bypass coin/material requirements in /hex", ChatFormatting.GRAY))
+                MenuIcons.text("Free-Hex Mode", ChatFormatting.LIGHT_PURPLE),
+                List.of(
+                        MenuIcons.plain("Bypass coin & material costs in /hex.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Status",
+                                freeHex ? SkyblockIcons.CHECK + " Enabled" : SkyblockIcons.CROSS + " Disabled",
+                                freeHex ? ChatFormatting.GREEN : ChatFormatting.RED)
+                ),
+                freeHex
         ), (p, s, a) -> {
             profile.setFreeHexMode(!freeHex);
             open(p);
@@ -247,9 +290,15 @@ public final class CentauriGui {
         boolean verbose = profile.isVerboseCombat();
         gui.setSlot(41, MenuIcons.button(
                 verbose ? Items.LIME_DYE : Items.GRAY_DYE,
-                "Verbose Combat: " + (verbose ? "ON" : "OFF"),
-                verbose ? ChatFormatting.GREEN : ChatFormatting.RED,
-                List.of(MenuIcons.plain("Toggle damage math breakdown in chat", ChatFormatting.GRAY))
+                MenuIcons.text("Verbose Combat", verbose ? ChatFormatting.GREEN : ChatFormatting.RED),
+                List.of(
+                        MenuIcons.plain("Toggle damage math breakdown in chat.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Status",
+                                verbose ? SkyblockIcons.CHECK + " Enabled" : SkyblockIcons.CROSS + " Disabled",
+                                verbose ? ChatFormatting.GREEN : ChatFormatting.RED)
+                ),
+                verbose
         ), (p, s, a) -> {
             profile.setVerboseCombat(!verbose);
             open(p);

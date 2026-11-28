@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Jax's Arrow Shop GUI ({@code /jax} or clicking Jax in the Hub) selling all 10
- * SkyBlock Quiver arrow types directly into the player's {@link QuiverStorage}.
+ * Hypixel SkyBlock Jax Arrow Shop GUI (6x9, {@code /jax} or clicking Jax in the Hub)
+ * selling all SkyBlock Quiver arrow types directly into {@link QuiverStorage}.
  */
 public final class JaxShopGui {
 
@@ -35,20 +35,27 @@ public final class JaxShopGui {
         QuiverStorage quiver = profile.getQuiverStorage();
         ArrowType active = quiver.resolveActiveArrow();
 
-        ServerGui gui = new ServerGui(6, Component.literal("Jax's Arrow Shop"));
+        ServerGui gui = new ServerGui(6, Component.literal("Jax"));
 
         gui.setSlot(4, MenuIcons.texturedHead(
                 MenuIcons.TEX_QUIVER,
-                "Jax — Archery Supply",
+                "Jax — Arrow Shop",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain(String.format(Locale.ROOT, "Purse: %,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
-                        MenuIcons.plain(String.format(Locale.ROOT, "Quiver: %,d / %,d Arrows",
-                                quiver.getTotalArrows(), QuiverStorage.MAX_CAPACITY), ChatFormatting.AQUA),
-                        MenuIcons.plain("Active Arrow: " + (active == null ? "None" : active.getDisplayName()),
+                        MenuIcons.plain("Purchase specialty arrows straight", ChatFormatting.GRAY),
+                        MenuIcons.plain("into your Quiver!", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Purse", String.format(Locale.ROOT, "%,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
+                        MenuIcons.line(
+                                MenuIcons.text("Quiver: ", ChatFormatting.GRAY),
+                                MenuIcons.text(String.format(Locale.ROOT, "%,d", quiver.getTotalArrows()), ChatFormatting.YELLOW),
+                                MenuIcons.text("/", ChatFormatting.GOLD),
+                                MenuIcons.text(String.format(Locale.ROOT, "%,d", QuiverStorage.MAX_CAPACITY), ChatFormatting.YELLOW)
+                        ),
+                        MenuIcons.kv("Selected Arrow", active == null ? "None" : active.getDisplayName(),
                                 active == null ? ChatFormatting.RED : active.getRarity().getColor()),
                         Component.empty(),
-                        MenuIcons.plain("Tip: Claim coins from Centauri (/centauri)!", ChatFormatting.DARK_GRAY)
+                        MenuIcons.plain("Claim coins from Centauri (/centauri)!", ChatFormatting.DARK_GRAY)
                 )
         ));
 
@@ -60,22 +67,28 @@ public final class JaxShopGui {
             double bulkPrice = stackPrice * 10.0;
 
             List<Component> lore = new ArrayList<>();
-            lore.add(MenuIcons.plain(String.format(Locale.ROOT, "Damage: +%.0f", type.getBonusDamage()), ChatFormatting.RED));
-            if (type.getBonusCritChance() > 0.0) {
-                lore.add(MenuIcons.plain(String.format(Locale.ROOT, "Crit Chance: +%.0f%%", type.getBonusCritChance()), ChatFormatting.BLUE));
-            }
-            lore.add(MenuIcons.plain(type.getPassiveDescription(), ChatFormatting.GRAY));
+            QuiverGui.appendArrowStatAndPassiveLore(lore, type);
             lore.add(Component.empty());
-            lore.add(MenuIcons.plain(String.format(Locale.ROOT, "In Quiver: %,d", owned), ChatFormatting.AQUA));
-            lore.add(MenuIcons.plain(String.format(Locale.ROOT, "Left-Click: Buy 64 (%,.0f Coins)", stackPrice), ChatFormatting.YELLOW));
-            lore.add(MenuIcons.plain(String.format(Locale.ROOT, "Right-Click: Buy 640 (%,.0f Coins)", bulkPrice), ChatFormatting.GOLD));
-            lore.add(MenuIcons.plain("Shift-Left: Fill Quiver!", ChatFormatting.GREEN));
+            lore.add(MenuIcons.plain("Cost", ChatFormatting.GRAY));
+            lore.add(MenuIcons.line(
+                    MenuIcons.text(String.format(Locale.ROOT, "%,.0f Coins", stackPrice), ChatFormatting.GOLD),
+                    MenuIcons.text(" (64x)", ChatFormatting.DARK_GRAY)
+            ));
+            lore.add(MenuIcons.line(
+                    MenuIcons.text(String.format(Locale.ROOT, "%,.0f Coins", bulkPrice), ChatFormatting.GOLD),
+                    MenuIcons.text(" (640x)", ChatFormatting.DARK_GRAY)
+            ));
+            lore.add(Component.empty());
+            lore.add(MenuIcons.kv("In Quiver", String.format(Locale.ROOT, "%,d", owned), ChatFormatting.AQUA));
+            lore.add(MenuIcons.plain("Left-Click to buy 64!", ChatFormatting.YELLOW));
+            lore.add(MenuIcons.plain("Right-Click to buy 640!", ChatFormatting.GOLD));
+            lore.add(MenuIcons.plain("Shift-Left-Click to fill Quiver!", ChatFormatting.GREEN));
 
             gui.setSlot(SHOP_SLOTS[i], MenuIcons.button(
                     type == ArrowType.MAGMA ? Items.SPECTRAL_ARROW : Items.ARROW,
-                    type.getDisplayName(),
-                    type.getRarity().getColor(),
-                    lore
+                    MenuIcons.text(type.getDisplayName(), type.getRarity().getColor()),
+                    lore,
+                    type == active
             ), (p, s, action) -> {
                 int requested = switch (action) {
                     case SHIFT_LEFT -> quiver.getRemainingCapacity();
@@ -103,14 +116,43 @@ public final class JaxShopGui {
                 MenuIcons.TEX_QUIVER,
                 "Open Quiver",
                 ChatFormatting.AQUA,
-                List.of(MenuIcons.plain("Select active arrow or manage Quiver", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Inspect and manage all arrows", ChatFormatting.GRAY),
+                        MenuIcons.plain("inside your Quiver.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> QuiverGui.open(p));
+
+        gui.setSlot(40, MenuIcons.button(
+                Items.PAPER,
+                "Arrow Swapper",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.plain("Cycles your active Quiver arrow", ChatFormatting.GRAY),
+                        MenuIcons.plain("through owned arrow types.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Selected", active == null ? "None" : active.getDisplayName(),
+                                active == null ? ChatFormatting.RED : active.getRarity().getColor()),
+                        Component.empty(),
+                        MenuIcons.plain("Click to cycle arrow!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> {
+            QuiverGui.cycleNextOwnedArrow(quiver);
+            profile.markDirty();
+            open(p);
+        });
 
         gui.setSlot(42, MenuIcons.button(
                 Items.TNT,
-                "Clear Quiver",
+                "Empty Quiver",
                 ChatFormatting.RED,
-                List.of(MenuIcons.plain("Removes all stored arrows from Quiver", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Removes all stored arrows from", ChatFormatting.GRAY),
+                        MenuIcons.plain("your Quiver.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to clear!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> {
             quiver.clearAll();
             profile.markDirty();

@@ -11,6 +11,7 @@ import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.Upgrade;
+import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
@@ -24,7 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Sandbox Item Catalog & Quick Upgrade Editor for held SkyBlock items.
+ * Alpha Centauri "Item Catalog" &amp; Quick Held-Item Modifier GUI (6x9).
  */
 public final class SandboxCatalogGui {
 
@@ -32,7 +33,19 @@ public final class SandboxCatalogGui {
     }
 
     public static void open(ServerPlayer player) {
-        ServerGui gui = new ServerGui(6, Component.literal("Sandbox Item Catalog"));
+        ServerGui gui = new ServerGui(6, Component.literal("Item Catalog"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.CHEST,
+                "Item Catalog",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(
+                        MenuIcons.plain("Click any registered SkyBlock item", ChatFormatting.GRAY),
+                        MenuIcons.plain("to add a copy to your inventory.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Use /hex to customize upgrades!", ChatFormatting.DARK_GRAY)
+                )
+        ));
 
         int slot = 10;
         for (SkyblockItem item : ItemRegistry.allItems()) {
@@ -53,42 +66,70 @@ public final class SandboxCatalogGui {
         }
 
         // Row 4: Held item quick modifiers
-        gui.setSlot(4, 1, MenuIcons.button(
-                Items.ENDER_PEARL,
+        gui.setSlot(37, MenuIcons.texturedHead(
+                MenuIcons.TEX_RECOMBOBULATOR,
                 "Recombobulate Held Item",
                 ChatFormatting.LIGHT_PURPLE,
-                List.of(MenuIcons.plain("Toggles Recombobulator 3000 on main-hand item", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Toggles Recombobulator 3000 on", ChatFormatting.GRAY),
+                        MenuIcons.plain("your main-hand item (+1 Rarity).", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().recombobulated(!def.data().recombobulated()).build(), "Toggled Recombobulator."));
 
-        gui.setSlot(4, 2, MenuIcons.button(
+        gui.setSlot(38, MenuIcons.button(
                 Items.BOOK,
                 "Apply +15 Potato Books",
                 ChatFormatting.YELLOW,
-                List.of(MenuIcons.plain("Applies 10 Hot + 5 Fuming Potato Books", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Applies 10 Hot Potato Books +", ChatFormatting.GRAY),
+                        MenuIcons.plain("5 Fuming Potato Books.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS).build(), "Applied 15 Potato Books."));
 
-        gui.setSlot(4, 3, MenuIcons.button(
+        gui.setSlot(39, MenuIcons.button(
                 Items.WRITABLE_BOOK,
                 "Toggle Art of War",
                 ChatFormatting.GOLD,
-                List.of(MenuIcons.plain("Grants +5 Strength on weapons", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.line(
+                                MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                                MenuIcons.text("+5 " + Stat.STRENGTH.getIcon() + " Strength", Stat.STRENGTH.getColor()),
+                                MenuIcons.text(" on weapons.", ChatFormatting.GRAY)
+                        ),
+                        Component.empty(),
+                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().artOfWar(!def.data().artOfWar()).build(), "Toggled The Art of War."));
 
-        gui.setSlot(4, 4, MenuIcons.button(
+        gui.setSlot(40, MenuIcons.button(
                 Items.ANVIL,
                 "Cycle Reforge",
                 ChatFormatting.BLUE,
-                List.of(MenuIcons.plain("Cycles compatible reforges for held item", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Cycles compatible Reforges for", ChatFormatting.GRAY),
+                        MenuIcons.plain("your held item.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to cycle!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> cycleReforge(p));
 
-        gui.setSlot(4, 6, MenuIcons.button(
+        gui.setSlot(42, MenuIcons.button(
                 Items.GOLD_BLOCK,
                 "Max Out Held Item",
                 ChatFormatting.GOLD,
-                List.of(MenuIcons.plain("Recomb + 15 HPB + AoW + Top Reforge + Enchants + Perfect Gems", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Recomb + 15 Potato Books + Art of War", ChatFormatting.GRAY),
+                        MenuIcons.plain("+ Top Reforge + Enchants + Perfect Gems.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to max!", ChatFormatting.YELLOW)
+                )
         ), (p, s, a) -> maxHeld(p));
 
-        MenuIcons.addNavigationRow(gui, 5, true);
+        MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }

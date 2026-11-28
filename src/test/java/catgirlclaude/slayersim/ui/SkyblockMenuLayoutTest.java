@@ -2,9 +2,12 @@ package catgirlclaude.slayersim.ui;
 
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import catgirlclaude.slayersim.ui.menu.SkillsGui;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
+import net.minecraft.ChatFormatting;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -94,5 +97,44 @@ class SkyblockMenuLayoutTest {
                 "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + MenuIcons.TEX_GLOBE + "\"}}}",
                 decoded
         );
+
+        String[] extraHashes = {
+                MenuIcons.TEX_TRICK_OR_TREAT_BAG,
+                MenuIcons.TEX_RECOMBOBULATOR,
+                MenuIcons.TEX_PET_ENDERMAN,
+                MenuIcons.TEX_PET_ENDER_DRAGON,
+                MenuIcons.TEX_PET_GOLDEN_DRAGON,
+                MenuIcons.TEX_PET_BLAZE,
+                MenuIcons.TEX_PET_SUBZERO_WISP,
+                MenuIcons.TEX_PET_BLACK_CAT
+        };
+        for (String hash : extraHashes) {
+            String json = new String(Base64.getDecoder().decode(MenuIcons.encodeSkinTextureBase64(hash)), StandardCharsets.UTF_8);
+            assertEquals("{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + hash + "\"}}}", json);
+        }
+    }
+
+    @Test
+    void skillAverageProgressBarLevelColorsAndArrowLoreHelpersWork() {
+        assertEquals(0.0, SkillsGui.computeSkillAverage(0), 1e-9);
+        assertEquals(60.0 / 9.0, SkillsGui.computeSkillAverage(60), 1e-9);
+
+        String bar0 = MenuIcons.progressBar(0.0, MenuIcons.text("0/100 XP", ChatFormatting.AQUA)).getString();
+        assertEquals("-------------------- 0/100 XP", bar0);
+        String bar50 = MenuIcons.progressBar(50.0, MenuIcons.text("50%", ChatFormatting.YELLOW)).getString();
+        assertEquals("-------------------- 50%", bar50);
+
+        assertEquals(ChatFormatting.GRAY, MenuIcons.skyblockLevelColor(0));
+        assertEquals(ChatFormatting.WHITE, MenuIcons.skyblockLevelColor(40));
+        assertEquals(ChatFormatting.GREEN, MenuIcons.skyblockLevelColor(80));
+        assertEquals(ChatFormatting.AQUA, MenuIcons.skyblockLevelColor(160));
+        assertEquals(ChatFormatting.GOLD, MenuIcons.skyblockLevelColor(360));
+        assertEquals(ChatFormatting.RED, MenuIcons.skyblockLevelColor(400));
+
+        assertEquals("Bouncy!", ArrowType.BOUNCY.getPassiveName());
+        assertEquals("Muscle Freeze", ArrowType.ICY.getPassiveName());
+        assertEquals("Defense Reduction", ArrowType.ARMORSHRED.getPassiveName());
+        assertEquals("Explosive", ArrowType.EXPLOSIVE.getPassiveName());
+        assertTrue(ArrowType.BOUNCY.getPassiveLoreLines().size() >= 3);
     }
 }

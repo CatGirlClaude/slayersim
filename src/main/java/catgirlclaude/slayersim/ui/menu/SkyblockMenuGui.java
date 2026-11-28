@@ -28,6 +28,7 @@ import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Authentic 6x9 (54-slot) Hypixel SkyBlock Menu opened via the locked 9th hotbar slot or {@code /sb}.
@@ -72,14 +73,20 @@ public final class SkyblockMenuGui {
         PlayerVitals.State vitals = PlayerVitals.getOrCreate(player, stats);
 
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
+        double skillAvg = SkillsGui.computeSkillAverage(combatLevel);
         int skyblockXp = computeSkyblockXp(profile);
         int skyblockLevel = skyblockXp / 100;
         int xpIntoLevel = skyblockXp % 100;
+        ChatFormatting levelColor = MenuIcons.skyblockLevelColor(skyblockLevel);
 
         int mp = MagicalPower.computeEffectiveMp(profile.getAccessoryBag());
         PowerStone activeStone = PowerStone.fromId(profile.getAccessoryBag().getSelectedPowerStone());
-        PetStorage petStorage = profile.getPetStorage();
-        String activePet = petStorage.getActivePetId().orElse("None");
+        Optional<PetStorage.PetRecord> activePet = profile.getPetStorage().getActivePet();
+        Component selectedPetLine = activePet
+                .map(pet -> MenuIcons.kv("Selected pet",
+                        PetsGui.displayName(pet.petTypeId()),
+                        PetsGui.rarityColor(pet.rarity())))
+                .orElseGet(() -> MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
         LoadoutStorage loadouts = profile.getLoadoutStorage();
         long clockTime = player.level().getOverworldClockTime();
         IslandId currentIsland = IslandId.fromDimension(player.level().dimension());
@@ -92,23 +99,28 @@ public final class SkyblockMenuGui {
                 "Your SkyBlock Profile",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("View your equipment, stats, and more!", ChatFormatting.GRAY),
+                        MenuIcons.plain("View your equipment, stats,", ChatFormatting.GRAY),
+                        MenuIcons.plain("and more!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Health %.0f/%,.0f", SkyblockIcons.HEALTH, vitals.getCurrentHealth(), stats.get(Stat.HEALTH)), ChatFormatting.RED),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Defense %,.0f", SkyblockIcons.DEFENSE, stats.get(Stat.DEFENSE)), ChatFormatting.GREEN),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Strength %,.0f", SkyblockIcons.STRENGTH, stats.get(Stat.STRENGTH)), ChatFormatting.RED),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Speed %.0f", SkyblockIcons.SPEED, stats.get(Stat.SPEED)), ChatFormatting.WHITE),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Crit Chance %.0f%%", SkyblockIcons.CRIT_CHANCE, stats.get(Stat.CRIT_CHANCE)), ChatFormatting.BLUE),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Crit Damage %,.0f%%", SkyblockIcons.CRIT_DAMAGE, stats.get(Stat.CRIT_DAMAGE)), ChatFormatting.BLUE),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Intelligence %,.0f", SkyblockIcons.INTELLIGENCE, stats.get(Stat.INTELLIGENCE)), ChatFormatting.AQUA),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Bonus Attack Speed %.0f%%", SkyblockIcons.ATTACK_SPEED, stats.get(Stat.BONUS_ATTACK_SPEED)), ChatFormatting.YELLOW),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Ferocity %.0f", SkyblockIcons.FEROCITY, stats.get(Stat.FEROCITY)), ChatFormatting.RED),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Ability Damage %.0f%%", SkyblockIcons.ABILITY_DAMAGE, stats.get(Stat.ABILITY_DAMAGE)), ChatFormatting.RED),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s True Defense %,.0f", SkyblockIcons.TRUE_DEFENSE, stats.get(Stat.TRUE_DEFENSE)), ChatFormatting.WHITE),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Magic Find %.0f", SkyblockIcons.MAGIC_FIND, stats.get(Stat.MAGIC_FIND)), ChatFormatting.AQUA),
-                        MenuIcons.plain(String.format(Locale.ROOT, " %s Vitality %.0f", SkyblockIcons.VITALITY, stats.get(Stat.VITALITY)), ChatFormatting.DARK_RED),
+                        MenuIcons.line(
+                                MenuIcons.text(" " + Stat.HEALTH.getIcon() + " Health ", Stat.HEALTH.getColor()),
+                                MenuIcons.text(String.format(Locale.ROOT, "%,.0f", vitals.getCurrentHealth())
+                                        + "/" + String.format(Locale.ROOT, "%,.0f", stats.get(Stat.HEALTH)), ChatFormatting.WHITE)
+                        ),
+                        MenuIcons.statLine(Stat.DEFENSE, stats.get(Stat.DEFENSE)),
+                        MenuIcons.statLine(Stat.SPEED, stats.get(Stat.SPEED)),
+                        MenuIcons.statLine(Stat.STRENGTH, stats.get(Stat.STRENGTH)),
+                        MenuIcons.statLine(Stat.INTELLIGENCE, stats.get(Stat.INTELLIGENCE)),
+                        MenuIcons.statLine(Stat.CRIT_CHANCE, stats.get(Stat.CRIT_CHANCE)),
+                        MenuIcons.statLine(Stat.CRIT_DAMAGE, stats.get(Stat.CRIT_DAMAGE)),
+                        MenuIcons.statLine(Stat.BONUS_ATTACK_SPEED, stats.get(Stat.BONUS_ATTACK_SPEED)),
+                        MenuIcons.statLine(Stat.ABILITY_DAMAGE, stats.get(Stat.ABILITY_DAMAGE)),
+                        MenuIcons.statLine(Stat.TRUE_DEFENSE, stats.get(Stat.TRUE_DEFENSE)),
+                        MenuIcons.statLine(Stat.FEROCITY, stats.get(Stat.FEROCITY)),
+                        MenuIcons.statLine(Stat.MAGIC_FIND, stats.get(Stat.MAGIC_FIND)),
+                        MenuIcons.statLine(Stat.VITALITY, stats.get(Stat.VITALITY)),
                         Component.empty(),
-                        MenuIcons.plain("Click to view equipment & stats!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
         ), (p, slot, action) -> EquipmentGui.open(p));
 
@@ -117,8 +129,9 @@ public final class SkyblockMenuGui {
                 "Chocolate Factory",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain("Build your Chocolate empire and", ChatFormatting.GRAY),
-                        MenuIcons.plain("collect Hoppity's Rabbits!", ChatFormatting.GRAY),
+                        MenuIcons.plain("Create your very own chocolate", ChatFormatting.GRAY),
+                        MenuIcons.plain("empire by clicking, upgrading,", ChatFormatting.GRAY),
+                        MenuIcons.plain("and finding Rabbits!", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )
@@ -133,7 +146,10 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("View your Skill progression and", ChatFormatting.GRAY),
                         MenuIcons.plain("rewards.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Combat Level: " + combatLevel + "/" + CombatXpManager.MAX_LEVEL, ChatFormatting.GOLD),
+                        MenuIcons.line(
+                                MenuIcons.text(String.format(Locale.ROOT, "%.2f Skill Avg. ", skillAvg), ChatFormatting.GOLD),
+                                MenuIcons.text("(non-cosmetic)", ChatFormatting.DARK_GRAY)
+                        ),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -146,7 +162,9 @@ public final class SkyblockMenuGui {
                 List.of(
                         MenuIcons.plain("View all of the items available", ChatFormatting.GRAY),
                         MenuIcons.plain("in SkyBlock. Collect more of an", ChatFormatting.GRAY),
-                        MenuIcons.plain("item to unlock rewards!", ChatFormatting.GRAY),
+                        MenuIcons.plain("item to unlock rewards on your", ChatFormatting.GRAY),
+                        MenuIcons.plain("way to becoming a master of", ChatFormatting.GRAY),
+                        MenuIcons.plain("SkyBlock!", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )
@@ -159,7 +177,8 @@ public final class SkyblockMenuGui {
                 List.of(
                         MenuIcons.plain("Through your adventure, you will", ChatFormatting.GRAY),
                         MenuIcons.plain("unlock recipes for all kinds of", ChatFormatting.GRAY),
-                        MenuIcons.plain("special items!", ChatFormatting.GRAY),
+                        MenuIcons.plain("special items! You can view how", ChatFormatting.GRAY),
+                        MenuIcons.plain("to craft these items here.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )
@@ -168,14 +187,31 @@ public final class SkyblockMenuGui {
         gui.setSlot(SLOT_SKYBLOCK_LEVEL, MenuIcons.texturedHead(
                 MenuIcons.TEX_SKYBLOCK_LEVEL,
                 levelStackCount(skyblockLevel),
-                "SkyBlock Leveling",
-                ChatFormatting.AQUA,
+                MenuIcons.text("SkyBlock Leveling", ChatFormatting.GREEN),
                 List.of(
-                        MenuIcons.plain("Your SkyBlock Level: [" + skyblockLevel + "]", ChatFormatting.GRAY),
-                        MenuIcons.plain("Progress: " + xpIntoLevel + "/100 XP", ChatFormatting.AQUA),
+                        MenuIcons.plain("Your SkyBlock Level represents", ChatFormatting.GRAY),
+                        MenuIcons.plain("your overall progress and grants", ChatFormatting.GRAY),
+                        MenuIcons.plain("permanent Health & Strength!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Derived from Combat & Slayer levels.", ChatFormatting.DARK_GRAY)
-                )
+                        MenuIcons.line(
+                                MenuIcons.text("Your SkyBlock Level: ", ChatFormatting.GRAY),
+                                MenuIcons.text("[", ChatFormatting.DARK_GRAY),
+                                MenuIcons.text(Integer.toString(skyblockLevel), levelColor),
+                                MenuIcons.text("]", ChatFormatting.DARK_GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("Progress to Level " + (skyblockLevel + 1) + ": ", ChatFormatting.GRAY),
+                                MenuIcons.text(xpIntoLevel + "%", ChatFormatting.AQUA)
+                        ),
+                        MenuIcons.progressBar(xpIntoLevel, MenuIcons.line(
+                                MenuIcons.text(Integer.toString(xpIntoLevel), ChatFormatting.AQUA),
+                                MenuIcons.text("/", ChatFormatting.DARK_AQUA),
+                                MenuIcons.text("100 XP", ChatFormatting.AQUA)
+                        )),
+                        Component.empty(),
+                        MenuIcons.plain("Derived from Combat & Slayer XP.", ChatFormatting.DARK_GRAY)
+                ),
+                false
         ));
 
         gui.setSlot(SLOT_QUEST_LOG, MenuIcons.button(
@@ -198,8 +234,8 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("View the SkyBlock Calendar,", ChatFormatting.GRAY),
                         MenuIcons.plain("upcoming events, and seasons!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Date: " + ScoreboardManager.formatSkyblockDate(clockTime), ChatFormatting.YELLOW),
-                        MenuIcons.plain("Time: " + ScoreboardManager.formatSkyblockTime(clockTime), ChatFormatting.AQUA),
+                        MenuIcons.kv("SkyBlock Date", ScoreboardManager.formatSkyblockDate(clockTime), ChatFormatting.YELLOW),
+                        MenuIcons.kv("Time", ScoreboardManager.formatSkyblockTime(clockTime), ChatFormatting.AQUA),
                         Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )
@@ -225,9 +261,15 @@ public final class SkyblockMenuGui {
                 ChatFormatting.GREEN,
                 List.of(
                         MenuIcons.plain("Open your specialized bags, such", ChatFormatting.GRAY),
-                        MenuIcons.plain("as the Accessory Bag and Quiver.", ChatFormatting.GRAY),
+                        MenuIcons.plain("as the Accessory Bag, Potion", ChatFormatting.GRAY),
+                        MenuIcons.plain("Bag, Quiver, Fishing Bag, and", ChatFormatting.GRAY),
+                        MenuIcons.plain("Sack of Sacks!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain(String.format(Locale.ROOT, "Magical Power: %,d (%s)", mp, activeStone.getDisplayName()), ChatFormatting.GOLD),
+                        MenuIcons.line(
+                                MenuIcons.text("Magical Power: ", ChatFormatting.GRAY),
+                                MenuIcons.text(String.format(Locale.ROOT, "%,d", mp), ChatFormatting.GOLD),
+                                MenuIcons.text(" (" + activeStone.getDisplayName() + ")", ChatFormatting.YELLOW)
+                        ),
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
@@ -241,9 +283,13 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("View and manage all of your", ChatFormatting.GRAY),
                         MenuIcons.plain("Pets.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Selected Pet: " + activePet, ChatFormatting.GOLD),
+                        MenuIcons.plain("Level up your pets faster by", ChatFormatting.GRAY),
+                        MenuIcons.plain("gaining xp in their favorite", ChatFormatting.GRAY),
+                        MenuIcons.plain("skill!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                        selectedPetLine,
+                        Component.empty(),
+                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
         ), (p, slot, action) -> PetsGui.open(p));
 
@@ -263,13 +309,19 @@ public final class SkyblockMenuGui {
                 "Loadouts",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Save and swap complete combat", ChatFormatting.GRAY),
-                        MenuIcons.plain("setups across armor, equipment,", ChatFormatting.GRAY),
-                        MenuIcons.plain("hotbar, Magical Power, and pets.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Swap between your saved combat", ChatFormatting.GRAY),
+                        MenuIcons.plain("setups including Armor,", ChatFormatting.GRAY),
+                        MenuIcons.plain("Equipment, Magical Power,", ChatFormatting.GRAY),
+                        MenuIcons.plain("and Pets.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Saved Loadouts: " + loadouts.size() + "/" + LoadoutStorage.MAX_LOADOUTS, ChatFormatting.GOLD),
+                        MenuIcons.line(
+                                MenuIcons.text("Saved Loadouts: ", ChatFormatting.GRAY),
+                                MenuIcons.text(Integer.toString(loadouts.size()), ChatFormatting.YELLOW),
+                                MenuIcons.text("/", ChatFormatting.GOLD),
+                                MenuIcons.text(Integer.toString(LoadoutStorage.MAX_LOADOUTS), ChatFormatting.YELLOW)
+                        ),
                         Component.empty(),
-                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
         ), (p, slot, action) -> LoadoutGui.open(p));
 
@@ -281,7 +333,8 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("Contact your Banker from", ChatFormatting.GRAY),
                         MenuIcons.plain("anywhere.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain(String.format(Locale.ROOT, "Purse: %,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
+                        MenuIcons.kv("Cooldown", "0s", ChatFormatting.YELLOW),
+                        MenuIcons.kv("Purse", String.format(Locale.ROOT, "%,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
                         Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )
@@ -297,7 +350,7 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("Teleport to islands you've", ChatFormatting.GRAY),
                         MenuIcons.plain("already unlocked.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Left-Click to open Fast Travel!", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Click to pick location!", ChatFormatting.YELLOW),
                         MenuIcons.plain("Right-Click to warp to " + warpShortcutTarget + "!", ChatFormatting.AQUA)
                 )
         ), (p, slot, action) -> {
@@ -318,6 +371,11 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("You can have multiple SkyBlock", ChatFormatting.GRAY),
                         MenuIcons.plain("profiles at the same time.", ChatFormatting.GRAY),
                         Component.empty(),
+                        MenuIcons.plain("Each profile has its own island,", ChatFormatting.GRAY),
+                        MenuIcons.plain("inventory, quest log,...", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Profile", "Sandbox", ChatFormatting.YELLOW),
+                        Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )
         ));
@@ -326,7 +384,7 @@ public final class SkyblockMenuGui {
                 Items.BARRIER,
                 "Close",
                 ChatFormatting.RED,
-                List.of(MenuIcons.plain("Close this menu", ChatFormatting.GRAY))
+                List.of()
         ), (p, slot, action) -> p.closeContainer());
 
         gui.setSlot(SLOT_SETTINGS, MenuIcons.button(
@@ -337,7 +395,7 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("View and edit your SkyBlock", ChatFormatting.GRAY),
                         MenuIcons.plain("settings.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
         ), (p, slot, action) -> SettingsGui.open(p));
 
@@ -346,8 +404,15 @@ public final class SkyblockMenuGui {
                 "Booster Cookie",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain("Obtain the Cookie Buff from", ChatFormatting.GRAY),
-                        MenuIcons.plain("Elizabeth in the Hub!", ChatFormatting.GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("Obtain the ", ChatFormatting.GRAY),
+                                MenuIcons.text("Cookie Buff", ChatFormatting.LIGHT_PURPLE),
+                                MenuIcons.text(" from", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.plain("booster cookies in the hub's", ChatFormatting.GRAY),
+                        MenuIcons.plain("community shop.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Status", "Not active!", ChatFormatting.RED),
                         Component.empty(),
                         MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
                 )

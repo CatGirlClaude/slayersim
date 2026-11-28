@@ -1,29 +1,61 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+
+import java.util.List;
+
 /**
  * SkyBlock Quiver arrow types sold by Jax in the Hub.
  */
 public enum ArrowType {
     FLINT("flint_arrow", "Flint Arrow", Rarity.COMMON, 1.0, 0.0, 320.0,
-            "Standard archery arrows."),
+            "Standard archery arrows.", null, List.of()),
     REINFORCED_IRON("reinforced_iron_arrow", "Reinforced Iron Arrow", Rarity.COMMON, 5.0, 0.0, 1_000.0,
-            "Sturdier iron arrows."),
+            "Sturdier iron arrows.", null, List.of()),
     GOLD_TIPPED("gold_tipped_arrow", "Gold-tipped Arrow", Rarity.COMMON, 10.0, 0.0, 2_500.0,
-            "Gold-tipped arrows."),
+            "Gold-tipped arrows.", null, List.of()),
     REDSTONE_TIPPED("redstone_tipped_arrow", "Redstone-tipped Arrow", Rarity.UNCOMMON, 15.0, 0.0, 5_000.0,
-            "Redstone-tipped arrows."),
+            "Redstone-tipped arrows.", null, List.of()),
     EMERALD_TIPPED("emerald_tipped_arrow", "Emerald-tipped Arrow", Rarity.UNCOMMON, 20.0, 0.0, 10_000.0,
-            "Emerald-tipped arrows."),
+            "Emerald-tipped arrows.", null, List.of()),
     BOUNCY("bouncy_arrow", "Bouncy Arrow", Rarity.RARE, 5.0, 0.0, 15_000.0,
-            "50% chance to bounce to nearby mobs."),
+            "50% chance to bounce to nearby mobs.",
+            "Bouncy!",
+            List.of(
+                    line(txt("Arrows have a ", ChatFormatting.GRAY), txt("50%", ChatFormatting.YELLOW), txt(" chance to", ChatFormatting.GRAY)),
+                    line(txt("bounce to another target.", ChatFormatting.GRAY)),
+                    line(txt("Bounces up to ", ChatFormatting.GRAY), txt("4", ChatFormatting.RED), txt(" targets, each", ChatFormatting.GRAY)),
+                    line(txt("bounce dealing ", ChatFormatting.GRAY), txt("15%", ChatFormatting.RED), txt(" less damage.", ChatFormatting.GRAY))
+            )),
     ICY("icy_arrow", "Icy Arrow", Rarity.RARE, 24.0, 0.0, 20_000.0,
-            "Applies Slowness I for 3s on hit."),
+            "Applies Slowness I for 3s on hit.",
+            "Muscle Freeze",
+            List.of(
+                    line(txt("Applies ", ChatFormatting.GRAY), txt("Slowness I", ChatFormatting.AQUA), txt(" for ", ChatFormatting.GRAY), txt("3s", ChatFormatting.GREEN), txt(" to targets.", ChatFormatting.GRAY))
+            )),
     ARMORSHRED("armorshred_arrow", "Armorshred Arrow", Rarity.RARE, 5.0, 0.0, 25_000.0,
-            "Ignores 5% of the target's Defense."),
+            "Ignores 5% of the target's Defense.",
+            "Defense Reduction",
+            List.of(
+                    line(txt("Hits ignore ", ChatFormatting.GRAY), txt("5%", ChatFormatting.GREEN), txt(" of target's ", ChatFormatting.GRAY), txt(SkyblockIcons.DEFENSE + " Defense", ChatFormatting.GREEN), txt(".", ChatFormatting.GRAY))
+            )),
     EXPLOSIVE("explosive_arrow", "Explosive Arrow", Rarity.RARE, 3.0, 0.0, 30_000.0,
-            "Explodes on impact within 2.5 blocks."),
+            "Explodes on impact within 2.5 blocks.",
+            "Explosive",
+            List.of(
+                    line(txt("This arrow explodes after ", ChatFormatting.GRAY), txt("2s", ChatFormatting.GREEN), txt(" or on", ChatFormatting.GRAY)),
+                    line(txt("impact.", ChatFormatting.GRAY)),
+                    line(txt("The explosion deals the arrow's", ChatFormatting.GRAY)),
+                    line(txt("damage split to mobs within ", ChatFormatting.GRAY), txt("2.5", ChatFormatting.YELLOW), txt(" blocks.", ChatFormatting.GRAY)),
+                    line(txt("You will lose ", ChatFormatting.GRAY), txt("10%", ChatFormatting.RED), txt(" of your ", ChatFormatting.GRAY), txt(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED), txt(" if", ChatFormatting.GRAY)),
+                    line(txt("you are in the explosion.", ChatFormatting.GRAY))
+            )),
     MAGMA("magma_arrow", "Magma Arrow", Rarity.EPIC, 40.0, 10.0, 50_000.0,
-            "+40 Damage & +10% Crit Chance when shot.");
+            "+40 Damage & +10% Crit Chance when shot.", null, List.of());
 
     private final String id;
     private final String displayName;
@@ -32,6 +64,8 @@ public enum ArrowType {
     private final double bonusCritChance;
     private final double stackPrice64;
     private final String passiveDescription;
+    private final String passiveName;
+    private final List<Component> passiveLoreLines;
 
     ArrowType(
             String id,
@@ -40,7 +74,9 @@ public enum ArrowType {
             double bonusDamage,
             double bonusCritChance,
             double stackPrice64,
-            String passiveDescription
+            String passiveDescription,
+            String passiveName,
+            List<Component> passiveLoreLines
     ) {
         this.id = id;
         this.displayName = displayName;
@@ -49,6 +85,8 @@ public enum ArrowType {
         this.bonusCritChance = bonusCritChance;
         this.stackPrice64 = stackPrice64;
         this.passiveDescription = passiveDescription;
+        this.passiveName = passiveName;
+        this.passiveLoreLines = passiveLoreLines;
     }
 
     public String getId() {
@@ -83,6 +121,14 @@ public enum ArrowType {
         return passiveDescription;
     }
 
+    public String getPassiveName() {
+        return passiveName;
+    }
+
+    public List<Component> getPassiveLoreLines() {
+        return passiveLoreLines;
+    }
+
     public static ArrowType fromId(String id) {
         if (id == null || id.isEmpty()) {
             return null;
@@ -93,5 +139,17 @@ public enum ArrowType {
             }
         }
         return null;
+    }
+
+    private static MutableComponent txt(String text, ChatFormatting color) {
+        return Component.literal(text).setStyle(Style.EMPTY.withItalic(false).withColor(color));
+    }
+
+    private static Component line(MutableComponent... parts) {
+        MutableComponent combined = Component.empty().setStyle(Style.EMPTY.withItalic(false));
+        for (MutableComponent part : parts) {
+            combined.append(part);
+        }
+        return combined;
     }
 }

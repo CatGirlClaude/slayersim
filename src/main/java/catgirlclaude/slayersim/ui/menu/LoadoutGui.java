@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Sandbox Loadout Preset manager GUI: saves and restores complete setups
+ * Hypixel SkyBlock style "Loadouts" manager GUI (6x9): saves and restores complete combat setups
  * (armor, equipment, hotbar, Magical Power, Power Stone, Tunings, Combat Level, active Pet).
  */
 public final class LoadoutGui {
@@ -24,7 +24,7 @@ public final class LoadoutGui {
     private static final int[] PRESET_SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
             19, 20, 21, 22, 23, 24, 25,
-            28, 29, 30, 31
+            28, 29, 30, 31, 32, 33, 34
     };
 
     private LoadoutGui() {
@@ -33,7 +33,24 @@ public final class LoadoutGui {
     public static void open(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         LoadoutStorage storage = profile.getLoadoutStorage();
-        ServerGui gui = new ServerGui(5, Component.literal("Sandbox Loadouts"));
+        ServerGui gui = new ServerGui(6, Component.literal("Loadouts"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.BARREL,
+                "Loadouts",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.plain("Save and swap complete combat", ChatFormatting.GRAY),
+                        MenuIcons.plain("setups in one click.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.line(
+                                MenuIcons.text("Saved Loadouts: ", ChatFormatting.GRAY),
+                                MenuIcons.text(Integer.toString(storage.size()), ChatFormatting.YELLOW),
+                                MenuIcons.text("/", ChatFormatting.GOLD),
+                                MenuIcons.text(Integer.toString(LoadoutStorage.MAX_LOADOUTS), ChatFormatting.YELLOW)
+                        )
+                )
+        ));
 
         int idx = 0;
         for (LoadoutPreset preset : storage.all()) {
@@ -42,25 +59,26 @@ public final class LoadoutGui {
             }
             int combatLvl = CombatXpManager.getLevelForXp(preset.combatXp());
             String stoneName = PowerStone.fromId(preset.powerStone()).getDisplayName();
-            String petName = preset.activePetId().orElse("None");
+            String petName = preset.activePetId().map(PetsGui::displayName).orElse("None");
 
             gui.setSlot(PRESET_SLOTS[idx++], MenuIcons.button(
                     Items.CHEST,
                     preset.name(),
                     ChatFormatting.GOLD,
                     List.of(
-                            MenuIcons.plain(String.format(Locale.ROOT, "MP: %,d (%s)", preset.magicalPower(), stoneName), ChatFormatting.YELLOW),
-                            MenuIcons.plain("Combat Level: " + combatLvl + "  |  Pet: " + petName, ChatFormatting.AQUA),
-                            MenuIcons.plain(String.format(
+                            MenuIcons.kv("Magical Power", String.format(Locale.ROOT, "%,d MP (%s)", preset.magicalPower(), stoneName), ChatFormatting.YELLOW),
+                            MenuIcons.kv("Combat Level", Integer.toString(combatLvl), ChatFormatting.AQUA),
+                            MenuIcons.kv("Pet", petName, ChatFormatting.LIGHT_PURPLE),
+                            MenuIcons.kv("Gear", String.format(
                                     Locale.ROOT,
-                                    "Gear: %d Armor, %d Equipment, %d Hotbar",
+                                    "%d Armor, %d Equip, %d Hotbar",
                                     preset.countNonEmptyArmor(),
                                     preset.countNonEmptyEquipment(),
                                     preset.countNonEmptyHotbar()
-                            ), ChatFormatting.GRAY),
+                            ), ChatFormatting.WHITE),
                             Component.empty(),
-                            MenuIcons.plain("Left-Click: Apply Loadout", ChatFormatting.GREEN),
-                            MenuIcons.plain("Shift-Right-Click: Delete", ChatFormatting.RED)
+                            MenuIcons.plain("Left-Click to apply loadout!", ChatFormatting.YELLOW),
+                            MenuIcons.plain("Shift-Right-Click to delete!", ChatFormatting.RED)
                     )
             ), (p, slot, action) -> {
                 if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
@@ -75,16 +93,23 @@ public final class LoadoutGui {
             });
         }
 
-        gui.setSlot(3, 4, MenuIcons.button(
+        gui.setSlot(40, MenuIcons.button(
                 Items.EMERALD,
                 "Save Current Loadout",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Snapshots armor, equipment, hotbar (0–7),", ChatFormatting.GRAY),
+                        MenuIcons.plain("Snapshots Armor, Equipment, Hotbar (0–7),", ChatFormatting.GRAY),
                         MenuIcons.plain("MP, Power Stone, Tunings, Combat XP & Pet.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Saved Loadouts: " + storage.size() + "/" + LoadoutStorage.MAX_LOADOUTS, ChatFormatting.AQUA),
-                        MenuIcons.plain("Tip: Use /loadout save <name> for custom names!", ChatFormatting.YELLOW)
+                        MenuIcons.line(
+                                MenuIcons.text("Slots Used: ", ChatFormatting.GRAY),
+                                MenuIcons.text(Integer.toString(storage.size()), ChatFormatting.YELLOW),
+                                MenuIcons.text("/", ChatFormatting.GOLD),
+                                MenuIcons.text(Integer.toString(LoadoutStorage.MAX_LOADOUTS), ChatFormatting.YELLOW)
+                        ),
+                        MenuIcons.plain("Tip: /loadout save <name>", ChatFormatting.DARK_GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to save!", ChatFormatting.YELLOW)
                 )
         ), (p, slot, action) -> {
             String nextName = findNextAvailableName(storage);
@@ -98,7 +123,7 @@ public final class LoadoutGui {
             open(p);
         });
 
-        MenuIcons.addNavigationRow(gui, 4, true);
+        MenuIcons.addNavigationRow(gui, 5, true);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }

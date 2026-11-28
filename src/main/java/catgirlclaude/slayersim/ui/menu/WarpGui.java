@@ -15,40 +15,61 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Fast Travel menu listing all registered SkyBlock islands and warps.
+ * Hypixel SkyBlock "Fast Travel" menu (6x9) listing main islands and unlocked combat zones.
  */
 public final class WarpGui {
+
+    private static final int[] MAIN_SLOTS = {10, 11, 12, 13, 14, 15, 16};
+    private static final int[] SUB_SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
 
     private WarpGui() {
     }
 
     public static void open(ServerPlayer player) {
-        ServerGui gui = new ServerGui(4, Component.literal("Fast Travel"));
+        ServerGui gui = new ServerGui(6, Component.literal("Fast Travel"));
 
-        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
-        int idx = 0;
+        gui.setSlot(4, MenuIcons.texturedHead(
+                MenuIcons.TEX_GLOBE,
+                "Fast Travel",
+                ChatFormatting.AQUA,
+                List.of(
+                        MenuIcons.plain("Teleport to islands and zones you", ChatFormatting.GRAY),
+                        MenuIcons.plain("have unlocked across SkyBlock.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Or use /warp <name> or /<alias>.", ChatFormatting.DARK_GRAY)
+                )
+        ));
+
+        int mainIdx = 0;
+        int subIdx = 0;
         for (WarpPoint warp : IslandRegistry.getAllWarps()) {
-            if (idx >= slots.length) {
+            boolean isMain = isMainIslandWarp(warp.id());
+            int targetSlot;
+            if (isMain && mainIdx < MAIN_SLOTS.length) {
+                targetSlot = MAIN_SLOTS[mainIdx++];
+            } else if (subIdx < SUB_SLOTS.length) {
+                targetSlot = SUB_SLOTS[subIdx++];
+            } else {
                 break;
             }
+
             List<Component> lore = new ArrayList<>();
-            lore.add(MenuIcons.plain("Island: " + warp.island().getDisplayName(), ChatFormatting.GRAY));
-            lore.add(MenuIcons.plain(String.format(
-                    Locale.ROOT,
-                    "Coords: %.1f, %.1f, %.1f",
-                    warp.x(), warp.y(), warp.z()
-            ), ChatFormatting.DARK_GRAY));
-            lore.add(MenuIcons.plain("Aliases: /" + String.join(", /", warp.aliases()), ChatFormatting.YELLOW));
+            lore.add(MenuIcons.plain("/warp " + warp.id(), ChatFormatting.DARK_GRAY));
+            lore.add(Component.empty());
+            lore.add(MenuIcons.kv("Island", warp.island().getDisplayName(), ChatFormatting.WHITE));
+            lore.add(MenuIcons.kv("Coords", String.format(Locale.ROOT, "%.0f, %.0f, %.0f",
+                    warp.x(), warp.y(), warp.z()), ChatFormatting.GRAY));
+            lore.add(MenuIcons.kv("Aliases", "/" + String.join(", /", warp.aliases()), ChatFormatting.YELLOW));
             if (warp.placeholder()) {
-                lore.add(MenuIcons.plain("[TBD Placeholder Coordinates]", ChatFormatting.GOLD));
+                lore.add(MenuIcons.plain("[Placeholder Coordinates]", ChatFormatting.GOLD));
             }
             lore.add(Component.empty());
-            lore.add(MenuIcons.plain("Click to warp!", ChatFormatting.GREEN));
+            lore.add(MenuIcons.plain("Click to warp!", ChatFormatting.YELLOW));
 
-            gui.setSlot(slots[idx++], MenuIcons.button(
+            gui.setSlot(targetSlot, MenuIcons.button(
                     iconForWarp(warp),
                     warp.displayName(),
-                    ChatFormatting.GREEN,
+                    ChatFormatting.AQUA,
                     lore
             ), (p, slot, action) -> {
                 p.closeContainer();
@@ -56,9 +77,13 @@ public final class WarpGui {
             });
         }
 
-        MenuIcons.addNavigationRow(gui, 3, true);
+        MenuIcons.addNavigationRow(gui, 5, true);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    private static boolean isMainIslandWarp(String id) {
+        return "is".equals(id) || "hub".equals(id) || "end".equals(id) || "crimson".equals(id);
     }
 
     private static Item iconForWarp(WarpPoint warp) {
