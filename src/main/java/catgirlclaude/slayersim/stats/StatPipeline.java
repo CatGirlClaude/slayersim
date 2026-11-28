@@ -1,0 +1,141 @@
+package catgirlclaude.slayersim.stats;
+
+import catgirlclaude.slayersim.combat.CombatXpManager;
+import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SkyblockProfile;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Single stat aggregation pipeline for players.
+ *
+ * <p>Computes each stat as:
+ * {@code (base + sum(flat)) * (1 + sum(additive%) / 100) * product(multiplicative)},
+ * then clamps to the stat's valid bounds and caches the resulting {@link StatBlock}
+ * per player for {@link #CACHE_TTL_TICKS} ticks.</p>
+ */
+public final class StatPipeline {
+
+    public static final long CACHE_TTL_TICKS = 4L;
+
+    private record CachedStats(StatBlock stats, long computedTick) {
+    }
+
+    private static final List<StatSource> SOURCES = new CopyOnWriteArrayList<>();
+    private static final Map<UUID, CachedStats> CACHE = new ConcurrentHashMap<>();
+
+    static {
+        // Built-in skill stat source: Combat level grants +0.5% Crit Chance per level.
+        registerSource((player, profile, acc) -> {
+            int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
+            if (combatLevel > 0) {
+                acc.addFlat(Stat.CRIT_CHANCE, CombatXpManager.getCombatCritChanceBonus(combatLevel), "Combat Skill");
+            }
+        });
+    }
+
+    private StatPipeline() {
+    }
+
+    public static void registerSource(StatSource source) {
+        SOURCES.add(source);
+    }
+
+    public static StatBlock getStats(ServerPlayer player) {
+        long tick = player.level().getServer().getTickCount();
+        CachedStats cached = CACHE.get(player.getUUID());
+        if (cached != null && (tick - cached.computedTick()) < CACHE_TTL_TICKS) {
+            return cached.stats();
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        Accumulator acc = new Accumulator();
+        for (StatSource source : SOURCES) {
+            source.contribute(player, profile, acc);
+        }
+        StatBlock computed = compute(StatBlock.basePlayerStats(), acc.getModifiers());
+        CACHE.put(player.getUUID(), new CachedStats(computed, tick));
+        return computed;
+    }
+
+    public static void invalidate(UUID playerId) {
+        CACHE.remove(playerId);
+    }
+
+    public static void clearCache() {
+        CACHE.clear();
+    }
+
+    /**
+     * Pure deterministic stat computation suitable for unit testing without a server.
+     */
+    public static StatBlock compute(StatBlock base, Collection<StatModifier> modifiers) {
+        int count = Stat.values().length;
+        double[] flat = new double[count];
+        double[] additivePct = new double[count];
+        double[] mult = new double[count];
+        for (int i = 0; i < count; i++) {
+            mult[i] = 1.0;
+        }
+
+        for (StatModifier mod : modifiers) {
+            int idx = mod.stat().ordinal();
+            switch (mod.type()) {
+                case FLAT -> flat[idx] += mod.value();
+                case ADDITIVE_PERCENT -> additivePct[idx] += mod.value();
+                case MULTIPLICATIVE -> mult[idx] *= mod.value();
+            }
+        }
+
+        StatBlock.Builder builder = StatBlock.builder();
+        for (Stat stat : Stat.values()) {
+            int idx = stat.ordinal();
+            double raw = (base.get(stat) + flat[idx])
+                    * (1.0 + additivePct[idx] / 100.0)
+                    * mult[idx];
+            builder.set(stat, stat.clamp(raw));
+        }
+        return builder.build();
+    }
+
+    public static final class Accumulator {
+        private final List<StatModifier> modifiers = new ArrayList<>();
+
+        public void addFlat(Stat stat, double value, String source) {
+            if (value != 0.0) {
+                modifiers.add(new StatModifier(stat, value, StatModifier.ModifierType.FLAT, source));
+            }
+        }
+
+        public void addAdditivePercent(Stat stat, double percent, String source) {
+            if (percent != 0.0) {
+                modifiers.add(new StatModifier(stat, percent, StatModifier.ModifierType.ADDITIVE_PERCENT, source));
+            }
+        }
+
+        public void addMultiplicative(Stat stat, double factor, String source) {
+            if (factor != 1.0) {
+                modifiers.add(new StatModifier(stat, factor, StatModifier.ModifierType.MULTIPLICATIVE, source));
+            }
+        }
+
+        public void addBlock(StatBlock block, String source) {
+            for (Stat stat : Stat.values()) {
+                double val = block.get(stat);
+                if (val != 0.0) {
+                    addFlat(stat, val, source);
+                }
+            }
+        }
+
+        public List<StatModifier> getModifiers() {
+            return modifiers;
+        }
+    }
+}

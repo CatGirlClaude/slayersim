@@ -1,0 +1,179 @@
+package catgirlclaude.slayersim.data;
+
+import catgirlclaude.slayersim.slayer.SlayerType;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Persistent per-player SkyBlock profile stored in the Overworld's {@code SavedDataStorage}.
+ */
+public final class SkyblockProfile {
+
+    public static final Codec<SkyblockProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.DOUBLE.optionalFieldOf("combat_xp", 0.0).forGetter(SkyblockProfile::getCombatXp),
+            Codec.unboundedMap(SlayerType.CODEC, Codec.LONG).optionalFieldOf("slayer_xp", Map.of()).forGetter(SkyblockProfile::getSlayerXpMap),
+            Codec.DOUBLE.optionalFieldOf("purse", 0.0).forGetter(SkyblockProfile::getPurse),
+            Codec.INT.optionalFieldOf("soulflow", 1000).forGetter(SkyblockProfile::getSoulflow),
+            PetStorage.CODEC.optionalFieldOf("pets", PetStorage.empty()).forGetter(SkyblockProfile::getPetStorage),
+            AccessoryBag.CODEC.optionalFieldOf("accessory_bag", AccessoryBag.empty()).forGetter(SkyblockProfile::getAccessoryBag),
+            EquipmentStorage.CODEC.optionalFieldOf("equipment", EquipmentStorage.empty()).forGetter(SkyblockProfile::getEquipmentStorage),
+            Codec.BOOL.optionalFieldOf("sandbox_mode", true).forGetter(SkyblockProfile::isSandboxMode),
+            Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat)
+    ).apply(instance, SkyblockProfile::new));
+
+    private double combatXp;
+    private final EnumMap<SlayerType, Long> slayerXp;
+    private double purse;
+    private int soulflow;
+    private final PetStorage petStorage;
+    private final AccessoryBag accessoryBag;
+    private final EquipmentStorage equipmentStorage;
+    private boolean sandboxMode;
+    private boolean verboseCombat;
+    private transient Runnable dirtyCallback;
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            boolean sandboxMode,
+            boolean verboseCombat
+    ) {
+        this.combatXp = Math.max(0.0, combatXp);
+        this.slayerXp = new EnumMap<>(SlayerType.class);
+        if (slayerXp != null) {
+            this.slayerXp.putAll(slayerXp);
+        }
+        this.purse = Math.max(0.0, purse);
+        this.soulflow = Math.max(0, soulflow);
+        this.petStorage = petStorage == null ? PetStorage.empty() : petStorage;
+        this.accessoryBag = accessoryBag == null ? AccessoryBag.empty() : accessoryBag;
+        this.equipmentStorage = equipmentStorage == null ? EquipmentStorage.empty() : equipmentStorage;
+        this.sandboxMode = sandboxMode;
+        this.verboseCombat = verboseCombat;
+    }
+
+    public static SkyblockProfile createDefault() {
+        return new SkyblockProfile(
+                0.0,
+                Map.of(),
+                0.0,
+                1000,
+                PetStorage.empty(),
+                AccessoryBag.empty(),
+                EquipmentStorage.empty(),
+                true,
+                false
+        );
+    }
+
+    void attachDirtyCallback(Runnable callback) {
+        this.dirtyCallback = callback;
+    }
+
+    public void markDirty() {
+        if (dirtyCallback != null) {
+            dirtyCallback.run();
+        }
+    }
+
+    public double getCombatXp() {
+        return combatXp;
+    }
+
+    public void setCombatXp(double combatXp) {
+        this.combatXp = Math.max(0.0, combatXp);
+        markDirty();
+    }
+
+    public void addCombatXp(double amount) {
+        if (amount > 0.0) {
+            this.combatXp += amount;
+            markDirty();
+        }
+    }
+
+    public Map<SlayerType, Long> getSlayerXpMap() {
+        return slayerXp;
+    }
+
+    public long getSlayerXp(SlayerType type) {
+        return slayerXp.getOrDefault(type, 0L);
+    }
+
+    public void setSlayerXp(SlayerType type, long xp) {
+        slayerXp.put(type, Math.max(0L, xp));
+        markDirty();
+    }
+
+    public void addSlayerXp(SlayerType type, long delta) {
+        if (delta > 0L) {
+            slayerXp.put(type, getSlayerXp(type) + delta);
+            markDirty();
+        }
+    }
+
+    public int getSlayerLevel(SlayerType type) {
+        return type.getLevelForXp(getSlayerXp(type));
+    }
+
+    public double getPurse() {
+        return purse;
+    }
+
+    public void setPurse(double purse) {
+        this.purse = Math.max(0.0, purse);
+        markDirty();
+    }
+
+    public void addPurse(double delta) {
+        this.purse = Math.max(0.0, this.purse + delta);
+        markDirty();
+    }
+
+    public int getSoulflow() {
+        return soulflow;
+    }
+
+    public void setSoulflow(int soulflow) {
+        this.soulflow = Math.max(0, soulflow);
+        markDirty();
+    }
+
+    public PetStorage getPetStorage() {
+        return petStorage;
+    }
+
+    public AccessoryBag getAccessoryBag() {
+        return accessoryBag;
+    }
+
+    public EquipmentStorage getEquipmentStorage() {
+        return equipmentStorage;
+    }
+
+    public boolean isSandboxMode() {
+        return sandboxMode;
+    }
+
+    public void setSandboxMode(boolean sandboxMode) {
+        this.sandboxMode = sandboxMode;
+        markDirty();
+    }
+
+    public boolean isVerboseCombat() {
+        return verboseCombat;
+    }
+
+    public void setVerboseCombat(boolean verboseCombat) {
+        this.verboseCombat = verboseCombat;
+        markDirty();
+    }
+}

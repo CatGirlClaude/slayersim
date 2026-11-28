@@ -1,0 +1,279 @@
+package catgirlclaude.slayersim.stats;
+
+import catgirlclaude.slayersim.data.SkyblockProfile;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Runtime player vitals (Health, Absorption, Mana, Overflow Mana) and SkyBlock-accurate
+ * regeneration formulas, plus synchronization with vanilla hearts and movement speed.
+ */
+public final class PlayerVitals {
+
+    private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
+
+    private PlayerVitals() {
+    }
+
+    // -------------------------------------------------------------------------
+    // Pure wiki-verified formulas
+    // -------------------------------------------------------------------------
+
+    /**
+     * Base Mana pool is 100 plus total Intelligence (1:1 scaling).
+     */
+    public static double computeMaxMana(double intelligence) {
+        return 100.0 + Math.max(0.0, intelligence);
+    }
+
+    /**
+     * Natural Health Regeneration every 2 seconds (40 ticks):
+     * {@code ((MaxHealth / 100) + 1.5) * (HealthRegen / 100) * (Vitality / 100) * healMultiplier}.
+     */
+    public static double computeNaturalHealthRegen(
+            double maxHealth,
+            double healthRegenStat,
+            double vitalityStat,
+            double healMultiplier
+    ) {
+        double baseRegen = (maxHealth / 100.0 + 1.5) * (Math.max(0.0, healthRegenStat) / 100.0);
+        return computeHealingAmount(baseRegen, vitalityStat, healMultiplier);
+    }
+
+    /**
+     * Natural Mana Regeneration every 1 second (20 ticks): 2% of Max Mana.
+     */
+    public static double computeNaturalManaRegen(double maxMana) {
+        return Math.max(0.0, maxMana) * 0.02;
+    }
+
+    /**
+     * Incoming self-healing scaled by Vitality ({@code base = 100}) and boss debuffs
+     * such as Voidgloom's Broken Heart Radiation ({@code healMultiplier}).
+     */
+    public static double computeHealingAmount(double baseHeal, double vitalityStat, double healMultiplier) {
+        if (baseHeal <= 0.0) {
+            return 0.0;
+        }
+        return baseHeal * (Math.max(0.0, vitalityStat) / 100.0) * Math.max(0.0, healMultiplier);
+    }
+
+    /**
+     * Converts SkyBlock Speed (base 100, default cap 400) to vanilla {@code MOVEMENT_SPEED}.
+     */
+    public static double computeVanillaSpeed(double skyblockSpeed) {
+        return 0.1 * (Math.max(0.0, skyblockSpeed) / 100.0);
+    }
+
+    /**
+     * Hypixel SkyBlock stepped vanilla heart bar scaling (20 to 40 vanilla half-hearts).
+     */
+    public static float computeVanillaMaxHearts(double skyblockMaxHealth) {
+        if (skyblockMaxHealth < 125.0) return 20.0f;
+        if (skyblockMaxHealth < 165.0) return 22.0f;
+        if (skyblockMaxHealth < 230.0) return 24.0f;
+        if (skyblockMaxHealth < 300.0) return 26.0f;
+        if (skyblockMaxHealth < 400.0) return 28.0f;
+        if (skyblockMaxHealth < 500.0) return 30.0f;
+        if (skyblockMaxHealth < 650.0) return 32.0f;
+        if (skyblockMaxHealth < 800.0) return 34.0f;
+        if (skyblockMaxHealth < 1000.0) return 36.0f;
+        if (skyblockMaxHealth < 1250.0) return 38.0f;
+        return 40.0f;
+    }
+
+    // -------------------------------------------------------------------------
+    // Live per-player state management
+    // -------------------------------------------------------------------------
+
+    public static State getOrCreate(ServerPlayer player, StatBlock stats) {
+        return STATES.computeIfAbsent(player.getUUID(), id -> State.full(stats));
+    }
+
+    public static void remove(UUID playerId) {
+        STATES.remove(playerId);
+    }
+
+    public static void clearAll() {
+        STATES.clear();
+    }
+
+    public static void tick(ServerPlayer player, StatBlock stats) {
+        State state = getOrCreate(player, stats);
+        double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
+        double maxMana = computeMaxMana(stats.get(Stat.INTELLIGENCE));
+
+        state.clampToMax(maxHp, maxMana);
+        state.tickCounter++;
+
+        // Mana regenerates every 20 ticks (1s)
+        if (state.tickCounter % 20 == 0) {
+            state.currentMana = Math.min(maxMana, state.currentMana + computeNaturalManaRegen(maxMana));
+        }
+
+        // Health regenerates every 40 ticks (2s)
+        if (state.tickCounter % 40 == 0 && state.currentHealth < maxHp) {
+            double regen = computeNaturalHealthRegen(
+                    maxHp,
+                    stats.get(Stat.HEALTH_REGEN),
+                    stats.get(Stat.VITALITY),
+                    state.healMultiplier
+            );
+            state.currentHealth = Math.min(maxHp, state.currentHealth + regen);
+        }
+
+        // Keep hunger full so vanilla food regeneration/starvation never interferes
+        player.getFoodData().setFoodLevel(20);
+        player.getFoodData().setSaturation(5.0f);
+
+        // Sync vanilla heart bar proportionally (never 0 while alive)
+        float vanillaMax = computeVanillaMaxHearts(maxHp);
+        AttributeInstance maxHpAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHpAttr != null && Math.abs(maxHpAttr.getBaseValue() - vanillaMax) > 0.01) {
+            maxHpAttr.setBaseValue(vanillaMax);
+        }
+        float proportionalHp = (float) Math.max(1.0, (state.currentHealth / maxHp) * vanillaMax);
+        if (Math.abs(player.getHealth() - proportionalHp) > 0.25f) {
+            player.setHealth(Math.min(vanillaMax, proportionalHp));
+        }
+
+        // Sync movement speed
+        AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        double vanillaSpeed = computeVanillaSpeed(stats.get(Stat.SPEED));
+        if (speedAttr != null && Math.abs(speedAttr.getBaseValue() - vanillaSpeed) > 1e-5) {
+            speedAttr.setBaseValue(vanillaSpeed);
+        }
+    }
+
+    public static final class State {
+        private double currentHealth;
+        private double absorption;
+        private double currentMana;
+        private double overflowMana;
+        private double healMultiplier = 1.0;
+        private int tickCounter = 0;
+
+        private State(double currentHealth, double currentMana) {
+            this.currentHealth = currentHealth;
+            this.currentMana = currentMana;
+        }
+
+        public static State full(StatBlock stats) {
+            return new State(
+                    Math.max(1.0, stats.get(Stat.HEALTH)),
+                    computeMaxMana(stats.get(Stat.INTELLIGENCE))
+            );
+        }
+
+        public double getCurrentHealth() {
+            return currentHealth;
+        }
+
+        public double getAbsorption() {
+            return absorption;
+        }
+
+        public void setAbsorption(double absorption) {
+            this.absorption = Math.max(0.0, absorption);
+        }
+
+        public double getCurrentMana() {
+            return currentMana;
+        }
+
+        public double getOverflowMana() {
+            return overflowMana;
+        }
+
+        public void setOverflowMana(double overflowMana) {
+            this.overflowMana = Math.max(0.0, overflowMana);
+        }
+
+        public double getHealMultiplier() {
+            return healMultiplier;
+        }
+
+        public void setHealMultiplier(double healMultiplier) {
+            this.healMultiplier = Math.max(0.0, healMultiplier);
+        }
+
+        public void clampToMax(double maxHp, double maxMana) {
+            if (currentHealth > maxHp) {
+                currentHealth = maxHp;
+            }
+            if (currentMana > maxMana) {
+                currentMana = maxMana;
+            }
+        }
+
+        public void resetToFull(StatBlock stats) {
+            this.currentHealth = Math.max(1.0, stats.get(Stat.HEALTH));
+            this.absorption = 0.0;
+            this.currentMana = computeMaxMana(stats.get(Stat.INTELLIGENCE));
+            this.healMultiplier = 1.0;
+        }
+
+        /**
+         * Applies incoming SkyBlock damage (absorption first, then health).
+         *
+         * @return {@code true} if health dropped to 0 or below (lethal)
+         */
+        public boolean applyDamage(double amount) {
+            if (amount <= 0.0) {
+                return false;
+            }
+            double remaining = amount;
+            if (absorption > 0.0) {
+                double absorbed = Math.min(absorption, remaining);
+                absorption -= absorbed;
+                remaining -= absorbed;
+            }
+            currentHealth = Math.max(0.0, currentHealth - remaining);
+            return currentHealth <= 0.0;
+        }
+
+        public double heal(double baseAmount, StatBlock stats) {
+            double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
+            double actual = computeHealingAmount(baseAmount, stats.get(Stat.VITALITY), healMultiplier);
+            double before = currentHealth;
+            currentHealth = Math.min(maxHp, currentHealth + actual);
+            return currentHealth - before;
+        }
+
+        /**
+         * Attempts to spend {@code cost} mana from regular mana first, then overflow mana.
+         */
+        public boolean consumeMana(double cost) {
+            if (cost <= 0.0) {
+                return true;
+            }
+            if (currentMana + overflowMana < cost) {
+                return false;
+            }
+            if (currentMana >= cost) {
+                currentMana -= cost;
+                return true;
+            }
+            double remainder = cost - currentMana;
+            currentMana = 0.0;
+            overflowMana -= remainder;
+            return true;
+        }
+
+        public boolean consumeSoulflow(SkyblockProfile profile, int cost) {
+            if (cost <= 0) {
+                return true;
+            }
+            if (profile.getSoulflow() < cost) {
+                return false;
+            }
+            profile.setSoulflow(profile.getSoulflow() - cost);
+            return true;
+        }
+    }
+}
