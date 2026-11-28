@@ -48,6 +48,12 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 4. **FINALLY ASK THE USER**: if an issue is ambiguous, missing from the wiki, or involves a mod design decision (e.g., exact item list, progression vs. sandbox mode, warp coordinates on provided maps) — **ask instead of guessing**.
 5. **Verify Minecraft 26.1 / Fabric APIs**: before using an uncertain MC/Fabric class signature or adding any external dependency, inspect official docs (`docs.fabricmc.net`) or decompiled Gradle sources (`./gradlew genSources`) / bytecode via `javap`.
 
+### Local GUI Reference Captures (`reference/guis/`)
+- The workspace contains a local, untracked **`reference/guis/`** folder (ignored via `.gitignore`) with captured live Hypixel SkyBlock GUI dumps (`*.md` and `*.json`), detailing exact container sizes, titles, slot indices, vanilla item IDs, custom skull Mojang texture hashes, legacy formatting codes, lore wording, and click interactions.
+- **Mandatory workflow for any GUI work**: before creating a new GUI or modifying an existing one in `ui/menu/`, inspect the corresponding file(s) in `reference/guis/` first so layout, slot indices, icons, colors, lore phrasing, and sub-menu navigation match live Hypixel SkyBlock 1:1.
+- **Never copy player-specific data**: reference dumps come from a live SkyBlock profile; never hardcode its personal storage contents, exact skill/slayer levels, pet lists, accessory counts, coin balances, tuning counts, leaderboard numbers, or profile/loadout names. Always drive dynamic values from `SkyblockProfile`, `StatPipeline`, and player storage (or neutral zero/empty defaults where unimplemented).
+- **Never commit or track `reference/`** in git (`reference/` must remain in `.gitignore`).
+
 ---
 
 ## 4. Architectural Conventions (Inspired by `strad-dev/m7`, Adapted to Fabric 26.1)
