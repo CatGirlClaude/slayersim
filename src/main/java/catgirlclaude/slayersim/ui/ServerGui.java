@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.ui;
 
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -177,8 +178,12 @@ public class ServerGui {
         if (player.containerMenu instanceof ReadOnlyChestMenu activeMenu
                 && activeMenu.owner().canUpdateInPlace(this)) {
             activeMenu.applyInPlaceUpdate(this);
+            SlayerSimLogger.verbose(SlayerSimLogger.Category.GUI,
+                    "Updated GUI '" + title.getString() + "' in-place for " + player.getName().getString());
             return;
         }
+        SlayerSimLogger.verbose(SlayerSimLogger.Category.GUI,
+                "Opened GUI '" + title.getString() + "' for " + player.getName().getString());
         player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new ReadOnlyChestMenu(containerId, playerInventory),
                 title

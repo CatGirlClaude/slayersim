@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.data;
 
 import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.world.IslandId;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -24,7 +25,9 @@ public final class SkyblockProfile {
             QuiverStorage.CODEC.optionalFieldOf("quiver", QuiverStorage.empty()).forGetter(SkyblockProfile::getQuiverStorage),
             Codec.BOOL.optionalFieldOf("sandbox_mode", true).forGetter(SkyblockProfile::isSandboxMode),
             Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat),
-            Codec.BOOL.optionalFieldOf("free_hex", true).forGetter(SkyblockProfile::isFreeHexMode)
+            Codec.BOOL.optionalFieldOf("free_hex", true).forGetter(SkyblockProfile::isFreeHexMode),
+            Codec.BOOL.optionalFieldOf("has_joined_skyblock", false).forGetter(SkyblockProfile::hasJoinedSkyblock),
+            Codec.STRING.optionalFieldOf("last_island", IslandId.PRIVATE_ISLAND.getId()).forGetter(SkyblockProfile::getLastIslandId)
     ).apply(instance, SkyblockProfile::new));
 
     private double combatXp;
@@ -39,6 +42,8 @@ public final class SkyblockProfile {
     private boolean sandboxMode;
     private boolean verboseCombat;
     private boolean freeHexMode;
+    private boolean hasJoinedSkyblock;
+    private String lastIslandId;
     private transient Runnable dirtyCallback;
 
     public SkyblockProfile(
@@ -53,7 +58,9 @@ public final class SkyblockProfile {
             QuiverStorage quiverStorage,
             boolean sandboxMode,
             boolean verboseCombat,
-            boolean freeHexMode
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId
     ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.slayerXp = new EnumMap<>(SlayerType.class);
@@ -70,6 +77,10 @@ public final class SkyblockProfile {
         this.sandboxMode = sandboxMode;
         this.verboseCombat = verboseCombat;
         this.freeHexMode = freeHexMode;
+        this.hasJoinedSkyblock = hasJoinedSkyblock;
+        this.lastIslandId = (lastIslandId == null || lastIslandId.isBlank())
+                ? IslandId.PRIVATE_ISLAND.getId()
+                : lastIslandId;
     }
 
     public static SkyblockProfile createDefault() {
@@ -85,7 +96,9 @@ public final class SkyblockProfile {
                 QuiverStorage.empty(),
                 true,
                 false,
-                true
+                true,
+                false,
+                IslandId.PRIVATE_ISLAND.getId()
         );
     }
 
@@ -207,5 +220,25 @@ public final class SkyblockProfile {
     public void setFreeHexMode(boolean freeHexMode) {
         this.freeHexMode = freeHexMode;
         markDirty();
+    }
+
+    public boolean hasJoinedSkyblock() {
+        return hasJoinedSkyblock;
+    }
+
+    public void setHasJoinedSkyblock(boolean hasJoinedSkyblock) {
+        this.hasJoinedSkyblock = hasJoinedSkyblock;
+        markDirty();
+    }
+
+    public String getLastIslandId() {
+        return lastIslandId;
+    }
+
+    public void setLastIslandId(String lastIslandId) {
+        if (lastIslandId != null && !lastIslandId.isBlank()) {
+            this.lastIslandId = lastIslandId;
+            markDirty();
+        }
     }
 }

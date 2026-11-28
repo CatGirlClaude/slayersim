@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.mixin;
 
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
+import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +34,9 @@ public abstract class SkyblockMenuSlotMixin {
             cancellable = true
     )
     private void slayersim$protectMenuStarAction(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
+        if (!SkyblockWorldScope.isActive()) {
+            return;
+        }
         ServerboundPlayerActionPacket.Action action = packet.getAction();
         boolean isDropOrSwap = action == ServerboundPlayerActionPacket.Action.DROP_ITEM
                 || action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS
@@ -53,6 +57,9 @@ public abstract class SkyblockMenuSlotMixin {
             cancellable = true
     )
     private void slayersim$protectMenuStarContainerClick(ServerboundContainerClickPacket packet, CallbackInfo ci) {
+        if (!SkyblockWorldScope.isActive()) {
+            return;
+        }
         if (packet.containerInput() == ContainerInput.SWAP && packet.buttonNum() == SkyblockMenuItem.HOTBAR_SLOT) {
             player.containerMenu.sendAllDataToRemote();
             ci.cancel();

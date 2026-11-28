@@ -46,7 +46,7 @@ public final class IslandRegistry {
         SUB_AREAS.clear();
 
         // Verified against Stillmap chunk bounds for Hub, Private Island, The End, and Crimson Isle
-        registerWarp(new WarpPoint("hub", "Hub", IslandId.HUB, -2.5, 70.0, -70.5, 180.0f, 0.0f,
+        registerWarp(new WarpPoint("hub", "Hub", IslandId.HUB, 0.0, 77.0, -2.0, -180.0f, 0.0f,
                 List.of("hub", "village"), false));
         registerWarp(new WarpPoint("is", "Private Island", IslandId.PRIVATE_ISLAND, 0.5, 13.5, -3.5, -35.0f, 0.0f,
                 List.of("is", "island", "home"), false));

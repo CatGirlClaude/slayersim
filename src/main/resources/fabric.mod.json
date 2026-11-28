@@ -17,6 +17,9 @@
 	"entrypoints": {
 		"main": [
 			"catgirlclaude.slayersim.Slayersim"
+		],
+		"client": [
+			"catgirlclaude.slayersim.client.SlayersimClient"
 		]
 	},
 	"mixins": [

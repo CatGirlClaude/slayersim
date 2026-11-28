@@ -3,30 +3,49 @@ package catgirlclaude.slayersim.commands;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Developer and sandbox commands for inspecting stats, toggling combat verbosity,
- * setting Combat Skill levels, and testing the server-side GUI framework.
+ * configuring console logging, opting worlds into SkyBlock mode, and setting Combat levels.
  */
 public final class DebugCommands {
+
+    private static final SuggestionProvider<CommandSourceStack> LOG_VERBOSITY = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(
+                    Arrays.stream(SlayerSimLogger.Verbosity.values()).map(v -> v.name().toLowerCase(Locale.ROOT)),
+                    builder
+            );
+
+    private static final SuggestionProvider<CommandSourceStack> LOG_CATEGORIES = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(
+                    Arrays.stream(SlayerSimLogger.Category.values()).map(c -> c.name().toLowerCase(Locale.ROOT)),
+                    builder
+            );
 
     private DebugCommands() {
     }
@@ -45,6 +64,25 @@ public final class DebugCommands {
                                 ))))
                 .then(Commands.literal("gui")
                         .executes(ctx -> openTestGui(ctx.getSource())))
+                .then(Commands.literal("enableworld")
+                        .executes(ctx -> enableSkyblockWorld(ctx.getSource())))
+                .then(Commands.literal("log")
+                        .then(Commands.literal("status")
+                                .executes(ctx -> showLogStatus(ctx.getSource())))
+                        .then(Commands.literal("verbosity")
+                                .then(Commands.argument("level", StringArgumentType.word())
+                                        .suggests(LOG_VERBOSITY)
+                                        .executes(ctx -> setLogVerbosity(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "level")
+                                        ))))
+                        .then(Commands.literal("toggle")
+                                .then(Commands.argument("category", StringArgumentType.word())
+                                        .suggests(LOG_CATEGORIES)
+                                        .executes(ctx -> toggleLogCategory(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "category")
+                                        )))))
         );
     }
 
@@ -114,6 +152,47 @@ public final class DebugCommands {
         });
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+        return 1;
+    }
+
+    private static int enableSkyblockWorld(CommandSourceStack source) {
+        SkyblockWorldScope.enableForServer(source.getServer());
+        source.sendSuccess(() -> Component.literal("Enabled SlayerSim SkyBlock marker on this world. Rejoin or restart to apply full island imports.")
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int showLogStatus(CommandSourceStack source) {
+        String cats = SlayerSimLogger.getEnabledCategories().stream()
+                .map(Enum::name)
+                .sorted()
+                .collect(Collectors.joining(", "));
+        source.sendSuccess(() -> Component.literal("Console Log Verbosity: " + SlayerSimLogger.getVerbosity()
+                + " | Categories: " + (cats.isEmpty() ? "NONE" : cats)).withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int setLogVerbosity(CommandSourceStack source, String raw) {
+        SlayerSimLogger.Verbosity next = SlayerSimLogger.Verbosity.fromString(raw);
+        if (next == null) {
+            source.sendFailure(Component.literal("Unknown verbosity '" + raw + "'. Use off, normal, or verbose."));
+            return 0;
+        }
+        SlayerSimLogger.setVerbosity(next);
+        source.sendSuccess(() -> Component.literal("SlayerSim console logging verbosity: " + next)
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int toggleLogCategory(CommandSourceStack source, String raw) {
+        SlayerSimLogger.Category cat = SlayerSimLogger.categoryFromString(raw);
+        if (cat == null) {
+            source.sendFailure(Component.literal("Unknown log category: " + raw));
+            return 0;
+        }
+        boolean enabled = SlayerSimLogger.toggleCategory(cat);
+        source.sendSuccess(() -> Component.literal("Log category " + cat.name() + ": " + (enabled ? "ON" : "OFF"))
+                .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED), false);
         return 1;
     }
 }

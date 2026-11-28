@@ -34,6 +34,14 @@ public final class SkyblockIcons {
     public static final String WISDOM = String.valueOf(Pua.STAT_COMBAT_WISDOM);
     public static final String DAMAGE = String.valueOf(Pua.STAT_STRENGTH);
     public static final String SOULFLOW = String.valueOf(Pua.STAT_SOULFLOW);
+    public static final String SWING_RANGE = String.valueOf(Pua.STAT_SWING_RANGE);
+    public static final String PET_LUCK = String.valueOf(Pua.STAT_PET_LUCK);
+    public static final String HEAT_RESISTANCE = String.valueOf(Pua.STAT_HEAT_RESISTANCE);
+    public static final String COLD_RESISTANCE = String.valueOf(Pua.STAT_COLD_RESISTANCE);
+    public static final String RESPIRATION = String.valueOf(Pua.STAT_RESPIRATION);
+    public static final String PRESSURE_RESISTANCE = String.valueOf(Pua.STAT_PRESSURE_RESISTANCE);
+    public static final String FEAR = String.valueOf(Pua.STAT_FEAR);
+    public static final String TRACKING = String.valueOf(Pua.STAT_TRACKING);
 
     public static final String COMBAT_SKILL = String.valueOf(Pua.SKILL_COMBAT);
     public static final String SLAYER_SKILL = String.valueOf(Pua.SKILL_SLAYER);
@@ -73,6 +81,14 @@ public final class SkyblockIcons {
         public static final String WISDOM = "\u262F";          // ☯
         public static final String DAMAGE = "\u2741";          // ❁
         public static final String SOULFLOW = "\u2E3B";        // ⸻
+        public static final String SWING_RANGE = "\u24C8";     // Ⓢ
+        public static final String PET_LUCK = "\u2663";        // ♣
+        public static final String HEAT_RESISTANCE = "\u2668"; // ♨
+        public static final String COLD_RESISTANCE = "\u2744"; // ❄
+        public static final String RESPIRATION = "\u26B6";     // ⚶
+        public static final String PRESSURE_RESISTANCE = "\u274D"; // ❍
+        public static final String FEAR = "\u2620";            // ☠
+        public static final String TRACKING = "\u2743";        // ❃
     }
 
     /**
@@ -105,6 +121,14 @@ public final class SkyblockIcons {
         public static final char STAT_MENDING = '\uE00E';
         public static final char STAT_COMBAT_WISDOM = '\uE00F';
         public static final char STAT_SOULFLOW = '\uE010';
+        public static final char STAT_SWING_RANGE = '\uE011';
+        public static final char STAT_PET_LUCK = '\uE012';
+        public static final char STAT_HEAT_RESISTANCE = '\uE013';
+        public static final char STAT_COLD_RESISTANCE = '\uE014';
+        public static final char STAT_RESPIRATION = '\uE015';
+        public static final char STAT_PRESSURE_RESISTANCE = '\uE016';
+        public static final char STAT_FEAR = '\uE017';
+        public static final char STAT_TRACKING = '\uE018';
 
         // skills.png: U+E050 - U+E05B
         public static final char SKILL_RANGE_START = '\uE050';

@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.npc;
 
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mixin.MannequinAccessor;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.CentauriGui;
@@ -66,7 +67,7 @@ public final class NpcManager {
                 "CLICK (Sandbox)",
                 SKIN_CENTAURI,
                 IslandId.HUB,
-                -5.5, 70.0, -73.5,
+                -3.5, 77.0, -4.5,
                 -35.0f,
                 CentauriGui::open
         ));
@@ -77,7 +78,7 @@ public final class NpcManager {
                 "CLICK (Upgrades)",
                 SKIN_HEX,
                 IslandId.HUB,
-                0.5, 70.0, -73.5,
+                3.5, 77.0, -4.5,
                 35.0f,
                 HexGui::openHeld
         ));
@@ -88,8 +89,8 @@ public final class NpcManager {
                 "CLICK (Thaumaturgy)",
                 SKIN_MAXWELL,
                 IslandId.HUB,
-                -7.5, 70.0, -70.5,
-                -90.0f,
+                -5.5, 77.0, -2.5,
+                -75.0f,
                 AccessoryBagGui::open
         ));
         register(new SkyblockNpc(
@@ -99,8 +100,8 @@ public final class NpcManager {
                 "CLICK (Slayers)",
                 SKIN_MADDOX,
                 IslandId.HUB,
-                2.5, 70.0, -70.5,
-                90.0f,
+                5.5, 77.0, -2.5,
+                75.0f,
                 MaddoxGui::open
         ));
         register(new SkyblockNpc(
@@ -110,7 +111,7 @@ public final class NpcManager {
                 "CLICK (Arrow Shop)",
                 SKIN_JAX,
                 IslandId.HUB,
-                4.5, 70.0, -73.5,
+                3.5, 77.0, -7.0,
                 55.0f,
                 JaxShopGui::open
         ));
@@ -159,6 +160,8 @@ public final class NpcManager {
                 SoundSource.NEUTRAL,
                 0.5f, 1.25f
         );
+        SlayerSimLogger.verbose(SlayerSimLogger.Category.NPC,
+                player.getName().getString() + " interacted with NPC '" + npc.id() + "'");
         npc.onInteract().accept(player);
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -246,6 +249,8 @@ public final class NpcManager {
         if (level.addFreshEntity(mannequin)) {
             LIVE_ENTITY_IDS.put(npc.id(), mannequin.getUUID());
             ENTITY_TO_NPC_ID.put(mannequin.getUUID(), npc.id());
+            SlayerSimLogger.verbose(SlayerSimLogger.Category.NPC,
+                    "Spawned NPC '" + npc.id() + "' on " + npc.island().getId());
         }
     }
 

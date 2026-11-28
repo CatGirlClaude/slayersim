@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.world;
 
 import catgirlclaude.slayersim.Slayersim;
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -98,9 +99,10 @@ public final class WorldImportManager {
                 }
                 ImportReport report = importRegionFiles(sourceDir, targetRegionDir);
                 if (report.copiedCount() > 0) {
-                    Slayersim.LOGGER.info(
-                            "Imported {} .mca region file(s) for island '{}' from '{}' (skipped {} non-.mca file(s)).",
-                            report.copiedCount(), island.getId(), sourceDir, report.skippedCount()
+                    SlayerSimLogger.info(
+                            SlayerSimLogger.Category.WORLD,
+                            "Imported " + report.copiedCount() + " .mca region file(s) for island '" + island.getId()
+                                    + "' from '" + sourceDir + "' (skipped " + report.skippedCount() + " non-.mca file(s))."
                     );
                 }
             } catch (IOException e) {

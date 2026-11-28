@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.data;
 
 import catgirlclaude.slayersim.Slayersim;
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
@@ -63,6 +64,7 @@ public final class ProfileManager extends SavedData {
         created.attachDirtyCallback(this::setDirty);
         profiles.put(playerId, created);
         setDirty();
+        SlayerSimLogger.verbose(SlayerSimLogger.Category.PROFILE, "Created new SkyBlock profile for " + playerId);
         return created;
     }
 }

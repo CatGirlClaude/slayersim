@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.mixin;
 import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.PlayerDeathHandler;
 import catgirlclaude.slayersim.npc.NpcManager;
+import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -29,7 +30,7 @@ public abstract class LivingEntityCombatMixin {
             float amount,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        if (DamageEngine.isBypassingMixin() || source.is(DamageTypes.GENERIC_KILL)) {
+        if (!SkyblockWorldScope.isActive() || DamageEngine.isBypassingMixin() || source.is(DamageTypes.GENERIC_KILL)) {
             return;
         }
 

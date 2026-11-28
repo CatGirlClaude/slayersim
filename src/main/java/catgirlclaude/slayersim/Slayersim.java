@@ -14,6 +14,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
 import catgirlclaude.slayersim.npc.NpcManager;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
@@ -24,7 +25,11 @@ import catgirlclaude.slayersim.ui.ActionBarManager;
 import catgirlclaude.slayersim.ui.ScoreboardManager;
 import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
+import catgirlclaude.slayersim.world.IslandId;
+import catgirlclaude.slayersim.world.IslandRegistry;
+import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import catgirlclaude.slayersim.world.WarpManager;
+import catgirlclaude.slayersim.world.WarpPoint;
 import catgirlclaude.slayersim.world.WorldImportManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -32,6 +37,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
@@ -51,6 +58,7 @@ public class Slayersim implements ModInitializer {
         NpcManager.registerEvents();
 
         WarpManager.registerIslandChangeListener((player, island) -> {
+            ProfileManager.getProfile(player).setLastIslandId(island.getId());
             ScoreboardManager.updatePlayer(player);
             TabListManager.updatePlayer(player);
         });
@@ -65,17 +73,50 @@ public class Slayersim implements ModInitializer {
             NpcAndHexCommands.register(dispatcher);
         });
 
-        ServerLifecycleEvents.SERVER_STARTING.register(WorldImportManager::onServerStarting);
-        ServerLifecycleEvents.SERVER_STARTED.register(WorldImportManager::onServerStarted);
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            if (SkyblockWorldScope.evaluateForServer(server)) {
+                WorldImportManager.onServerStarting(server);
+            }
+        });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            if (SkyblockWorldScope.isActive()) {
+                WorldImportManager.onServerStarted(server);
+            }
+        });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (!SkyblockWorldScope.isActive()) {
+                return;
+            }
             ServerPlayer player = handler.getPlayer();
+            SkyblockProfile profile = ProfileManager.getProfile(player);
             StatBlock stats = StatPipeline.getStats(player);
             PlayerVitals.getOrCreate(player, stats);
             SkyblockMenuItem.ensureInHotbar(player);
             ScoreboardManager.initPlayer(player);
             TabListManager.initPlayer(player);
-            ActionBarManager.sendNow(player, stats, ProfileManager.getProfile(player));
+
+            if (!profile.hasJoinedSkyblock()) {
+                profile.setHasJoinedSkyblock(true);
+                profile.setLastIslandId(IslandId.PRIVATE_ISLAND.getId());
+                WarpManager.warp(player, "is");
+                player.sendSystemMessage(Component.literal("Welcome to Hypixel SkyBlock (SlayerSim)!")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                player.sendSystemMessage(Component.literal("Use /sb for the SkyBlock Menu, /hub to visit the Hub, /centauri for Sandbox tools, or /help for all commands.")
+                        .withStyle(ChatFormatting.AQUA));
+                SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
+                        "First SkyBlock join for " + player.getName().getString() + " -> Private Island");
+            } else {
+                IslandId lastIsland = IslandId.fromId(profile.getLastIslandId());
+                if (lastIsland == null) {
+                    lastIsland = IslandId.PRIVATE_ISLAND;
+                }
+                WarpPoint resumeWarp = IslandRegistry.getDefaultWarp(lastIsland);
+                WarpManager.warp(player, resumeWarp != null ? resumeWarp.id() : "is");
+                SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
+                        "Resumed SkyBlock session for " + player.getName().getString() + " on " + lastIsland.getId());
+            }
+            ActionBarManager.sendNow(player, stats, profile);
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -91,12 +132,15 @@ public class Slayersim implements ModInitializer {
         });
 
         ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) -> {
-            if (entity instanceof ServerPlayer player) {
+            if (SkyblockWorldScope.isActive() && entity instanceof ServerPlayer player) {
                 StatPipeline.invalidate(player.getUUID());
             }
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!SkyblockWorldScope.isActive()) {
+                return;
+            }
             PlayerBuffManager.tick(server);
             long tick = server.getTickCount();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -138,6 +182,7 @@ public class Slayersim implements ModInitializer {
             NpcManager.clearRuntime(server);
             DamageNumbers.clearAll();
             DamageEngine.clearFerocityQueue();
+            SkyblockWorldScope.reset();
         });
 
         LOGGER.info("SlayerSim initialized ({} SkyBlock items registered).", ItemRegistry.allIds().size());

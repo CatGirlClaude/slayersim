@@ -28,7 +28,15 @@ public enum Stat {
     MAGIC_FIND("Magic Find", SkyblockIcons.MAGIC_FIND, ChatFormatting.AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     COMBAT_WISDOM("Combat Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     DAMAGE("Damage", SkyblockIcons.DAMAGE, ChatFormatting.RED, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
-    SOULFLOW("Soulflow", SkyblockIcons.SOULFLOW, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false);
+    SOULFLOW("Soulflow", SkyblockIcons.SOULFLOW, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    SWING_RANGE("Swing Range", SkyblockIcons.SWING_RANGE, ChatFormatting.YELLOW, 3.0, 0.0, 15.0, false),
+    PET_LUCK("Pet Luck", SkyblockIcons.PET_LUCK, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    HEAT_RESISTANCE("Heat Resistance", SkyblockIcons.HEAT_RESISTANCE, ChatFormatting.RED, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    COLD_RESISTANCE("Cold Resistance", SkyblockIcons.COLD_RESISTANCE, ChatFormatting.AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    RESPIRATION("Respiration", SkyblockIcons.RESPIRATION, ChatFormatting.DARK_AQUA, 30.0, 0.0, Double.POSITIVE_INFINITY, false),
+    PRESSURE_RESISTANCE("Pressure Resistance", SkyblockIcons.PRESSURE_RESISTANCE, ChatFormatting.BLUE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FEAR("Fear", SkyblockIcons.FEAR, ChatFormatting.DARK_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    TRACKING("Tracking", SkyblockIcons.TRACKING, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false);
 
     private final String displayName;
     private final String icon;

@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.world;
 
 import catgirlclaude.slayersim.Slayersim;
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -98,6 +99,8 @@ public final class WarpManager {
         }
 
         StatPipeline.invalidate(player.getUUID());
+        SlayerSimLogger.info(SlayerSimLogger.Category.WARP,
+                player.getName().getString() + " warped to '" + warp.id() + "' (" + warp.island().getId() + ")");
         if (changedIsland) {
             for (BiConsumer<ServerPlayer, IslandId> listener : ISLAND_CHANGE_LISTENERS) {
                 listener.accept(player, warp.island());

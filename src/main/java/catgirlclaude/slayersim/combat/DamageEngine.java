@@ -9,6 +9,7 @@ import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.WeaponItem;
+import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -465,6 +466,9 @@ public final class DamageEngine {
         if (killed) {
             withMixinBypass(() -> MobHealthManager.finishKill(target, level));
             CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
+            SlayerSimLogger.verbose(SlayerSimLogger.Category.COMBAT,
+                    attacker.getName().getString() + " defeated " + mobState.getDisplayName()
+                            + " for " + String.format(Locale.ROOT, "%.0f", result.finalDamage()) + " damage");
             return result;
         }
         if (ctx.type() == DamageType.MELEE) {

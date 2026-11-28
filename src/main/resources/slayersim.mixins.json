@@ -9,6 +9,9 @@
 		"SkyblockArrowMixin",
 		"SkyblockMenuSlotMixin"
 	],
+	"client": [
+		"client.TitleScreenRedirectMixin"
+	],
 	"injectors": {
 		"defaultRequire": 1
 	},

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SlayerSim Wiki — Hypixel SkyBlock Combat &amp; Slayer Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">MC 26.1 • Fabric 0.20.1</div>
+      <h1>SlayerSim Wiki</h1>
+      <p>1:1 SkyBlock Combat &amp; Slayer Simulator</p>
+    </div>
+    <div class="search-box">
+      <input id="wikiSearch" type="search" placeholder="Search mechanics, items, commands..." aria-label="Search wiki" />
+    </div>
+    <nav id="wikiNav">
+      <a href="#overview" class="active">Overview &amp; World Entry</a>
+      <a href="#stats">Stats &amp; Damage Formulas</a>
+      <a href="#calculator">Damage Calculator</a>
+      <a href="#items">Items, Hex &amp; Upgrades</a>
+      <a href="#quiver">Shortbows, Quiver &amp; Jax</a>
+      <a href="#islands">Islands, Warps &amp; Hub NPCs</a>
+      <a href="#menus">Menus, MP &amp; Loadouts</a>
+      <a href="#commands">Commands Reference</a>
+      <a href="#slayers">Slayers Roadmap</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <section id="overview" class="card">
+      <h2>Overview &amp; Dedicated SkyBlock World</h2>
+      <p>
+        <strong>SlayerSim</strong> (<code>slayersim</code>) is a zero-dependency, server-first Fabric mod for
+        <strong>Minecraft 26.1</strong> simulating Hypixel SkyBlock combat, stats, gear customization, islands,
+        and Slayer progression.
+      </p>
+      <div class="grid-two">
+        <div class="callout">
+          <h3>Play SkyBlock Title Flow</h3>
+          <p>
+            Click <strong>Play SkyBlock</strong> on the revamped title screen to launch or resume the persistent
+            <code>SlayerSim_SkyBlock</code> world. Other singleplayer worlds stay pure vanilla unless opted in with
+            <code>/slayersim enableworld</code>.
+          </p>
+        </div>
+        <div class="callout">
+          <h3>Spawn &amp; Session Persistence</h3>
+          <p>
+            First-time SkyBlock players spawn on <strong>Private Island</strong> with a welcome guide. Returning
+            sessions spawn at the default warp of whichever island you last visited.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="stats" class="card">
+      <h2>Stats &amp; Combat Formulas</h2>
+      <p>
+        All stats are aggregated through a single cached <code>StatPipeline</code>:
+        <code>(flat base sources) × (1 + additive% / 100) × (multiplicative modifiers)</code>.
+      </p>
+      <h3>Damage Formulas (Modern Hypixel SkyBlock)</h3>
+      <ul class="formula-list">
+        <li>
+          <strong>Melee / Bow Hit:</strong>
+          <code>(5 + WeaponDamage) × (1 + Strength / 100) × (1 + CritDamage / 100) × (1 + Additive% / 100) × Multiplicative</code>
+        </li>
+        <li>
+          <strong>Magic Ability:</strong>
+          <code>BaseAbilityDamage × (1 + (Intelligence / 100) × AbilityScaling) × (1 + AbilityDamage / 100) × (1 + Additive% / 100) × Multiplicative</code>
+        </li>
+        <li>
+          <strong>Defense / True Defense Mitigation:</strong>
+          <code>Incoming × (100 / (Defense + 100))</code> &nbsp;|&nbsp; True Damage uses <code>TrueDefense</code>.
+        </li>
+        <li>
+          <strong>Ferocity:</strong> 1 guaranteed extra hit per 100 Ferocity + remainder % roll (natural cap 500 = 5 hits).
+        </li>
+        <li>
+          <strong>Vitality &amp; Natural Regen:</strong>
+          <code>((MaxHP / 100) + 1.5) × (HealthRegen / 100) × (Vitality / 100)</code> every 2s.
+        </li>
+      </ul>
+      <h3>Core Combat &amp; Miscellaneous Stats</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Stat</th><th>Unicode</th><th>Base</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Health</td><td>❤</td><td>100</td><td>SkyBlock HP pool &amp; stepped heart bar (20–40 half-hearts)</td></tr>
+            <tr><td>Defense / True Defense</td><td>❈ / ❂</td><td>0</td><td>Reduces physical/ability or True Damage via <code>D / (D + 100)</code></td></tr>
+            <tr><td>Strength / Crit Damage</td><td>❁ / ☠</td><td>0 / 50%</td><td>Primary multiplicative factors on Melee &amp; Bow damage</td></tr>
+            <tr><td>Crit Chance</td><td>☣</td><td>30%</td><td>Crit roll chance; excess &gt;100% triggers Overload Mega Crits</td></tr>
+            <tr><td>Bonus Attack Speed</td><td>⚔</td><td>0%</td><td>Scales mob hit i-frames (10 → 5 ticks) &amp; Shortbow cooldown</td></tr>
+            <tr><td>Ferocity</td><td>⫽</td><td>0</td><td>Multi-strike follow-up hits with sweep particles</td></tr>
+            <tr><td>Intelligence / Ability Damage</td><td>✎ / ๑</td><td>0 / 0%</td><td>Max Mana (<code>100 + Int</code>) &amp; Magic Ability scaling</td></tr>
+            <tr><td>Health Regen / Vitality / Mending</td><td>❣ / ♨ / ☄</td><td>100</td><td>Natural HP regen rate, incoming healing multiplier, outgoing healing</td></tr>
+            <tr><td>Speed / Magic Find / Combat Wisdom</td><td>✦ / ✯ / ☯</td><td>100 / 0 / 0</td><td>Walk speed, rare drop chance, Combat XP scaling</td></tr>
+            <tr><td>Swing Range / Pet Luck / Tracking</td><td>Ⓢ / ♣ / ❃</td><td>3 / 0 / 0</td><td>Combat &amp; miscellaneous SkyBlock attributes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="calculator" class="card">
+      <h2>Interactive Damage Calculator</h2>
+      <div class="calc-grid">
+        <label>Weapon Damage <input id="calcDmg" type="number" value="310" min="0" /></label>
+        <label>Strength <input id="calcStr" type="number" value="650" min="0" /></label>
+        <label>Crit Damage (%) <input id="calcCd" type="number" value="720" min="0" /></label>
+        <label>Additive Bonus (%) <input id="calcAdd" type="number" value="275" min="0" /></label>
+        <label>Multiplicative (x) <input id="calcMult" type="number" value="1.0" step="0.05" min="0" /></label>
+        <label>Target Defense <input id="calcDef" type="number" value="0" min="0" /></label>
+      </div>
+      <div class="calc-output">
+        <span>Crit Hit Damage: <strong id="calcResultCrit">—</strong></span>
+        <span>Non-Crit Damage: <strong id="calcResultNonCrit">—</strong></span>
+      </div>
+    </section>
+
+    <section id="items" class="card">
+      <h2>Items, The Hex &amp; Upgrades</h2>
+      <p>
+        Item identity is stored in structured NBT inside <code>DataComponents.CUSTOM_DATA</code> under
+        <code>slayersim</code>, with lore generated unidirectionally by <code>ItemLoreBuilder</code>.
+      </p>
+      <div class="grid-two">
+        <div class="callout">
+          <h3>Registered Gear</h3>
+          <ul>
+            <li><strong>Atomsplit Katana</strong> (<code>ATOMSPLIT_KATANA</code>) — +300% Enderman damage, Soulcry (+400 Ferocity)</li>
+            <li><strong>Juju Shortbow</strong> (<code>JUJU_SHORTBOW</code>) — Instant Shortbow, hits 3 mobs, damages Endermen</li>
+            <li><strong>Final Destination Armor</strong> (Helmet, Chestplate, Leggings, Boots) — Enderman kill scaling</li>
+            <li><strong>Aspect of the Void</strong> (<code>ASPECT_OF_THE_VOID</code>) — Instant Transmission / Etherwarp</li>
+            <li><strong>Wand of Atonement</strong> (<code>WAND_OF_ATONEMENT</code>) — Vitality-scaled healing</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <h3>The Hex (<code>/hex</code>)</h3>
+          <p>
+            Open The Hex via <code>/hex</code>, Centauri, or the Hub NPC to apply <strong>Reforges</strong>,
+            <strong>Enchantments</strong> (including Ultimate Enchants), <strong>10 Hot + 5 Fuming Potato Books</strong>,
+            <strong>Recombobulator 3000</strong>, <strong>The Art of War</strong>, and <strong>Gemstones</strong>.
+            Toggle <code>/hex free</code> to bypass coin/material requirements.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiver" class="card">
+      <h2>Shortbows, Quiver &amp; Jax's Arrow Shop</h2>
+      <p>
+        Shortbows fire instantly on right-click or left-click without drawing, drawing arrows directly from your
+        persistent <strong>Quiver</strong> (2,880 capacity, <code>/quiver</code> or SkyBlock Menu → Your Bags → Quiver).
+      </p>
+      <p>
+        Visit <strong>Jax</strong> in the Hub (or run <code>/jax</code>) to stock 10 arrow types:
+        <em>Flint, Reinforced Iron, Gold-tipped, Redstone-tipped, Emerald-tipped, Bouncy, Icy, Armorshred, Explosive, and Magma Arrows</em>.
+      </p>
+    </section>
+
+    <section id="islands" class="card">
+      <h2>Islands, Warps &amp; Hub NPCs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Island / Warp</th><th>Command Aliases</th><th>Coordinates</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Private Island</td><td><code>/is</code>, <code>/island</code>, <code>/home</code></td><td><code>0.5, 13.5, -3.5</code></td></tr>
+            <tr><td>Hub (Community Center Plaza)</td><td><code>/hub</code>, <code>/village</code></td><td><code>0.0, 77.0, -2.0</code> (facing North)</td></tr>
+            <tr><td>The End / Dragon's Nest / Void Sepulture</td><td><code>/end</code>, <code>/drag</code>, <code>/sepulture</code></td><td>End chunks + Enderman spawners</td></tr>
+            <tr><td>Crimson Isle / Smoldering Tomb / Scarleton</td><td><code>/crimson</code>, <code>/smoldering</code>, <code>/scarleton</code></td><td>Crimson chunks + Blaze spawners</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Hub NPCs (<code>Mannequin</code> entities spawned automatically around Hub spawn):
+        <strong>Centauri</strong> (Sandbox), <strong>The Hex</strong> (Upgrades), <strong>Maxwell</strong> (Thaumaturgy),
+        <strong>Maddox the Slayer</strong> (Slayers), and <strong>Jax</strong> (Arrow Shop).
+      </p>
+    </section>
+
+    <section id="menus" class="card">
+      <h2>SkyBlock Menu, Magical Power &amp; Loadouts</h2>
+      <ul>
+        <li><strong>SkyBlock Menu (<code>/sb</code>)</strong>: Authentic 54-slot 6×9 layout with live Player Head, Skills, Bags, Pets, Portable Crafting Table, Loadouts, Fast Travel, and Settings.</li>
+        <li><strong>Thaumaturgy &amp; Tunings (<code>/maxwell</code>, <code>/tuning</code>)</strong>: MP scaling formula <code>29.97 × (ln(0.0019 × MP + 1))^1.2</code>, 11 Power Stones, and 1 Tuning Point per 10 MP.</li>
+        <li><strong>Equipment, Wardrobe &amp; Loadouts (<code>/eq</code>, <code>/wd</code>, <code>/loadout</code>)</strong>: 4 Equipment slots, 18-slot Wardrobe, and complete loadout snapshots.</li>
+      </ul>
+    </section>
+
+    <section id="commands" class="card">
+      <h2>Commands Reference</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Command</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/help</code>, <code>/sbhelp</code></td><td>Print full SlayerSim command directory in chat</td></tr>
+            <tr><td><code>/sb</code>, <code>/sbmenu</code></td><td>Open the 6×9 SkyBlock Menu</td></tr>
+            <tr><td><code>/centauri</code></td><td>Open Centauri Alpha Sandbox GUI (items, XP, coins, toggles)</td></tr>
+            <tr><td><code>/hex</code>, <code>/hex free [on|off]</code></td><td>Open The Hex upgrade interface / toggle free upgrades</td></tr>
+            <tr><td><code>/jax</code>, <code>/quiver</code>, <code>/bags</code></td><td>Open Jax's Arrow Shop, Quiver, and Your Bags menus</td></tr>
+            <tr><td><code>/eq</code>, <code>/wardrobe</code> (<code>/wd</code>), <code>/loadout</code></td><td>Manage Equipment, 18-slot Wardrobe, and Sandbox Loadouts</td></tr>
+            <tr><td><code>/maxwell</code>, <code>/tuning</code>, <code>/pets</code>, <code>/skills</code>, <code>/settings</code></td><td>Open Thaumaturgy, Stats Tuning, Pets, Skills, and Settings</td></tr>
+            <tr><td><code>/warp &lt;loc&gt;</code>, <code>/warps</code>, <code>/hub</code>, <code>/is</code>, <code>/end</code>, <code>/crimson</code></td><td>Teleport across SkyBlock islands &amp; Slayer zones</td></tr>
+            <tr><td><code>/item &lt;give|reforge|enchant|hpb|recomb|aow|gem|max&gt;</code></td><td>CLI item spawning and modification shortcuts</td></tr>
+            <tr><td><code>/npc &lt;list|tp|respawn&gt;</code></td><td>Inspect, teleport to, or respawn SkyBlock NPCs</td></tr>
+            <tr><td><code>/slayersim &lt;stats|verbose|combat|log|enableworld&gt;</code></td><td>Inspect stats, configure console logger, opt worlds into SkyBlock</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="slayers" class="card">
+      <h2>Slayers Roadmap (Side Tracks)</h2>
+      <div class="grid-two">
+        <div class="callout">
+          <h3>Voidgloom Seraph (Tiers I–IV)</h3>
+          <p>
+            Planned state-machine phases: Malevolent Hitshield (99%/66%/33%), Broken Heart Radiation lasers,
+            Dissonance teleports, Yang Glyphs, and Nukekubi Fixations.
+          </p>
+        </div>
+        <div class="callout">
+          <h3>Inferno Demonlord (Tiers I–IV)</h3>
+          <p>
+            Planned state-machine phases: Immolate True Damage aura, Hellion Shield attunement rotation
+            (Ashen/Spirit/Auric/Crystal every 8 hits), Demonsplit (Quazii &amp; Typhoeus), and Fire Pillars.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="wiki.js"></script>
+</body>
+</html>

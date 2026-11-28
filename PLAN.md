@@ -205,7 +205,7 @@ catgirlclaude.slayersim/
 
 ### User Todo Backlog (Non-Prioritized — After Core Phases)
 - [x] **In-place GUI updates**: Refactor `ServerGui` and menu click handlers so changing a single item/value (e.g., updating Sandbox Combat XP) updates slots in-place via `SimpleContainer` / `AbstractContainerMenu` sync instead of opening a new `ChestMenu` (preserving mouse cursor position).
-- [ ] **Stat icons & colors alignment (Screenshots 1–3)**: Match `SkyblockIcons` (and stat display colors) to Hypixel SkyBlock's Combat Stats (Health, Defense, True Defense, Strength, Crit Chance, Crit Damage, Attack Speed, Ferocity, Swing Range, Intelligence, Ability Damage, Health Regen, Vitality, Mending) and Miscellaneous Stats (Speed, Magic Find, Pet Luck, Heat Resistance, Cold Resistance, Respiration, Pressure Resistance, Fear, Tracking).
+- [x] **Stat icons & colors alignment (Screenshots 1–3)**: Match `SkyblockIcons` (and stat display colors) to Hypixel SkyBlock's Combat Stats (Health, Defense, True Defense, Strength, Crit Chance, Crit Damage, Attack Speed, Ferocity, Swing Range, Intelligence, Ability Damage, Health Regen, Vitality, Mending) and Miscellaneous Stats (Speed, Magic Find, Pet Luck, Heat Resistance, Cold Resistance, Respiration, Pressure Resistance, Fear, Tracking).
 - [x] **1.8-style combat feel**: Implement 1.8 combat mechanics — remove/neutralize 1.9+ attack cooldown delay (respecting SkyBlock Bonus Attack Speed / invulnerability ticks) and add Hypixel-like mob knockback.
 - [x] **Authentic 6×9 SkyBlock Menu layout (Screenshot 4)**: Match the 54-slot SkyBlock Menu layout from top to bottom (leaving unimplemented systems as non-functional placeholder icons; verify sub-GUI layouts on `hypixelskyblock.minecraft.wiki` when implementing):
   - Row 1: Slot 13 Player Head (Stats / Your SkyBlock Profile), Slot 16 Chocolate Rabbit Head (Chocolate Factory)
@@ -214,18 +214,18 @@ catgirlclaude.slayersim/
   - Row 5: Slot 47 Globe Head (Private Island), Slot 48 Name Tag (Profile Switching), Slot 49 Barrier (Close), Slot 50 Redstone Torch (Settings), Slot 51 Cookie (Booster Cookie)
   - All remaining slots filled with black stained glass panes.
 - [x] **`/help` command**: Add `/help` displaying the full list of SlayerSim commands with brief descriptions.
-- [ ] **Correct Hub spawn location**: Move the Hub spawn point in `IslandRegistry` / `WarpManager` to the authentic location in front of the Community Center, facing the Private Island portal.
+- [x] **Correct Hub spawn location**: Move the Hub spawn point in `IslandRegistry` / `WarpManager` to the authentic location in front of the Community Center, facing the Private Island portal.
 - [x] **Easy NPC system**: Add a lightweight server-side NPC framework (entity/display + skin/nametag + right-click interaction callbacks) for placing interactive SkyBlock NPCs across islands.
 - [x] **Classic Armor Stand nametag style for damage splashes**: Keep using `Display.TextDisplay` in `DamageNumbers`, but configure its rendering properties (background, shadow/see-through, billboarding, scale) so damage splashes look like classic Minecraft armor stand nametags.
-- [ ] **Optional client-side layer, revamped title screen & dedicated SkyBlock world**:
+- [x] **Optional client-side layer, revamped title screen & dedicated SkyBlock world**:
   - Add a non-vital `client/` module (`catgirlclaude.slayersim.client`, `client` entrypoint in `fabric.mod.json`) that is never a backbone for core gameplay.
   - Revamp the main game title screen to look less vanilla and add a **"Play SkyBlock"** button.
   - Scope SlayerSim to **one persistent dedicated SkyBlock world** rather than injecting SkyBlock into every singleplayer world.
   - On first entry into SkyBlock, spawn the player on **Private Island** (`slayersim:private_island`) with a welcome message; on subsequent entries, spawn the player at the **spawn point of whichever island they last left on**.
-- [ ] **Detailed console logging system**: Add structured, configurable console logging for player and server actions (warps, GUI/menu actions, item equips/abilities, combat events, profile saves/loads, Slayer/mob lifecycle) with clean category prefixes and verbosity controls.
+- [x] **Detailed console logging system**: Add structured, configurable console logging for player and server actions (warps, GUI/menu actions, item equips/abilities, combat events, profile saves/loads, Slayer/mob lifecycle) with clean category prefixes and verbosity controls.
 - [x] **The Hex (`/hex`)**: Implement Hypixel SkyBlock's Hex upgrade GUI (reforges, enchantments, HPB/FPB, Recombobulator, Art of War, gemstones, etc.) as a core upgrading interface, plus a command toggle (e.g., free-Hex / sandbox-Hex mode) that lets players apply upgrades without needing to own the upgrade items.
 - [x] **Centauri Sandbox NPC/GUI (1:1 main game separation)**: Consolidate sandbox controls (item spawning, Combat/Slayer XP, Magical Power presets, coins, toggles) into a dedicated **Centauri** NPC & GUI modeled after Alpha Hypixel Network so the main SkyBlock menus and gameplay remain 1:1 with live Hypixel SkyBlock.
-- [ ] **Static website wiki**: Build a detailed static HTML/CSS/JS documentation wiki (no PHP/backend server required — opens directly in a browser or deploys cleanly to GitHub Pages) covering SlayerSim's mechanics, items, commands, stats/formulas, islands, NPCs, and Slayers.
+- [x] **Static website wiki**: Build a detailed static HTML/CSS/JS documentation wiki (no PHP/backend server required — opens directly in a browser or deploys cleanly to GitHub Pages) covering SlayerSim's mechanics, items, commands, stats/formulas, islands, NPCs, and Slayers.
 
 ---
 
