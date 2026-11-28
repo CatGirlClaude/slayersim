@@ -6,12 +6,10 @@ import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.GemstoneQuality;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.GemstoneType;
-import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
-import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -20,6 +18,7 @@ import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.HexUpgradeRules.HexAction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -32,16 +31,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Hex ({@code /hex}) upgrade GUI (6x9) with authentic Hexatorum upgrade layout
- * and Reforges / Enchantments / Gemstones sub-menus.
+ * 1:1 Hypixel SkyBlock "The Hex" ({@code /hex}) upgrade GUI (6x9) matching
+ * {@code reference/guis/367_the_hex.md}, {@code 369_the_hex.md}, {@code 371_the_hex_enchant_item.md},
+ * {@code 386_the_hex_books.md}, {@code 389_the_hex_modifiers.md}, {@code 393_the_hex_reforges.md},
+ * and {@code 397_the_hex_gemstones.md}.
  */
 public final class HexGui {
 
-    private static final int[] GRID_SLOTS = {
-            10, 11, 12, 13, 14, 15, 16,
-            19, 20, 21, 22, 23, 24, 25,
-            28, 29, 30, 31, 32, 33, 34,
-            37, 38, 39, 40, 41, 42, 43
+    private static final int[] HEX_RING_SLOTS = {12, 13, 14, 21, 23, 30, 31, 32};
+
+    private static final int[] SUB_GRID_SLOTS = {
+            12, 13, 14, 15, 16,
+            21, 22, 23, 24, 25,
+            30, 31, 32, 33, 34
     };
 
     private HexGui() {
@@ -53,245 +55,321 @@ public final class HexGui {
 
     public static void open(ServerPlayer player, int targetInvSlot) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
-        boolean freeHex = profile.isFreeHexMode();
         ItemStack targetStack = safeInventoryItem(player, targetInvSlot);
         ItemDef def = ItemRegistry.resolve(targetStack);
 
         ServerGui gui = new ServerGui(6, Component.literal("The Hex"));
         attachInventorySelector(gui, targetInvSlot, HexGui::open);
 
-        gui.setSlot(4, MenuIcons.button(
-                freeHex ? Items.NETHER_STAR : Items.COAL,
-                MenuIcons.text("Free-Hex Mode", ChatFormatting.LIGHT_PURPLE),
-                List.of(
-                        MenuIcons.plain("Bypass coin & material costs for", ChatFormatting.GRAY),
-                        MenuIcons.plain("all Hex upgrades in the sandbox.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.kv("Status",
-                                freeHex ? SkyblockIcons.CHECK + " Enabled" : SkyblockIcons.CROSS + " Disabled",
-                                freeHex ? ChatFormatting.GREEN : ChatFormatting.RED),
-                        MenuIcons.kv("Purse", String.format(Locale.ROOT, "%,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
-                        Component.empty(),
-                        MenuIcons.plain("Click to toggle! (/hex free)", ChatFormatting.YELLOW)
-                ),
-                freeHex
-        ), (p, slot, action) -> {
-            profile.setFreeHexMode(!freeHex);
-            open(p, targetInvSlot);
-        });
-
         if (def == null) {
-            gui.setSlot(22, MenuIcons.button(
-                    Items.PURPLE_STAINED_GLASS_PANE,
-                    "Place Item Here",
-                    ChatFormatting.LIGHT_PURPLE,
-                    List.of(
-                            MenuIcons.plain("Click an item in your inventory", ChatFormatting.GRAY),
-                            MenuIcons.plain("to place it into The Hex!", ChatFormatting.GRAY)
-                    )
-            ));
+            // Empty state: slot 22 truly empty '.' surrounded by gray panes (367_the_hex.md)
+            for (int ringSlot : HEX_RING_SLOTS) {
+                gui.setSlot(ringSlot, hexBorderPane(false));
+            }
         } else {
-            gui.setSlot(22, targetStack.copy());
+            gui.setSlot(22, targetStack.copy(), (p, s, a) -> open(p, -1));
+            for (int ringSlot : HEX_RING_SLOTS) {
+                gui.setSlot(ringSlot, hexBorderPane(true));
+            }
+
             ItemData data = def.data();
+            long standardCompat = Arrays.stream(Enchant.values())
+                    .filter(e -> !e.isUltimate() && e.isApplicableTo(def.item().getCategory()))
+                    .count();
+            long standardApplied = data.enchants().keySet().stream()
+                    .map(Enchant::fromId)
+                    .filter(e -> e != null && !e.isUltimate())
+                    .count();
+            boolean hasUltimate = data.enchants().keySet().stream()
+                    .map(Enchant::fromId)
+                    .anyMatch(e -> e != null && e.isUltimate());
+            long ultimateCompat = Arrays.stream(Enchant.values())
+                    .filter(e -> e.isUltimate() && e.isApplicableTo(def.item().getCategory()))
+                    .count();
 
-            // Slot 11: Reforges
-            Reforge currentReforge = def.getReforge();
-            gui.setSlot(11, MenuIcons.button(
-                    Items.ANVIL,
-                    "Reforges",
-                    ChatFormatting.GREEN,
-                    List.of(
-                            MenuIcons.plain("Apply or swap item Reforges using", ChatFormatting.GRAY),
-                            MenuIcons.plain("the power of The Hex.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Current Reforge", currentReforge == null ? "None" : currentReforge.getDisplayName(), ChatFormatting.AQUA),
-                            costLine(profile, HexAction.REFORGE),
-                            Component.empty(),
-                            MenuIcons.plain("Click to browse reforges!", ChatFormatting.YELLOW)
-                    )
-            ), (p, s, a) -> openReforges(p, targetInvSlot));
+            // Slot 15: Enchantments (369_the_hex.md)
+            if (standardCompat > 0) {
+                gui.setSlot(15, MenuIcons.button(
+                        Items.ENCHANTING_TABLE,
+                        "Enchantments",
+                        ChatFormatting.GREEN,
+                        List.of(
+                                MenuIcons.plain("This special Enchantment Table", ChatFormatting.GRAY),
+                                MenuIcons.plain("allows you to access way more", ChatFormatting.GRAY),
+                                MenuIcons.plain("Enchantments and gives you the", ChatFormatting.GRAY),
+                                MenuIcons.plain("option to consume Bottles of", ChatFormatting.GRAY),
+                                MenuIcons.plain("Enchanting directly!", ChatFormatting.GRAY),
+                                Component.empty(),
+                                MenuIcons.line(
+                                        MenuIcons.text("  Enchantments ", ChatFormatting.GRAY),
+                                        MenuIcons.text(standardApplied + "/" + standardCompat, standardApplied > 0 ? ChatFormatting.YELLOW : ChatFormatting.RED)
+                                ),
+                                Component.empty(),
+                                MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                        )
+                ), (p, s, a) -> openEnchantments(p, targetInvSlot, false));
+            }
 
-            // Slot 13: Enchantments
-            gui.setSlot(13, MenuIcons.button(
-                    Items.ENCHANTING_TABLE,
-                    "Enchantments",
-                    ChatFormatting.GREEN,
-                    List.of(
-                            MenuIcons.plain("Apply or upgrade standard and", ChatFormatting.GRAY),
-                            MenuIcons.plain("Ultimate Enchantments.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Applied Enchants", Integer.toString(data.enchants().size()), ChatFormatting.AQUA),
-                            costLine(profile, HexAction.ENCHANT),
-                            Component.empty(),
-                            MenuIcons.plain("Click to manage enchantments!", ChatFormatting.YELLOW)
-                    )
-            ), (p, s, a) -> openEnchantments(p, targetInvSlot));
+            // Slot 16: Ultimate Enchantments (369_the_hex.md)
+            if (ultimateCompat > 0) {
+                gui.setSlot(16, MenuIcons.button(
+                        Items.WRITABLE_BOOK,
+                        "Ultimate Enchantments",
+                        ChatFormatting.GREEN,
+                        List.of(
+                                MenuIcons.plain("Allows you to apply Ultimate", ChatFormatting.GRAY),
+                                MenuIcons.plain("Enchantments and gives you the", ChatFormatting.GRAY),
+                                MenuIcons.plain("option to consume Bottles of", ChatFormatting.GRAY),
+                                MenuIcons.plain("Enchanting directly!", ChatFormatting.GRAY),
+                                Component.empty(),
+                                MenuIcons.line(
+                                        MenuIcons.text("  Ultimate Enchantments ", ChatFormatting.GRAY),
+                                        MenuIcons.text((hasUltimate ? "1" : "0") + "/1", hasUltimate ? ChatFormatting.GREEN : ChatFormatting.YELLOW)
+                                ),
+                                Component.empty(),
+                                MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                        )
+                ), (p, s, a) -> openEnchantments(p, targetInvSlot, true));
+            }
 
-            // Slot 15: Books (Hot & Fuming Potato Books)
+            // Slot 24: Books (369_the_hex.md)
             int books = data.potatoBooks();
-            gui.setSlot(15, MenuIcons.button(
-                    Items.BOOK,
-                    MenuIcons.line(
-                            MenuIcons.text("Books ", ChatFormatting.GREEN),
-                            MenuIcons.text("(" + books + "/" + Upgrade.MAX_TOTAL_POTATO_BOOKS + " Potato Books)", ChatFormatting.DARK_GRAY)
-                    ),
-                    List.of(
-                            MenuIcons.plain("Apply Hot Potato Books (up to 10)", ChatFormatting.GRAY),
-                            MenuIcons.plain("and Fuming Potato Books (+5).", ChatFormatting.GRAY),
-                            Component.empty(),
-                            costLine(profile, HexAction.POTATO_BOOK),
-                            Component.empty(),
-                            MenuIcons.plain("Left-Click: +1 Book", ChatFormatting.YELLOW),
-                            MenuIcons.plain(freeHex ? "Shift-Left: Max 15/15 | Right: -1" : "Enable Free-Hex (/hex free) to max", ChatFormatting.GOLD)
-                    ),
-                    books >= Upgrade.MAX_TOTAL_POTATO_BOOKS
-            ), (p, s, action) -> {
-                if (action == ServerGui.ClickAction.SHIFT_LEFT) {
-                    if (!profile.isFreeHexMode()) {
-                        p.sendSystemMessage(MenuIcons.plain("Enable Free-Hex (/hex free) to max Potato Books in one click.", ChatFormatting.RED));
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS).build());
-                } else if (action == ServerGui.ClickAction.RIGHT) {
-                    if (!profile.isFreeHexMode() || books <= 0) {
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().potatoBooks(books - 1).build());
-                } else {
-                    if (books >= Upgrade.MAX_TOTAL_POTATO_BOOKS) {
-                        p.sendSystemMessage(MenuIcons.plain("Already at 15/15 Potato Books.", ChatFormatting.YELLOW));
-                        return;
-                    }
-                    if (!chargeOrWarn(p, profile, HexAction.POTATO_BOOK)) {
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().potatoBooks(books + 1).build());
-                }
-                open(p, targetInvSlot);
-            });
-
-            // Slot 29: Modifiers (Recombobulator 3000)
-            boolean recomb = data.recombobulated();
-            gui.setSlot(29, MenuIcons.texturedHead(
-                    MenuIcons.TEX_RECOMBOBULATOR,
-                    MenuIcons.line(
-                            MenuIcons.text("Modifiers ", ChatFormatting.GOLD),
-                            MenuIcons.text("(Recombobulator 3000)", ChatFormatting.DARK_GRAY)
-                    ),
-                    List.of(
-                            MenuIcons.plain("Upgrades the item's rarity by +1 tier.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Status",
-                                    recomb ? SkyblockIcons.CHECK + " Recombobulated" : "Not Applied",
-                                    recomb ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY),
-                            costLine(profile, HexAction.RECOMBOBULATE),
-                            Component.empty(),
-                            MenuIcons.plain(recomb ? (freeHex ? "Click to remove!" : "Already applied!") : "Click to apply!", ChatFormatting.YELLOW)
-                    ),
-                    recomb
-            ), (p, s, a) -> {
-                if (recomb) {
-                    if (!profile.isFreeHexMode()) {
-                        p.sendSystemMessage(MenuIcons.plain("Item is already recombobulated.", ChatFormatting.YELLOW));
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().recombobulated(false).build());
-                } else {
-                    if (!chargeOrWarn(p, profile, HexAction.RECOMBOBULATE)) {
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().recombobulated(true).build());
-                }
-                open(p, targetInvSlot);
-            });
-
-            // Slot 31: The Art of War
-            boolean weapon = def.item().getCategory().isWeapon();
             boolean aow = data.artOfWar();
-            gui.setSlot(31, MenuIcons.button(
-                    Items.WRITABLE_BOOK,
-                    MenuIcons.text("The Art of War", ChatFormatting.GOLD),
+            gui.setSlot(24, MenuIcons.button(
+                    Items.BOOK,
+                    "Books",
+                    ChatFormatting.GREEN,
                     List.of(
+                            MenuIcons.plain("Knowledge is power! Apply special", ChatFormatting.GRAY),
+                            MenuIcons.plain("books to your item to upgrade it!", ChatFormatting.GRAY),
+                            Component.empty(),
                             MenuIcons.line(
-                                    MenuIcons.text("Grants ", ChatFormatting.GRAY),
-                                    MenuIcons.text("+5 " + Stat.STRENGTH.getIcon() + " Strength", Stat.STRENGTH.getColor()),
-                                    MenuIcons.text(" on weapons.", ChatFormatting.GRAY)
+                                    MenuIcons.text("  Hot Potato Book ", ChatFormatting.DARK_PURPLE),
+                                    MenuIcons.text(books + "/" + Upgrade.MAX_TOTAL_POTATO_BOOKS, books >= 10 ? ChatFormatting.GREEN : ChatFormatting.YELLOW)
+                            ),
+                            MenuIcons.line(
+                                    MenuIcons.text("  The Art of War ", ChatFormatting.GOLD),
+                                    MenuIcons.text(aow ? SkyblockIcons.CHECK : SkyblockIcons.CROSS, aow ? ChatFormatting.GREEN : ChatFormatting.RED)
                             ),
                             Component.empty(),
-                            weapon ? costLine(profile, HexAction.ART_OF_WAR) : MenuIcons.plain("Weapons only!", ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.plain(!weapon ? "Not applicable" : (aow ? (freeHex ? "Click to remove!" : "Already applied!") : "Click to apply!"),
-                                    ChatFormatting.YELLOW)
-                    ),
-                    aow
-            ), (p, s, a) -> {
-                if (!weapon) {
-                    return;
-                }
-                if (aow) {
-                    if (!profile.isFreeHexMode()) {
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().artOfWar(false).build());
-                } else {
-                    if (!chargeOrWarn(p, profile, HexAction.ART_OF_WAR)) {
-                        return;
-                    }
-                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().artOfWar(true).build());
-                }
-                open(p, targetInvSlot);
-            });
-
-            // Slot 33: Gemstones
-            int gemSlotCount = def.item().getGemstoneSlotTypes().size();
-            gui.setSlot(33, MenuIcons.button(
-                    Items.AMETHYST_SHARD,
-                    MenuIcons.line(
-                            MenuIcons.text("Gemstones ", ChatFormatting.LIGHT_PURPLE),
-                            MenuIcons.text("(" + data.gemstones().size() + "/" + gemSlotCount + ")", ChatFormatting.DARK_GRAY)
-                    ),
-                    List.of(
-                            MenuIcons.plain("Socket Rough to Perfect Gemstones", ChatFormatting.GRAY),
-                            MenuIcons.plain("for additional combat stats.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            costLine(profile, HexAction.GEMSTONE),
-                            Component.empty(),
-                            MenuIcons.plain(gemSlotCount > 0 ? "Click to manage gemstones!" : "Item has no gemstone slots.",
-                                    gemSlotCount > 0 ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY)
+                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                     )
-            ), (p, s, a) -> {
-                if (gemSlotCount > 0) {
-                    openGemstones(p, targetInvSlot);
-                }
-            });
+            ), (p, s, a) -> openBooks(p, targetInvSlot));
 
-            // Slot 40: Quick Max Item (Free-Hex Sandbox)
-            gui.setSlot(40, MenuIcons.button(
-                    Items.GOLD_BLOCK,
-                    MenuIcons.line(
-                            MenuIcons.text("Quick Max Item ", ChatFormatting.GOLD),
-                            MenuIcons.text("(Sandbox)", ChatFormatting.DARK_GRAY)
-                    ),
+            // Slot 25: Modifiers (369_the_hex.md)
+            boolean recomb = data.recombobulated();
+            gui.setSlot(25, MenuIcons.texturedHead(
+                    MenuIcons.TEX_RECOMBOBULATOR,
+                    "Modifiers",
+                    ChatFormatting.GREEN,
                     List.of(
-                            MenuIcons.plain("Applies Recombobulator + 15 Potato", ChatFormatting.GRAY),
-                            MenuIcons.plain("Books + Art of War + Top Reforge +", ChatFormatting.GRAY),
-                            MenuIcons.plain("Max Enchants + Perfect Gemstones.", ChatFormatting.GRAY),
+                            MenuIcons.plain("Apply miscellaneous item modifiers", ChatFormatting.GRAY),
+                            MenuIcons.plain("like the Recombobulator 3000!", ChatFormatting.GRAY),
                             Component.empty(),
-                            MenuIcons.plain(freeHex ? "Click to max out!" : "Requires Free-Hex Mode (/hex free)",
-                                    freeHex ? ChatFormatting.YELLOW : ChatFormatting.RED)
-                    ),
-                    freeHex
-            ), (p, s, a) -> {
-                if (!HexUpgradeRules.canApply(profile, HexAction.MAX_OUT)) {
-                    p.sendSystemMessage(MenuIcons.plain("Quick Max requires Free-Hex Mode (/hex free).", ChatFormatting.RED));
-                    return;
-                }
-                updateTargetItem(p, targetInvSlot, HexGui::buildMaxedData);
-                open(p, targetInvSlot);
-            });
+                            MenuIcons.line(
+                                    MenuIcons.text("  Recombobulator 3000 ", ChatFormatting.GOLD),
+                                    MenuIcons.text(recomb ? SkyblockIcons.CHECK : SkyblockIcons.CROSS, recomb ? ChatFormatting.GREEN : ChatFormatting.RED)
+                            ),
+                            Component.empty(),
+                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                    )
+            ), (p, s, a) -> openModifiers(p, targetInvSlot));
+
+            // Slot 33: Reforges (369_the_hex.md)
+            Reforge currentReforge = def.getReforge();
+            boolean reforgable = Arrays.stream(Reforge.values()).anyMatch(r -> r.isApplicableTo(def.item().getCategory()));
+            if (reforgable) {
+                gui.setSlot(33, MenuIcons.button(
+                        Items.PAPER,
+                        "Reforges",
+                        ChatFormatting.GREEN,
+                        List.of(
+                                MenuIcons.plain("Apply Reforges to your item with", ChatFormatting.GRAY),
+                                MenuIcons.plain("Reforge Stones or by rolling a", ChatFormatting.GRAY),
+                                MenuIcons.plain("random reforge.", ChatFormatting.GRAY),
+                                Component.empty(),
+                                MenuIcons.line(
+                                        MenuIcons.text("  Reforge ", ChatFormatting.GRAY),
+                                        MenuIcons.text(currentReforge != null ? SkyblockIcons.CHECK : SkyblockIcons.CROSS,
+                                                currentReforge != null ? ChatFormatting.GREEN : ChatFormatting.RED)
+                                ),
+                                MenuIcons.plain("    " + (currentReforge == null ? "None" : currentReforge.getDisplayName()), ChatFormatting.BLUE),
+                                Component.empty(),
+                                MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                        )
+                ), (p, s, a) -> openReforges(p, targetInvSlot));
+            }
+
+            // Slot 34: Gemstones (369_the_hex.md)
+            int gemSlotCount = def.item().getGemstoneSlotTypes().size();
+            if (gemSlotCount > 0) {
+                gui.setSlot(34, MenuIcons.button(
+                        Items.PAPER,
+                        "Gemstones",
+                        ChatFormatting.GREEN,
+                        List.of(
+                                MenuIcons.plain("Apply Gemstones to improve your", ChatFormatting.GRAY),
+                                MenuIcons.plain("item's stats.", ChatFormatting.GRAY),
+                                Component.empty(),
+                                MenuIcons.kv("  Gemstones", data.gemstones().size() + "/" + gemSlotCount, ChatFormatting.LIGHT_PURPLE),
+                                Component.empty(),
+                                MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                        )
+                ), (p, s, a) -> openGemstones(p, targetInvSlot));
+            }
         }
 
-        MenuIcons.addNavigationRow(gui, 5, false);
+        // Row 5: Close at slot 49 ONLY (no Go Back on main The Hex screen), fill remaining black panes
+        gui.setSlot(49, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
+        for (int i = 0; i < gui.getSize(); i++) {
+            if (i != 22 && gui.getSlotItem(i).isEmpty()) {
+                gui.setSlot(i, ServerGui.glassPaneFiller());
+            }
+        }
+        gui.open(player);
+    }
+
+    public static void openBooks(ServerPlayer player, int targetInvSlot) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ItemStack stack = safeInventoryItem(player, targetInvSlot);
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null) {
+            open(player, targetInvSlot);
+            return;
+        }
+        boolean freeHex = profile.isFreeHexMode();
+        int books = def.data().potatoBooks();
+        boolean weapon = def.item().getCategory().isWeapon();
+        boolean aow = def.data().artOfWar();
+
+        ServerGui gui = new ServerGui(6, Component.literal("The Hex ➜ Books"));
+        attachInventorySelector(gui, targetInvSlot, HexGui::openBooks);
+
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.ANVIL,
+                "Apply Books",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Knowledge is power!", ChatFormatting.GRAY))
+        ));
+
+        // Slot 22: Hot/Fuming Potato Book
+        gui.setSlot(22, MenuIcons.button(
+                Items.BOOK,
+                MenuIcons.text(books >= 10 ? "Fuming Potato Book" : "Hot Potato Book", ChatFormatting.DARK_PURPLE),
+                List.of(
+                        MenuIcons.kv("Applied", books + "/" + Upgrade.MAX_TOTAL_POTATO_BOOKS, ChatFormatting.YELLOW),
+                        costLine(profile, HexAction.POTATO_BOOK),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: +1 Book", ChatFormatting.YELLOW),
+                        MenuIcons.plain(freeHex ? "Shift-Left: Max 15/15 | Right: -1" : "Right-Click: -1 (Free-Hex)", ChatFormatting.GOLD)
+                ),
+                books >= Upgrade.MAX_TOTAL_POTATO_BOOKS
+        ), (p, s, action) -> {
+            if (action == ServerGui.ClickAction.SHIFT_LEFT) {
+                if (!freeHex) {
+                    p.sendSystemMessage(MenuIcons.plain("Enable Free-Hex (/hex free) to max Potato Books in one click.", ChatFormatting.RED));
+                    return;
+                }
+                updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS).build());
+            } else if (action == ServerGui.ClickAction.RIGHT) {
+                if (!freeHex || books <= 0) {
+                    return;
+                }
+                updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().potatoBooks(books - 1).build());
+            } else {
+                if (books >= Upgrade.MAX_TOTAL_POTATO_BOOKS || !chargeOrWarn(p, profile, HexAction.POTATO_BOOK)) {
+                    return;
+                }
+                updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().potatoBooks(books + 1).build());
+            }
+            openBooks(p, targetInvSlot);
+        });
+
+        // Slot 24: The Art of War
+        gui.setSlot(24, MenuIcons.button(
+                Items.BOOK,
+                MenuIcons.text("The Art of War", ChatFormatting.GOLD),
+                List.of(
+                        MenuIcons.line(
+                                MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                                MenuIcons.text("+5 " + Stat.STRENGTH.getIcon() + " Strength", Stat.STRENGTH.getColor()),
+                                MenuIcons.text(" on weapons.", ChatFormatting.GRAY)
+                        ),
+                        Component.empty(),
+                        weapon ? costLine(profile, HexAction.ART_OF_WAR) : MenuIcons.plain("Weapons only!", ChatFormatting.RED),
+                        Component.empty(),
+                        MenuIcons.plain(!weapon ? "Not applicable" : (aow ? "Already applied!" : "Click to apply!"), ChatFormatting.YELLOW)
+                ),
+                aow
+        ), (p, s, a) -> {
+            if (!weapon) {
+                return;
+            }
+            if (aow) {
+                if (freeHex) {
+                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().artOfWar(false).build());
+                }
+            } else if (chargeOrWarn(p, profile, HexAction.ART_OF_WAR)) {
+                updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().artOfWar(true).build());
+            }
+            openBooks(p, targetInvSlot);
+        });
+
+        addHexSubNavRow(gui, targetInvSlot);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openModifiers(ServerPlayer player, int targetInvSlot) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ItemStack stack = safeInventoryItem(player, targetInvSlot);
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null) {
+            open(player, targetInvSlot);
+            return;
+        }
+        boolean freeHex = profile.isFreeHexMode();
+        boolean recomb = def.data().recombobulated();
+
+        ServerGui gui = new ServerGui(6, Component.literal("The Hex ➜ Modifiers"));
+        attachInventorySelector(gui, targetInvSlot, HexGui::openModifiers);
+
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.ANVIL,
+                "Apply Modifiers",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Apply rarity and item modifiers.", ChatFormatting.GRAY))
+        ));
+
+        // Slot 21: Recombobulator 3000 (389_the_hex_modifiers.md)
+        gui.setSlot(21, MenuIcons.texturedHead(
+                MenuIcons.TEX_RECOMBOBULATOR,
+                MenuIcons.text("Recombobulator 3000", ChatFormatting.GOLD),
+                List.of(
+                        MenuIcons.plain("Upgrades the item's rarity by +1 tier.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Status",
+                                recomb ? SkyblockIcons.CHECK + " Recombobulated" : "Not Applied",
+                                recomb ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY),
+                        costLine(profile, HexAction.RECOMBOBULATE),
+                        Component.empty(),
+                        MenuIcons.plain(recomb ? (freeHex ? "Click to remove!" : "Already applied!") : "Click to apply!", ChatFormatting.YELLOW)
+                ),
+                recomb
+        ), (p, s, a) -> {
+            if (recomb) {
+                if (freeHex) {
+                    updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().recombobulated(false).build());
+                }
+            } else if (chargeOrWarn(p, profile, HexAction.RECOMBOBULATE)) {
+                updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().recombobulated(true).build());
+            }
+            openModifiers(p, targetInvSlot);
+        });
+
+        addHexSubNavRow(gui, targetInvSlot);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
@@ -305,9 +383,15 @@ public final class HexGui {
             return;
         }
 
-        ServerGui gui = new ServerGui(6, Component.literal("The Hex — Reforges"));
+        ServerGui gui = new ServerGui(6, Component.literal("The Hex ➜ Reforges"));
         attachInventorySelector(gui, targetInvSlot, HexGui::openReforges);
-        gui.setSlot(4, stack.copy());
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.ANVIL,
+                "Apply Reforges",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Select a Reforge Stone or roll a reforge.", ChatFormatting.GRAY))
+        ));
 
         List<Reforge> compatible = Arrays.stream(Reforge.values())
                 .filter(r -> r.isApplicableTo(def.item().getCategory()))
@@ -316,7 +400,7 @@ public final class HexGui {
 
         int idx = 0;
         for (Reforge reforge : compatible) {
-            if (idx >= GRID_SLOTS.length) {
+            if (idx >= SUB_GRID_SLOTS.length) {
                 break;
             }
             boolean selected = reforge == current;
@@ -339,7 +423,7 @@ public final class HexGui {
                     ? MenuIcons.plain(SkyblockIcons.CHECK + " Currently Applied!", ChatFormatting.GREEN)
                     : MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW));
 
-            gui.setSlot(GRID_SLOTS[idx++], MenuIcons.button(
+            gui.setSlot(SUB_GRID_SLOTS[idx++], MenuIcons.button(
                     selected ? Items.NETHER_STAR : Items.ANVIL,
                     MenuIcons.text(reforge.getDisplayName(), selected ? ChatFormatting.GREEN : ChatFormatting.BLUE),
                     lore,
@@ -353,12 +437,30 @@ public final class HexGui {
             });
         }
 
-        addHexBackRow(gui, targetInvSlot);
+        // Row 5 (slots 48 Random Basic Reforge, 50 Reforge Guide matching 393_the_hex_reforges.md)
+        gui.setSlot(48, MenuIcons.button(
+                Items.ANVIL,
+                "Random Basic Reforge",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Select a specific reforge above!", ChatFormatting.GRAY))
+        ));
+        gui.setSlot(50, MenuIcons.button(
+                Items.PAPER,
+                "⚑ Reforge Guide",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Shows all reforges compatible with this item.", ChatFormatting.GRAY))
+        ));
+
+        addHexSubNavRow(gui, targetInvSlot);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
 
     public static void openEnchantments(ServerPlayer player, int targetInvSlot) {
+        openEnchantments(player, targetInvSlot, false);
+    }
+
+    public static void openEnchantments(ServerPlayer player, int targetInvSlot, boolean ultimateOnly) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         ItemStack stack = safeInventoryItem(player, targetInvSlot);
         ItemDef def = ItemRegistry.resolve(stack);
@@ -367,17 +469,29 @@ public final class HexGui {
             return;
         }
 
-        ServerGui gui = new ServerGui(6, Component.literal("The Hex — Enchantments"));
-        attachInventorySelector(gui, targetInvSlot, HexGui::openEnchantments);
-        gui.setSlot(4, stack.copy());
+        ServerGui gui = new ServerGui(6, Component.literal("The Hex ➜ Enchant Item"));
+        attachInventorySelector(gui, targetInvSlot, (p, s) -> openEnchantments(p, s, ultimateOnly));
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.ENCHANTING_TABLE,
+                "Enchant Item",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Click an enchantment to apply or upgrade!", ChatFormatting.GRAY))
+        ));
 
         List<Enchant> compatible = Arrays.stream(Enchant.values())
                 .filter(e -> e.isApplicableTo(def.item().getCategory()))
+                .filter(e -> e.isUltimate() == ultimateOnly)
                 .toList();
+        if (compatible.isEmpty()) {
+            compatible = Arrays.stream(Enchant.values())
+                    .filter(e -> e.isApplicableTo(def.item().getCategory()))
+                    .toList();
+        }
 
         int idx = 0;
         for (Enchant enchant : compatible) {
-            if (idx >= GRID_SLOTS.length) {
+            if (idx >= SUB_GRID_SLOTS.length) {
                 break;
             }
             int currentLvl = def.data().getEnchantLevel(enchant);
@@ -386,7 +500,7 @@ public final class HexGui {
             String romanCur = currentLvl > 0 ? Enchant.toRoman(currentLvl) : "0";
             String romanMax = Enchant.toRoman(enchant.getMaxLevel());
 
-            gui.setSlot(GRID_SLOTS[idx++], MenuIcons.button(
+            gui.setSlot(SUB_GRID_SLOTS[idx++], MenuIcons.button(
                     enchant.isUltimate() ? Items.ENCHANTED_BOOK : Items.BOOK,
                     MenuIcons.text(enchant.getDisplayName() + " (" + romanCur + "/" + romanMax + ")", titleColor),
                     List.of(
@@ -408,28 +522,40 @@ public final class HexGui {
                     }
                     targetLvl = currentLvl - 1;
                 } else if (action == ServerGui.ClickAction.SHIFT_LEFT) {
-                    if (currentLvl >= enchant.getMaxLevel()) {
-                        return;
-                    }
-                    if (!chargeOrWarn(p, profile, HexAction.ENCHANT)) {
+                    if (currentLvl >= enchant.getMaxLevel() || !chargeOrWarn(p, profile, HexAction.ENCHANT)) {
                         return;
                     }
                     targetLvl = enchant.getMaxLevel();
                 } else {
-                    if (currentLvl >= enchant.getMaxLevel()) {
-                        return;
-                    }
-                    if (!chargeOrWarn(p, profile, HexAction.ENCHANT)) {
+                    if (currentLvl >= enchant.getMaxLevel() || !chargeOrWarn(p, profile, HexAction.ENCHANT)) {
                         return;
                     }
                     targetLvl = currentLvl + 1;
                 }
                 updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().enchant(enchant, targetLvl).build());
-                openEnchantments(p, targetInvSlot);
+                openEnchantments(p, targetInvSlot, ultimateOnly);
             });
         }
 
-        addHexBackRow(gui, targetInvSlot);
+        // Row 5 (slots 50 Experience Bottles, 51 Sort matching 371_the_hex_enchant_item.md)
+        gui.setSlot(50, MenuIcons.button(
+                Items.EXPERIENCE_BOTTLE,
+                "Experience Bottles",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Uses purse/Free-Hex XP directly.", ChatFormatting.GRAY))
+        ));
+        gui.setSlot(51, MenuIcons.button(
+                Items.HOPPER,
+                "Sort",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.plain("Toggle Standard / Ultimate Enchantments.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to switch!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> openEnchantments(p, targetInvSlot, !ultimateOnly));
+
+        addHexSubNavRow(gui, targetInvSlot);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
@@ -443,12 +569,19 @@ public final class HexGui {
             return;
         }
 
-        ServerGui gui = new ServerGui(6, Component.literal("The Hex — Gemstones"));
+        ServerGui gui = new ServerGui(6, Component.literal("The Hex ➜ Gemstones"));
         attachInventorySelector(gui, targetInvSlot, HexGui::openGemstones);
-        gui.setSlot(4, stack.copy());
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.END_PORTAL_FRAME,
+                "Apply Gemstones",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Socket gemstones into available slots.", ChatFormatting.GRAY))
+        ));
 
         List<GemstoneSlot.GemstoneSlotType> slotTypes = def.item().getGemstoneSlotTypes();
-        for (int i = 0; i < slotTypes.size() && i < 7; i++) {
+        int startColOffset = slotTypes.size() == 1 ? 2 : 0; // Center 1 gemstone slot at slot 23 per 397_the_hex_gemstones.md
+        for (int i = 0; i < slotTypes.size() && i < 5; i++) {
             final int gemIdx = i;
             GemstoneSlot.GemstoneSlotType slotType = slotTypes.get(i);
             ItemData.AppliedGemstone current = def.data().gemstones().stream()
@@ -475,7 +608,7 @@ public final class HexGui {
                 lore.add(MenuIcons.plain("Shift-Right: Clear Slot", ChatFormatting.RED));
             }
 
-            gui.setSlot(19 + i, MenuIcons.button(
+            gui.setSlot(21 + startColOffset + i, MenuIcons.button(
                     activeQuality != null ? Items.AMETHYST_CLUSTER : Items.AMETHYST_SHARD,
                     MenuIcons.text("Slot " + (i + 1) + ": " + slotType.getDisplayName(), ChatFormatting.LIGHT_PURPLE),
                     lore,
@@ -498,10 +631,7 @@ public final class HexGui {
                     }
                     updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().gemstone(gemIdx, nextType, nextQual).build());
                 } else if (action == ServerGui.ClickAction.SHIFT_LEFT) {
-                    if (activeQuality == GemstoneQuality.PERFECT) {
-                        return;
-                    }
-                    if (!chargeOrWarn(p, profile, HexAction.GEMSTONE)) {
+                    if (activeQuality == GemstoneQuality.PERFECT || !chargeOrWarn(p, profile, HexAction.GEMSTONE)) {
                         return;
                     }
                     updateTargetItem(p, targetInvSlot, d -> d.data().toBuilder().gemstone(gemIdx, activeType, GemstoneQuality.PERFECT).build());
@@ -518,9 +648,32 @@ public final class HexGui {
             });
         }
 
-        addHexBackRow(gui, targetInvSlot);
+        addHexSubNavRow(gui, targetInvSlot);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    private static ItemStack hexBorderPane(boolean mindActive) {
+        String title = mindActive ? "Give your mind to The Hex!" : "Give your time to The Hex!";
+        Component obfuscated = Component.literal(title)
+                .setStyle(Style.EMPTY.withItalic(false).withObfuscated(true).withColor(ChatFormatting.LIGHT_PURPLE));
+        return MenuIcons.button(
+                mindActive ? Items.PURPLE_STAINED_GLASS_PANE : Items.GRAY_STAINED_GLASS_PANE,
+                obfuscated,
+                List.of(
+                        MenuIcons.plain("Upgrade an item with a variety of", ChatFormatting.GRAY),
+                        MenuIcons.plain("bells and whistles, all in one place!", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("The Hex - Your one-stop shop for", ChatFormatting.DARK_GRAY),
+                        MenuIcons.plain("personal refinement!", ChatFormatting.DARK_GRAY),
+                        obfuscated
+                )
+        );
+    }
+
+    private static void addHexSubNavRow(ServerGui gui, int targetInvSlot) {
+        gui.setSlot(45, MenuIcons.backButton("The Hex"), (p, s, a) -> open(p, targetInvSlot));
+        gui.setSlot(49, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
     }
 
     @FunctionalInterface
@@ -539,10 +692,6 @@ public final class HexGui {
                 opener.open(p, invIndex);
             }
         });
-    }
-
-    private static void addHexBackRow(ServerGui gui, int targetInvSlot) {
-        MenuIcons.addNavigationRow(gui, 5, "The Hex", p -> open(p, targetInvSlot));
     }
 
     private static ItemStack safeInventoryItem(ServerPlayer player, int slot) {
@@ -597,52 +746,5 @@ public final class HexGui {
             case ONYX -> GemstoneType.ONYX;
             default -> GemstoneType.JASPER;
         };
-    }
-
-    private static ItemData buildMaxedData(ItemDef def) {
-        SkyblockItem item = def.item();
-        ItemCategory cat = item.getCategory();
-        ItemData.Builder b = def.data().toBuilder()
-                .recombobulated(true)
-                .potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS);
-        if (cat.isMeleeWeapon()) {
-            b.reforge(Reforge.FABLED)
-                    .artOfWar(true)
-                    .enchant(Enchant.SHARPNESS, 7)
-                    .enchant(Enchant.ENDER_SLAYER, 7)
-                    .enchant(Enchant.CRITICAL, 7)
-                    .enchant(Enchant.GIANT_KILLER, 7)
-                    .enchant(Enchant.PROSECUTE, 6)
-                    .enchant(Enchant.SYPHON, 5)
-                    .enchant(Enchant.LETHALITY, 6)
-                    .enchant(Enchant.MANA_STEAL, 3)
-                    .enchant(Enchant.VICIOUS, 5)
-                    .enchant(Enchant.ULTIMATE_WISE, 5);
-        } else if (cat.isBow()) {
-            b.reforge(Reforge.SPIRITUAL)
-                    .artOfWar(true)
-                    .enchant(Enchant.POWER, 7)
-                    .enchant(Enchant.OVERLOAD, 5)
-                    .enchant(Enchant.INFINITE_QUIVER, 10)
-                    .enchant(Enchant.SNIPE, 4)
-                    .enchant(Enchant.CUBISM, 6)
-                    .enchant(Enchant.PIERCING, 1)
-                    .enchant(Enchant.CRITICAL, 7)
-                    .enchant(Enchant.VICIOUS, 5)
-                    .enchant(Enchant.SOUL_EATER, 5);
-        } else if (cat.isArmor()) {
-            b.reforge(Reforge.ANCIENT)
-                    .enchant(Enchant.GROWTH, 7)
-                    .enchant(Enchant.PROTECTION, 7)
-                    .enchant(Enchant.REJUVENATE, 5)
-                    .enchant(Enchant.LEGION, 5);
-        } else if (cat == ItemCategory.WAND) {
-            b.enchant(Enchant.ULTIMATE_WISE, 5);
-        }
-        List<GemstoneSlot.GemstoneSlotType> slots = item.getGemstoneSlotTypes();
-        for (int i = 0; i < slots.size(); i++) {
-            b.gemstone(i, defaultGemForSlot(slots.get(i)), GemstoneQuality.PERFECT);
-        }
-        return b.build();
     }
 }
