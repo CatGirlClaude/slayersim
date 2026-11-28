@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.stats;
 
 import catgirlclaude.slayersim.combat.CombatXpManager;
+import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemDef;
@@ -74,6 +75,20 @@ public final class StatPipeline {
                 double factor = Math.pow(1.01, renownedPieces);
                 for (Stat stat : Stat.values()) {
                     acc.addMultiplicative(stat, factor, "Reforge:Renowned");
+                }
+            }
+
+            // 4 SkyBlock Equipment slots (Necklace, Cloak, Belt, Gloves)
+            EquipmentStorage eqStorage = profile.getEquipmentStorage();
+            for (EquipmentStorage.EquipmentSlotType eqType : EquipmentStorage.EquipmentSlotType.values()) {
+                ItemDef eqDef = ItemRegistry.resolve(eqStorage.getEquipment(eqType));
+                if (eqDef != null) {
+                    acc.addBlock(eqDef.computeTotalStats(), "Equipment:" + eqDef.item().getSkyblockId());
+                    if (eqDef.getReforge() == Reforge.RENOWNED) {
+                        for (Stat stat : Stat.values()) {
+                            acc.addMultiplicative(stat, 1.01, "Reforge:Renowned");
+                        }
+                    }
                 }
             }
 

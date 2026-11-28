@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.ui;
 
+import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +23,8 @@ import java.util.Objects;
  * Zero-dependency server-side chest GUI wrapper over vanilla {@link ChestMenu}.
  *
  * <p>Prevents item extraction, insertion, shift-clicking, number-key swapping, and
- * drag-splitting across both GUI slots and the player's inventory while open.</p>
+ * drag-splitting across both GUI slots and the player's inventory while open, while
+ * optionally dispatching clicks on player-inventory slots via {@link PlayerInventoryClickHandler}.</p>
  */
 public class ServerGui {
 
@@ -43,11 +45,17 @@ public class ServerGui {
         void onClick(ServerPlayer player, int slot, ClickAction action);
     }
 
+    @FunctionalInterface
+    public interface PlayerInventoryClickHandler {
+        void onPlayerInventoryClick(ServerPlayer player, int playerInvIndex, ItemStack clickedStack, ClickAction action);
+    }
+
     private final int rows;
     private final Component title;
     private final SimpleContainer container;
     private final Map<Integer, ClickHandler> handlers = new HashMap<>();
     private final MenuType<ChestMenu> menuType;
+    private PlayerInventoryClickHandler playerInventoryClickHandler;
 
     public ServerGui(int rows, Component title) {
         if (rows < 1 || rows > 6) {
@@ -77,6 +85,11 @@ public class ServerGui {
 
     public int getSize() {
         return rows * COLUMNS;
+    }
+
+    public ServerGui setPlayerInventoryClickHandler(PlayerInventoryClickHandler handler) {
+        this.playerInventoryClickHandler = handler;
+        return this;
     }
 
     public ServerGui setSlot(int slot, ItemStack stack) {
@@ -196,10 +209,25 @@ public class ServerGui {
             if (!(player instanceof ServerPlayer serverPlayer)) {
                 return;
             }
+            ClickAction action = resolveAction(button, input);
             if (slotId >= 0 && slotId < ServerGui.this.getSize()) {
                 ClickHandler handler = handlers.get(slotId);
                 if (handler != null) {
-                    handler.onClick(serverPlayer, slotId, resolveAction(button, input));
+                    handler.onClick(serverPlayer, slotId, action);
+                }
+            } else if (slotId >= ServerGui.this.getSize()
+                    && slotId < slots.size()
+                    && playerInventoryClickHandler != null) {
+                Slot clickedSlot = getSlot(slotId);
+                int invIndex = clickedSlot.getContainerSlot();
+                ItemStack clickedStack = clickedSlot.getItem();
+                if (invIndex != SkyblockMenuItem.HOTBAR_SLOT && !clickedStack.isEmpty()) {
+                    playerInventoryClickHandler.onPlayerInventoryClick(
+                            serverPlayer,
+                            invIndex,
+                            clickedStack.copy(),
+                            action
+                    );
                 }
             }
             setCarried(ItemStack.EMPTY);
