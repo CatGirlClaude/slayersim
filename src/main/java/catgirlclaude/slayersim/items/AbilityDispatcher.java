@@ -1,9 +1,9 @@
 package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.stats.PlayerVitals;
-import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.ActionBarManager;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -154,12 +154,13 @@ public final class AbilityDispatcher {
         }
 
         if (effectiveManaCost > 0 || ability.soulflowCost() > 0) {
-            player.sendSystemMessage(
-                    Component.literal("Used " + ability.name() + "! ")
-                            .withStyle(ChatFormatting.GOLD)
-                            .append(Component.literal(String.format(Locale.ROOT, "(-%.0f Mana)", effectiveManaCost))
-                                    .withStyle(ChatFormatting.AQUA)),
-                    true
+            ActionBarManager.showAbilityNotice(
+                    player,
+                    Component.literal("-" + String.format(Locale.ROOT, "%.0f", effectiveManaCost) + " Mana (")
+                            .withStyle(ChatFormatting.AQUA)
+                            .append(Component.literal(ability.name()).withStyle(ChatFormatting.GOLD))
+                            .append(Component.literal(")").withStyle(ChatFormatting.AQUA)),
+                    30
             );
         }
         return true;

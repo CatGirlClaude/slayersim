@@ -3,6 +3,7 @@
 	"package": "catgirlclaude.slayersim.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"ClientboundPlayerInfoUpdatePacketAccessor",
 		"LivingEntityCombatMixin"
 	],
 	"injectors": {

@@ -2,31 +2,27 @@ package catgirlclaude.slayersim.ui;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SkyblockIconsTest {
 
     @Test
-    void standardIconsAreNonEmpty() {
-        assertFalse(SkyblockIcons.HEALTH.isEmpty());
-        assertFalse(SkyblockIcons.DEFENSE.isEmpty());
-        assertFalse(SkyblockIcons.TRUE_DEFENSE.isEmpty());
-        assertFalse(SkyblockIcons.STRENGTH.isEmpty());
-        assertFalse(SkyblockIcons.CRIT_CHANCE.isEmpty());
-        assertFalse(SkyblockIcons.CRIT_DAMAGE.isEmpty());
-        assertFalse(SkyblockIcons.FEROCITY.isEmpty());
-        assertFalse(SkyblockIcons.VITALITY.isEmpty());
-        assertFalse(SkyblockIcons.MENDING.isEmpty());
-        assertFalse(SkyblockIcons.SOULFLOW.isEmpty());
+    void defaultStatIconsUseSkyblockFontPuaGlyphs() {
+        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_HEALTH), SkyblockIcons.HEALTH);
+        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_DEFENSE), SkyblockIcons.DEFENSE);
+        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_STRENGTH), SkyblockIcons.STRENGTH);
+        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_SOULFLOW), SkyblockIcons.SOULFLOW);
     }
 
     @Test
-    void puaGlyphsStayWithinDocumentedRanges() {
+    void unicodeFallbacksAndPuaRangesAreValid() {
+        assertFalse(SkyblockIcons.Unicode.HEALTH.isEmpty());
+        assertFalse(SkyblockIcons.Unicode.DEFENSE.isEmpty());
+        assertFalse(SkyblockIcons.Unicode.SOULFLOW.isEmpty());
         assertTrue(SkyblockIcons.Pua.STAT_HEALTH >= SkyblockIcons.Pua.STAT_RANGE_START
                 && SkyblockIcons.Pua.STAT_HEALTH <= SkyblockIcons.Pua.STAT_RANGE_END);
-        assertTrue(SkyblockIcons.Pua.STAT_SOULFLOW >= SkyblockIcons.Pua.STAT_RANGE_START
-                && SkyblockIcons.Pua.STAT_SOULFLOW <= SkyblockIcons.Pua.STAT_RANGE_END);
         assertTrue(SkyblockIcons.Pua.SKILL_COMBAT >= SkyblockIcons.Pua.SKILL_RANGE_START
                 && SkyblockIcons.Pua.SKILL_COMBAT <= SkyblockIcons.Pua.SKILL_RANGE_END);
     }

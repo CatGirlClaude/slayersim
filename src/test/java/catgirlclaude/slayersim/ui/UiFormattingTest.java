@@ -1,0 +1,72 @@
+package catgirlclaude.slayersim.ui;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class UiFormattingTest {
+
+    @Test
+    void actionBarFormatsHealthDefenseManaOverflowAndSoulflow() {
+        Component bar = ActionBarManager.formatActionBar(
+                1500.0, 2000.0, 600.0, 900.0, 1200.0, 250.0, 500, null
+        );
+        String text = bar.getString();
+        assertTrue(text.contains("1,500/2,000"));
+        assertTrue(text.contains("600 Defense"));
+        assertTrue(text.contains("900/1,200"));
+        assertTrue(text.contains("250" + SkyblockIcons.OVERFLOW_MANA));
+        assertTrue(text.contains(SkyblockIcons.SOULFLOW + " 500"));
+
+        Component overrideBar = ActionBarManager.formatActionBar(
+                2000.0, 2000.0, 500.0, 1000.0, 1200.0, 0.0, 0,
+                Component.literal("-200 Mana (Soulcry)").withStyle(ChatFormatting.AQUA)
+        );
+        assertTrue(overrideBar.getString().contains("Soulcry"));
+    }
+
+    @Test
+    void scoreboardFormatsTimeDateAndStaysWithinFifteenLines() {
+        assertEquals("Early Spring 1st", ScoreboardManager.formatSkyblockDate(0L));
+        assertEquals("6:00am", ScoreboardManager.formatSkyblockTime(0L));
+        assertEquals("12:00pm", ScoreboardManager.formatSkyblockTime(6_000L));
+
+        List<Component> lines = ScoreboardManager.buildLines(
+                "Early Summer 14th",
+                "12:40pm",
+                "Void Sepulture",
+                125_000.0,
+                1500,
+                "Voidgloom Seraph IV",
+                "Slay the boss!"
+        );
+        assertTrue(lines.size() <= ScoreboardManager.MAX_LINES);
+        assertTrue(lines.stream().anyMatch(c -> c.getString().contains("Void Sepulture")));
+        assertTrue(lines.stream().anyMatch(c -> c.getString().contains("Voidgloom Seraph IV")));
+    }
+
+    @Test
+    void tabListSlotsHaveOrderedUsernamesAndUniqueUuids() {
+        assertEquals(0, TabListManager.slotIndex(0, 0));
+        assertEquals(19, TabListManager.slotIndex(0, 19));
+        assertEquals(20, TabListManager.slotIndex(1, 0));
+        assertEquals(79, TabListManager.slotIndex(3, 19));
+
+        Set<UUID> uuids = new HashSet<>();
+        for (int i = 0; i < TabListManager.TOTAL_SLOTS; i++) {
+            uuids.add(TabListManager.slotUuid(i));
+            if (i > 0) {
+                assertTrue(TabListManager.slotUsername(i - 1).compareTo(TabListManager.slotUsername(i)) < 0);
+            }
+        }
+        assertEquals(80, uuids.size());
+    }
+}
