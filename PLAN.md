@@ -196,6 +196,17 @@ catgirlclaude.slayersim/
 - [ ] Debug/verbose mode (modeled after `/verbose` from `strad-dev/m7`): breakdown of stat and damage calculations to verify accuracy against Hypixel SkyBlock Wiki.
 - [ ] Test all warp commands, world save/load, all tiers of both Slayers, and UI menus.
 
+### User Todo Backlog (Non-Prioritized — After Core Phases)
+- [ ] **In-place GUI updates**: Refactor `ServerGui` and menu click handlers so changing a single item/value (e.g., updating Sandbox Combat XP) updates slots in-place via `SimpleContainer` / `AbstractContainerMenu` sync instead of opening a new `ChestMenu` (preserving mouse cursor position).
+- [ ] **Stat icons & colors alignment (Screenshots 1–3)**: Match `SkyblockIcons` (and stat display colors) to Hypixel SkyBlock's Combat Stats (Health, Defense, True Defense, Strength, Crit Chance, Crit Damage, Attack Speed, Ferocity, Swing Range, Intelligence, Ability Damage, Health Regen, Vitality, Mending) and Miscellaneous Stats (Speed, Magic Find, Pet Luck, Heat Resistance, Cold Resistance, Respiration, Pressure Resistance, Fear, Tracking).
+- [ ] **1.8-style combat feel**: Implement 1.8 combat mechanics — remove/neutralize 1.9+ attack cooldown delay (respecting SkyBlock Bonus Attack Speed / invulnerability ticks) and add Hypixel-like mob knockback.
+- [ ] **Authentic 6×9 SkyBlock Menu layout (Screenshot 4)**: Match the 54-slot SkyBlock Menu layout from top to bottom (leaving unimplemented systems as non-functional placeholder icons; verify sub-GUI layouts on `hypixelskyblock.minecraft.wiki` when implementing):
+  - Row 1: Slot 13 Player Head (Stats / Your SkyBlock Profile), Slot 16 Chocolate Rabbit Head (Chocolate Factory)
+  - Row 2: Slot 19 Diamond Sword (Skills), Slot 20 Painting (Collections), Slot 21 Book (Recipe Book), Slot 22 SkyBlock Level Head with stack count = level (SkyBlock Level), Slot 23 Book & Quill (Quest Log), Slot 24 Clock (Calendar & Events), Slot 25 Chest (Storage)
+  - Row 3: Slot 29 Bag Head (Bags — Accessory Bag, etc.), Slot 30 Bone (Pets), Slot 31 Crafting Table (Crafting Table), Slot 32 Barrel (Loadouts), Slot 33 Bank Bag Head (Bank)
+  - Row 5: Slot 47 Globe Head (Private Island), Slot 48 Name Tag (Profile Switching), Slot 49 Barrier (Close), Slot 50 Redstone Torch (Settings), Slot 51 Cookie (Booster Cookie)
+  - All remaining slots filled with black stained glass panes.
+
 ---
 
 ## 3. Details to Clarify During Development
