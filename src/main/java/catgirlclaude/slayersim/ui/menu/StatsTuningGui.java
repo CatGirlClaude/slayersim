@@ -12,18 +12,30 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 
 /**
- * Hypixel SkyBlock "Stats Tuning" GUI (6x9): 1 Tuning Point per 10 Magical Power,
- * 8 authentic tunable stats, Tuning Templates, and Reset button.
+ * 1:1 Hypixel SkyBlock "Stats Tuning" GUI (6x9) matching {@code reference/guis/364_stats_tuning.md}:
+ * comparator header (slot 4), 2x4 stats on left (19..22, 28..31), 2x4 tuning templates on right
+ * (15,16,24,25 active + 33,34,42,43 locked), and saddle/TNT/back/close on bottom row.
  */
 public final class StatsTuningGui {
 
-    private static final int[] STAT_SLOTS = {19, 20, 21, 22, 23, 24, 25, 31};
+    private static final int[] STAT_SLOTS = {19, 20, 21, 22, 28, 29, 30, 31};
+    private static final int[] TEMPLATE_SLOTS = {15, 16, 24, 25};
+    private static final String[] TEMPLATE_TEXTURES = {
+            MenuIcons.TEX_TUNING_T1,
+            MenuIcons.TEX_TUNING_T2,
+            MenuIcons.TEX_TUNING_T3,
+            MenuIcons.TEX_TUNING_T4
+    };
+    private static final int[] LOCKED_TEMPLATE_SLOTS = {33, 34, 42, 43};
 
     private StatsTuningGui() {
     }
@@ -38,25 +50,39 @@ public final class StatsTuningGui {
 
         ServerGui gui = new ServerGui(6, Component.literal("Stats Tuning"));
 
+        // Slot 4: Comparator Header
+        List<Component> headerLore = new ArrayList<>();
+        headerLore.add(MenuIcons.plain("Optimize your build to your liking by using", ChatFormatting.GRAY));
+        headerLore.add(MenuIcons.plain("Tuning Points.", ChatFormatting.GRAY));
+        headerLore.add(Component.empty());
+        headerLore.add(MenuIcons.plain("Gain +1 Tuning Point for every:", ChatFormatting.GRAY));
+        headerLore.add(MenuIcons.plain("• 10 Accessory Power", ChatFormatting.GOLD));
+        headerLore.add(MenuIcons.plain("• 1 Accessory Enrichment", ChatFormatting.YELLOW));
+        headerLore.add(Component.empty());
+        headerLore.add(MenuIcons.kv("Your Tuning Points", Integer.toString(maxPoints), ChatFormatting.YELLOW));
+        headerLore.add(MenuIcons.kv("Unassigned Points", Integer.toString(remaining), remaining > 0 ? ChatFormatting.RED : ChatFormatting.GREEN));
+        headerLore.add(Component.empty());
+        headerLore.add(MenuIcons.plain("Your tuning:", ChatFormatting.GRAY));
+        boolean any = false;
+        for (TuningStat ts : TuningStat.values()) {
+            int pts = bag.getTuningPoints(ts);
+            if (pts > 0) {
+                any = true;
+                headerLore.add(MenuIcons.statBonusLine(ts.getStat(), pts * ts.getPerPoint()));
+            }
+        }
+        if (!any) {
+            headerLore.add(MenuIcons.plain(" None", ChatFormatting.DARK_GRAY));
+        }
+
         gui.setSlot(4, MenuIcons.button(
-                Items.REDSTONE_TORCH,
+                Items.COMPARATOR,
                 "Stats Tuning",
                 ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Spend Tuning Points earned from", ChatFormatting.GRAY),
-                        MenuIcons.plain("Magical Power to fine-tune your stats.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.kv("Magical Power", String.format(Locale.ROOT, "%,d MP", mp), ChatFormatting.GOLD),
-                        MenuIcons.kv("Unassigned Points", Integer.toString(remaining), remaining > 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY),
-                        MenuIcons.line(
-                                MenuIcons.text("Assigned Points: ", ChatFormatting.GRAY),
-                                MenuIcons.text(Integer.toString(spent), ChatFormatting.YELLOW),
-                                MenuIcons.text("/", ChatFormatting.GOLD),
-                                MenuIcons.text(Integer.toString(maxPoints), ChatFormatting.YELLOW)
-                        )
-                )
+                headerLore
         ));
 
+        // Left 2x4 stat grid (slots 19,20,21,22 and 28,29,30,31)
         TuningStat[] stats = TuningStat.values();
         for (int i = 0; i < stats.length && i < STAT_SLOTS.length; i++) {
             TuningStat ts = stats[i];
@@ -66,32 +92,37 @@ public final class StatsTuningGui {
             String perStr = MenuIcons.formatStatValue(stat, ts.getPerPoint());
             String totalStr = MenuIcons.formatStatValue(stat, totalBonus);
 
-            gui.setSlot(STAT_SLOTS[i], MenuIcons.button(
-                    iconFor(ts),
-                    MenuIcons.text(stat.getIcon() + " " + stat.getDisplayName(), stat.getColor()),
-                    List.of(
-                            MenuIcons.line(
-                                    MenuIcons.text("Each point grants ", ChatFormatting.GRAY),
-                                    MenuIcons.text("+" + perStr + " " + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor()),
-                                    MenuIcons.text(".", ChatFormatting.GRAY)
-                            ),
-                            Component.empty(),
-                            MenuIcons.kv("Points Allocated", Integer.toString(pts), ChatFormatting.YELLOW),
-                            MenuIcons.line(
-                                    MenuIcons.text("Stat Bonus: ", ChatFormatting.GRAY),
-                                    MenuIcons.text("+" + totalStr + " " + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor())
-                            ),
-                            Component.empty(),
-                            MenuIcons.plain("Left-Click: +1  |  Shift-Left: +10", ChatFormatting.YELLOW),
-                            MenuIcons.plain("Right-Click: -1 |  Shift-Right: -10", ChatFormatting.AQUA)
+            Component name = MenuIcons.text(stat.getIcon() + " " + stat.getDisplayName(), stat.getColor());
+            List<Component> lore = List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                            MenuIcons.text("+" + perStr + " " + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor()),
+                            MenuIcons.text(" per point.", ChatFormatting.GRAY)
                     ),
-                    pts > 0
-            ), (p, slot, action) -> {
+                    Component.empty(),
+                    MenuIcons.line(
+                            MenuIcons.text("Stat has: ", ChatFormatting.GRAY),
+                            MenuIcons.text(pts + " point" + (pts == 1 ? "" : "s"), ChatFormatting.YELLOW),
+                            MenuIcons.text(" (+" + totalStr + " " + stat.getDisplayName() + ")", ChatFormatting.DARK_GRAY)
+                    ),
+                    Component.empty(),
+                    MenuIcons.plain("Right-Click to add 1 point!", ChatFormatting.GREEN),
+                    MenuIcons.plain("Left-Click to remove 1 point!", ChatFormatting.RED),
+                    MenuIcons.plain("Hold shift for 10 points!", ChatFormatting.DARK_GRAY)
+            );
+
+            ItemStack statButton = switch (ts) {
+                case CRIT_DAMAGE -> MenuIcons.texturedHead(MenuIcons.TEX_CRIT_DAMAGE, 1, name, lore, false);
+                case CRIT_CHANCE -> MenuIcons.texturedHead(MenuIcons.TEX_CRIT_CHANCE, 1, name, lore, false);
+                default -> MenuIcons.button(iconFor(ts), name, lore);
+            };
+
+            gui.setSlot(STAT_SLOTS[i], statButton, (p, slot, action) -> {
                 int delta = switch (action) {
-                    case LEFT -> 1;
-                    case SHIFT_LEFT -> 10;
-                    case RIGHT -> -1;
-                    case SHIFT_RIGHT -> -10;
+                    case RIGHT -> 1;
+                    case SHIFT_RIGHT -> 10;
+                    case LEFT -> -1;
+                    case SHIFT_LEFT -> -10;
                     default -> 0;
                 };
                 if (delta != 0) {
@@ -103,41 +134,98 @@ public final class StatsTuningGui {
             });
         }
 
-        // Row 4: Tuning Templates (slots 37, 38, 39, 41, 42) & Reset (slot 43)
-        setTemplateSlot(gui, 37, 1, "All Strength", Items.RED_DYE, TuningStat.STRENGTH, maxPoints, profile, bag);
-        setTemplateSlot(gui, 38, 2, "All Crit Damage", Items.BLUE_DYE, TuningStat.CRIT_DAMAGE, maxPoints, profile, bag);
-        setTemplateSlot(gui, 39, 3, "All Attack Speed", Items.YELLOW_DYE, TuningStat.BONUS_ATTACK_SPEED, maxPoints, profile, bag);
-        setTemplateSlot(gui, 41, 4, "All Intelligence", Items.CYAN_DYE, TuningStat.INTELLIGENCE, maxPoints, profile, bag);
+        // Right 2x4 Tuning Templates (#1..#4 unlocked, #5..#8 locked)
+        for (int i = 0; i < TEMPLATE_SLOTS.length; i++) {
+            final int templateIdx = i + 1;
+            Map<String, Integer> saved = bag.getTuningTemplate(templateIdx);
+            List<Component> tplLore = new ArrayList<>();
+            tplLore.add(Component.empty());
+            if (saved.isEmpty()) {
+                tplLore.add(MenuIcons.plain("Empty template slot.", ChatFormatting.GRAY));
+            } else {
+                tplLore.add(MenuIcons.plain("Saved tuning:", ChatFormatting.GRAY));
+                for (TuningStat ts : TuningStat.values()) {
+                    int pts = saved.getOrDefault(ts.getId(), 0);
+                    if (pts > 0) {
+                        tplLore.add(MenuIcons.statBonusLine(ts.getStat(), pts * ts.getPerPoint()));
+                    }
+                }
+            }
+            tplLore.add(Component.empty());
+            tplLore.add(MenuIcons.plain("Left-click to load!", ChatFormatting.YELLOW));
+            tplLore.add(MenuIcons.plain("Right-click to save!", ChatFormatting.YELLOW));
 
-        gui.setSlot(42, MenuIcons.button(
-                Items.ORANGE_DYE,
-                "Tuning Template #5 (Balanced)",
-                ChatFormatting.GOLD,
+            gui.setSlot(TEMPLATE_SLOTS[i], MenuIcons.texturedHead(
+                    TEMPLATE_TEXTURES[i],
+                    "Tuning Template #" + templateIdx,
+                    ChatFormatting.GREEN,
+                    tplLore
+            ), (p, s, action) -> {
+                if (action == ServerGui.ClickAction.RIGHT) {
+                    bag.saveTuningTemplate(templateIdx, bag.getTuningPoints());
+                    profile.markDirty();
+                } else {
+                    Map<String, Integer> loaded = bag.getTuningTemplate(templateIdx);
+                    if (!loaded.isEmpty()) {
+                        bag.resetTuningPoints();
+                        for (TuningStat ts : TuningStat.values()) {
+                            int want = loaded.getOrDefault(ts.getId(), 0);
+                            if (want > 0) {
+                                bag.adjustTuningPoints(ts, want, maxPoints);
+                            }
+                        }
+                        profile.markDirty();
+                        StatPipeline.invalidate(p.getUUID());
+                    }
+                }
+                open(p);
+            });
+        }
+
+        for (int i = 0; i < LOCKED_TEMPLATE_SLOTS.length; i++) {
+            int num = 5 + i;
+            gui.setSlot(LOCKED_TEMPLATE_SLOTS[i], MenuIcons.texturedHead(
+                    MenuIcons.TEX_LOCKED_SLOT,
+                    "Locked Slot",
+                    ChatFormatting.RED,
+                    List.of(
+                            MenuIcons.plain("Tuning Template #" + num, ChatFormatting.DARK_GRAY),
+                            Component.empty(),
+                            MenuIcons.plain("Save and load your stats tuning in", ChatFormatting.GRAY),
+                            MenuIcons.plain("this convenient template slot!", ChatFormatting.GRAY),
+                            Component.empty(),
+                            MenuIcons.kv("Cost", "10,000 Bits", ChatFormatting.AQUA)
+                    )
+            ));
+        }
+
+        // Row 5 (slots 46, 47, 48, 49)
+        gui.setSlot(46, MenuIcons.button(
+                Items.SADDLE,
+                "Auto-assign Points",
+                ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Preset: 50/50 Strength & Crit Damage", ChatFormatting.GRAY),
+                        MenuIcons.plain("Automatically distribute your", ChatFormatting.GRAY),
+                        MenuIcons.plain("remaining tuning points based on how", ChatFormatting.GRAY),
+                        MenuIcons.plain("they are currently set.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Click to load!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Click to auto-assign!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
-            bag.resetTuningPoints();
-            int half = maxPoints / 2;
-            bag.adjustTuningPoints(TuningStat.STRENGTH, half, maxPoints);
-            bag.adjustTuningPoints(TuningStat.CRIT_DAMAGE, maxPoints - half, maxPoints);
+            autoAssignPoints(bag, maxPoints);
             profile.markDirty();
             StatPipeline.invalidate(p.getUUID());
             open(p);
         });
 
-        gui.setSlot(43, MenuIcons.button(
+        gui.setSlot(47, MenuIcons.button(
                 Items.TNT,
-                "Reset Stat Tunings",
+                "Clear Points",
                 ChatFormatting.RED,
                 List.of(
-                        MenuIcons.plain("Removes all points from every stat.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Clears all of your tuning points.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.kv("Points Refunded", Integer.toString(spent), ChatFormatting.YELLOW),
-                        Component.empty(),
-                        MenuIcons.plain("Click to reset!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Click to clear!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
             bag.resetTuningPoints();
@@ -151,50 +239,50 @@ public final class StatsTuningGui {
         gui.open(player);
     }
 
-    private static void setTemplateSlot(
-            ServerGui gui,
-            int slot,
-            int templateNumber,
-            String label,
-            Item icon,
-            TuningStat target,
-            int maxPoints,
-            SkyblockProfile profile,
-            AccessoryBag bag
-    ) {
-        gui.setSlot(slot, MenuIcons.button(
-                icon,
-                "Tuning Template #" + templateNumber + " (" + label + ")",
-                ChatFormatting.YELLOW,
-                List.of(
-                        MenuIcons.line(
-                                MenuIcons.text("Preset: All ", ChatFormatting.GRAY),
-                                MenuIcons.text(Integer.toString(maxPoints), ChatFormatting.GOLD),
-                                MenuIcons.text(" pts into ", ChatFormatting.GRAY),
-                                MenuIcons.text(target.getStat().getDisplayName(), target.getStat().getColor())
-                        ),
-                        Component.empty(),
-                        MenuIcons.plain("Click to load!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> {
-            bag.resetTuningPoints();
-            bag.adjustTuningPoints(target, maxPoints, maxPoints);
-            profile.markDirty();
-            StatPipeline.invalidate(p.getUUID());
-            open(p);
-        });
+    private static void autoAssignPoints(AccessoryBag bag, int maxPoints) {
+        int remaining = Math.max(0, maxPoints - bag.getAllocatedTuningPointsTotal());
+        if (remaining <= 0) {
+            return;
+        }
+        int currentTotal = bag.getAllocatedTuningPointsTotal();
+        if (currentTotal == 0) {
+            int half = remaining / 2;
+            bag.adjustTuningPoints(TuningStat.STRENGTH, half, maxPoints);
+            bag.adjustTuningPoints(TuningStat.CRIT_DAMAGE, remaining - half, maxPoints);
+            return;
+        }
+        Map<TuningStat, Integer> snapshot = new LinkedHashMap<>();
+        for (TuningStat ts : TuningStat.values()) {
+            int pts = bag.getTuningPoints(ts);
+            if (pts > 0) {
+                snapshot.put(ts, pts);
+            }
+        }
+        for (Map.Entry<TuningStat, Integer> e : snapshot.entrySet()) {
+            int share = (int) Math.floor((e.getValue() / (double) currentTotal) * remaining);
+            if (share > 0) {
+                bag.adjustTuningPoints(e.getKey(), share, maxPoints);
+            }
+        }
+        int leftover = Math.max(0, maxPoints - bag.getAllocatedTuningPointsTotal());
+        if (leftover > 0 && !snapshot.isEmpty()) {
+            TuningStat top = snapshot.entrySet().stream()
+                    .max(Map.Entry.comparingByValue())
+                    .map(Map.Entry::getKey)
+                    .orElse(TuningStat.STRENGTH);
+            bag.adjustTuningPoints(top, leftover, maxPoints);
+        }
     }
 
     private static Item iconFor(TuningStat ts) {
         return switch (ts) {
-            case HEALTH -> Items.APPLE;
+            case HEALTH -> Items.GOLDEN_APPLE;
             case DEFENSE -> Items.IRON_CHESTPLATE;
             case SPEED -> Items.SUGAR;
             case STRENGTH -> Items.BLAZE_POWDER;
-            case CRIT_DAMAGE -> Items.DIAMOND_SWORD;
-            case CRIT_CHANCE -> Items.FLINT;
-            case BONUS_ATTACK_SPEED -> Items.GOLDEN_PICKAXE;
-            case INTELLIGENCE -> Items.LAPIS_LAZULI;
+            case CRIT_DAMAGE, CRIT_CHANCE -> Items.PLAYER_HEAD;
+            case BONUS_ATTACK_SPEED -> Items.GOLDEN_AXE;
+            case INTELLIGENCE -> Items.ENCHANTED_BOOK;
         };
     }
 }

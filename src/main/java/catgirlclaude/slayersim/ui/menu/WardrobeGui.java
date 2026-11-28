@@ -20,10 +20,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Authentic 2-page, 18-slot Hypixel SkyBlock Wardrobe GUI (9 armor sets per page).
+ * 1:1 Hypixel SkyBlock Armor Sets / Wardrobe GUI ({@code (1/3) Armor Sets})
+ * matching {@code reference/guis/414_1_3_armor_sets.md} and {@code 418_3_3_armor_sets.md}:
+ * 18 unlocked wardrobe slots across pages 1–2 plus locked slots 19–27 on page 3.
  */
 public final class WardrobeGui {
 
+    private static final int TOTAL_PAGES = 3;
     private static final String[] PIECE_NAMES = {"Helmet", "Chestplate", "Leggings", "Boots"};
     private static final Item[] COLUMN_PANES = {
             Items.RED_STAINED_GLASS_PANE,
@@ -41,16 +44,43 @@ public final class WardrobeGui {
     }
 
     public static void open(ServerPlayer player, int pageIndex) {
-        int page = Math.clamp(pageIndex, 0, 1);
+        int page = Math.clamp(pageIndex, 0, TOTAL_PAGES - 1);
         SkyblockProfile profile = ProfileManager.getProfile(player);
         EquipmentStorage storage = profile.getEquipmentStorage();
         int equippedSlot = storage.getEquippedWardrobeSlot();
 
-        ServerGui gui = new ServerGui(6, Component.literal("Wardrobe (" + (page + 1) + "/2)"));
+        ServerGui gui = new ServerGui(6, Component.literal("(" + (page + 1) + "/" + TOTAL_PAGES + ") Armor Sets"));
         int startSlot = page * 9;
 
         for (int col = 0; col < 9; col++) {
             int wardrobeSlot = startSlot + col;
+            int slotNum = wardrobeSlot + 1;
+            if (wardrobeSlot >= EquipmentStorage.WARDROBE_SLOTS) {
+                // Locked page 3 slots matching 418_3_3_armor_sets.md
+                List<Component> lockedLore = List.of(
+                        MenuIcons.plain("Unlock more slots from:", ChatFormatting.GRAY),
+                        MenuIcons.plain("▶ Account Upgrades - 8 Slots", ChatFormatting.GREEN),
+                        Component.empty(),
+                        MenuIcons.plain("Unlock more slots from Elizabeth at", ChatFormatting.RED),
+                        MenuIcons.plain("the Community Center", ChatFormatting.RED)
+                );
+                for (int pieceIdx = 0; pieceIdx < EquipmentStorage.ARMOR_PIECES; pieceIdx++) {
+                    gui.setSlot(pieceIdx, col, MenuIcons.button(
+                            Items.BLACK_STAINED_GLASS_PANE,
+                            "Slot " + slotNum + " Locked",
+                            ChatFormatting.RED,
+                            lockedLore
+                    ));
+                }
+                gui.setSlot(4, col, MenuIcons.button(
+                        Items.RED_DYE,
+                        "Slot " + slotNum + ": Locked",
+                        ChatFormatting.RED,
+                        lockedLore
+                ));
+                continue;
+            }
+
             boolean isEquipped = wardrobeSlot == equippedSlot;
 
             // Rows 0..3: Helmet, Chestplate, Leggings, Boots
@@ -60,7 +90,7 @@ public final class WardrobeGui {
                     String lowerPiece = PIECE_NAMES[pieceIdx].toLowerCase(Locale.ROOT);
                     gui.setSlot(pieceIdx, col, MenuIcons.button(
                             COLUMN_PANES[col],
-                            "Slot " + (wardrobeSlot + 1) + " " + PIECE_NAMES[pieceIdx],
+                            "Slot " + slotNum + " " + PIECE_NAMES[pieceIdx],
                             ChatFormatting.GRAY,
                             List.of(
                                     MenuIcons.plain("Place a " + lowerPiece + " here to add it", ChatFormatting.GRAY),
@@ -87,7 +117,7 @@ public final class WardrobeGui {
                 }
             }
 
-            // Row 4: Equipped / Ready / Empty indicator dye
+            // Row 4: Equipped (lime_dye), Ready (gray_dye), Empty (gray_dye) matching 414_1_3_armor_sets.md
             boolean empty = storage.isWardrobeSlotEmpty(wardrobeSlot);
             Item dye;
             Component title;
@@ -95,32 +125,30 @@ public final class WardrobeGui {
             if (isEquipped) {
                 dye = Items.LIME_DYE;
                 title = MenuIcons.line(
-                        MenuIcons.text("Slot " + (wardrobeSlot + 1) + ": ", ChatFormatting.GRAY),
-                        MenuIcons.text("Equipped", ChatFormatting.GREEN)
+                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.GRAY),
+                        MenuIcons.text(" Equipped", ChatFormatting.GREEN)
                 );
                 lore = List.of(
-                        MenuIcons.plain("This armor set is currently", ChatFormatting.GRAY),
-                        MenuIcons.plain("equipped.", ChatFormatting.GRAY),
+                        MenuIcons.plain("This slot contains your current set.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to unequip!", ChatFormatting.YELLOW)
                 );
             } else if (!empty) {
-                dye = Items.PINK_DYE;
+                dye = Items.GRAY_DYE;
                 title = MenuIcons.line(
-                        MenuIcons.text("Slot " + (wardrobeSlot + 1) + ": ", ChatFormatting.GRAY),
-                        MenuIcons.text("Ready", ChatFormatting.LIGHT_PURPLE)
+                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.GRAY),
+                        MenuIcons.text(" Ready", ChatFormatting.GREEN)
                 );
                 lore = List.of(
-                        MenuIcons.plain("Equip this armor set onto your", ChatFormatting.GRAY),
-                        MenuIcons.plain("character.", ChatFormatting.GRAY),
+                        MenuIcons.plain("This slot is ready to be equipped.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to equip!", ChatFormatting.YELLOW)
                 );
             } else {
                 dye = Items.GRAY_DYE;
                 title = MenuIcons.line(
-                        MenuIcons.text("Slot " + (wardrobeSlot + 1) + ": ", ChatFormatting.GRAY),
-                        MenuIcons.text("Empty", ChatFormatting.DARK_GRAY)
+                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.GRAY),
+                        MenuIcons.text(" Empty", ChatFormatting.DARK_GRAY)
                 );
                 lore = List.of(
                         MenuIcons.plain("This wardrobe slot contains no", ChatFormatting.GRAY),
@@ -135,7 +163,7 @@ public final class WardrobeGui {
                     dye,
                     title,
                     lore,
-                    isEquipped
+                    false
             ), (p, s, a) -> {
                 storage.equipOrSwapWardrobeSlot(p, wardrobeSlot);
                 profile.markDirty();
@@ -144,20 +172,21 @@ public final class WardrobeGui {
         }
 
         // Row 5: Page switch + Navigation
-        if (page == 0) {
-            gui.setSlot(5, 8, MenuIcons.button(
-                    Items.ARROW,
-                    "Next Page",
-                    ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page 2", ChatFormatting.YELLOW))
-            ), (p, s, a) -> open(p, 1));
-        } else {
+        if (page > 0) {
             gui.setSlot(5, 0, MenuIcons.button(
                     Items.ARROW,
                     "Previous Page",
                     ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page 1", ChatFormatting.YELLOW))
-            ), (p, s, a) -> open(p, 0));
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))
+            ), (p, s, a) -> open(p, page - 1));
+        }
+        if (page + 1 < TOTAL_PAGES) {
+            gui.setSlot(5, 8, MenuIcons.button(
+                    Items.ARROW,
+                    "Next Page",
+                    ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))
+            ), (p, s, a) -> open(p, page + 1));
         }
 
         gui.setPlayerInventoryClickHandler((p, invIndex, clickedStack, action) -> {
@@ -167,7 +196,7 @@ public final class WardrobeGui {
             }
             for (int col = 0; col < 9; col++) {
                 int slot = startSlot + col;
-                if (slot == storage.getEquippedWardrobeSlot()) {
+                if (slot >= EquipmentStorage.WARDROBE_SLOTS || slot == storage.getEquippedWardrobeSlot()) {
                     continue;
                 }
                 if (storage.getWardrobePiece(slot, armorIdx).isEmpty()) {
@@ -178,10 +207,10 @@ public final class WardrobeGui {
                     return;
                 }
             }
-            p.sendSystemMessage(MenuIcons.plain("No empty " + PIECE_NAMES[armorIdx] + " slot on this Wardrobe page.", ChatFormatting.RED));
+            p.sendSystemMessage(MenuIcons.plain("No empty " + PIECE_NAMES[armorIdx] + " slot on this page.", ChatFormatting.RED));
         });
 
-        MenuIcons.addNavigationRow(gui, 5, true);
+        MenuIcons.addNavigationRow(gui, 5, "Loadouts", LoadoutGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
