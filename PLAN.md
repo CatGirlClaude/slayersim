@@ -222,6 +222,7 @@ catgirlclaude.slayersim/
   - Revamp the main game title screen to look less vanilla and add a **"Play SkyBlock"** button.
   - Scope SlayerSim to **one persistent dedicated SkyBlock world** rather than injecting SkyBlock into every singleplayer world.
   - On first entry into SkyBlock, spawn the player on **Private Island** (`slayersim:private_island`) with a welcome message; on subsequent entries, spawn the player at the **spawn point of whichever island they last left on**.
+- [ ] **Detailed console logging system**: Add structured, configurable console logging for player and server actions (warps, GUI/menu actions, item equips/abilities, combat events, profile saves/loads, Slayer/mob lifecycle) with clean category prefixes and verbosity controls.
 
 ---
 
