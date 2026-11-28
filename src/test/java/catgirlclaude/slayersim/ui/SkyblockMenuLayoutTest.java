@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.ui;
 
 import catgirlclaude.slayersim.combat.CombatXpManager;
+import catgirlclaude.slayersim.data.AccessoryBag;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.slayer.SlayerType;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,9 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SkyblockMenuLayoutTest {
 
     @Test
-    void skyblockMenuSlotIndicesMatchPlanLayout() {
+    void skyblockMenuSlotIndicesMatchReferenceLayout() {
         assertEquals(13, SkyblockMenuGui.SLOT_PROFILE);
-        assertEquals(16, SkyblockMenuGui.SLOT_CHOCOLATE_FACTORY);
 
         assertEquals(19, SkyblockMenuGui.SLOT_SKILLS);
         assertEquals(20, SkyblockMenuGui.SLOT_COLLECTIONS);
@@ -46,7 +47,6 @@ class SkyblockMenuLayoutTest {
 
         Set<Integer> allSlots = Set.of(
                 SkyblockMenuGui.SLOT_PROFILE,
-                SkyblockMenuGui.SLOT_CHOCOLATE_FACTORY,
                 SkyblockMenuGui.SLOT_SKILLS,
                 SkyblockMenuGui.SLOT_COLLECTIONS,
                 SkyblockMenuGui.SLOT_RECIPE_BOOK,
@@ -65,10 +65,25 @@ class SkyblockMenuLayoutTest {
                 SkyblockMenuGui.SLOT_SETTINGS,
                 SkyblockMenuGui.SLOT_BOOSTER_COOKIE
         );
-        assertEquals(19, allSlots.size());
+        assertEquals(18, allSlots.size());
         for (int slot : allSlots) {
             int row = slot / 9;
             assertTrue(row != 0 && row != 4, "Row 0 and Row 4 must remain empty filler panes, found slot " + slot);
+        }
+    }
+
+    @Test
+    void glassPaneFillerHidesTooltipAndMobIconsStayInRange() {
+        assertTrue(ServerGui.HIDDEN_TOOLTIP.hideTooltip());
+
+        for (char c : new char[]{
+                SkyblockIcons.Pua.MOB_ANIMAL,
+                SkyblockIcons.Pua.MOB_ARTHROPOD,
+                SkyblockIcons.Pua.MOB_ENDER,
+                SkyblockIcons.Pua.MOB_INFERNAL,
+                SkyblockIcons.Pua.MOB_UNDEAD
+        }) {
+            assertTrue(c >= SkyblockIcons.Pua.MOB_RANGE_START && c <= SkyblockIcons.Pua.MOB_RANGE_END);
         }
     }
 
@@ -115,14 +130,14 @@ class SkyblockMenuLayoutTest {
     }
 
     @Test
-    void skillAverageProgressBarLevelColorsAndArrowLoreHelpersWork() {
+    void skillAverageProgressBarLevelColorsAndArrowTypesWork() {
         assertEquals(0.0, SkillsGui.computeSkillAverage(0), 1e-9);
-        assertEquals(60.0 / 9.0, SkillsGui.computeSkillAverage(60), 1e-9);
+        assertEquals(60.0 / 10.0, SkillsGui.computeSkillAverage(60), 1e-9);
 
         String bar0 = MenuIcons.progressBar(0.0, MenuIcons.text("0/100 XP", ChatFormatting.AQUA)).getString();
-        assertEquals("-------------------- 0/100 XP", bar0);
+        assertEquals(" ".repeat(25) + " 0/100 XP", bar0);
         String bar50 = MenuIcons.progressBar(50.0, MenuIcons.text("50%", ChatFormatting.YELLOW)).getString();
-        assertEquals("-------------------- 50%", bar50);
+        assertEquals(" ".repeat(25) + " 50%", bar50);
 
         assertEquals(ChatFormatting.GRAY, MenuIcons.skyblockLevelColor(0));
         assertEquals(ChatFormatting.WHITE, MenuIcons.skyblockLevelColor(40));
@@ -135,6 +150,13 @@ class SkyblockMenuLayoutTest {
         assertEquals("Muscle Freeze", ArrowType.ICY.getPassiveName());
         assertEquals("Defense Reduction", ArrowType.ARMORSHRED.getPassiveName());
         assertEquals("Explosive", ArrowType.EXPLOSIVE.getPassiveName());
+        assertEquals("Stuck in goo", ArrowType.GLUE.getPassiveName());
+        assertEquals("Skewer", ArrowType.NANSORB.getPassiveName());
         assertTrue(ArrowType.BOUNCY.getPassiveLoreLines().size() >= 3);
+
+        AccessoryBag bag = AccessoryBag.empty();
+        bag.saveTuningTemplate(1, Map.of("strength", 50, "crit_damage", 25));
+        assertEquals(50, bag.getTuningTemplate(1).get("strength"));
+        assertEquals(25, bag.getTuningTemplate(1).get("crit_damage"));
     }
 }
