@@ -54,7 +54,6 @@ public class ServerGui {
     private final Component title;
     private final SimpleContainer container;
     private final Map<Integer, ClickHandler> handlers = new HashMap<>();
-    private final MenuType<ChestMenu> menuType;
     private PlayerInventoryClickHandler playerInventoryClickHandler;
 
     public ServerGui(int rows, Component title) {
@@ -64,7 +63,6 @@ public class ServerGui {
         this.rows = rows;
         this.title = Objects.requireNonNull(title, "title");
         this.container = new SimpleContainer(rows * COLUMNS);
-        this.menuType = menuTypeForRows(rows);
     }
 
     public static MenuType<ChestMenu> menuTypeForRows(int rows) {
@@ -85,6 +83,32 @@ public class ServerGui {
 
     public int getSize() {
         return rows * COLUMNS;
+    }
+
+    public Component getTitle() {
+        return title;
+    }
+
+    public ItemStack getSlotItem(int slot) {
+        checkSlotBounds(slot);
+        return container.getItem(slot);
+    }
+
+    public boolean canUpdateInPlace(ServerGui other) {
+        return other != null && this.rows == other.rows && this.title.equals(other.title);
+    }
+
+    public void copyContentsFrom(ServerGui next) {
+        Objects.requireNonNull(next, "next");
+        if (this.rows != next.rows) {
+            throw new IllegalArgumentException("Cannot copy GUI with " + next.rows + " rows into " + this.rows + " rows");
+        }
+        for (int i = 0; i < getSize(); i++) {
+            this.container.setItem(i, next.container.getItem(i).copy());
+        }
+        this.handlers.clear();
+        this.handlers.putAll(next.handlers);
+        this.playerInventoryClickHandler = next.playerInventoryClickHandler;
     }
 
     public ServerGui setPlayerInventoryClickHandler(PlayerInventoryClickHandler handler) {
@@ -150,6 +174,11 @@ public class ServerGui {
     }
 
     public void open(ServerPlayer player) {
+        if (player.containerMenu instanceof ReadOnlyChestMenu activeMenu
+                && activeMenu.owner().canUpdateInPlace(this)) {
+            activeMenu.applyInPlaceUpdate(this);
+            return;
+        }
         player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new ReadOnlyChestMenu(containerId, playerInventory),
                 title
@@ -181,7 +210,17 @@ public class ServerGui {
     private final class ReadOnlyChestMenu extends ChestMenu {
 
         private ReadOnlyChestMenu(int containerId, Inventory playerInventory) {
-            super(ServerGui.this.menuType, containerId, playerInventory, ServerGui.this.container, ServerGui.this.rows);
+            super(menuTypeForRows(ServerGui.this.rows), containerId, playerInventory, ServerGui.this.container, ServerGui.this.rows);
+        }
+
+        ServerGui owner() {
+            return ServerGui.this;
+        }
+
+        void applyInPlaceUpdate(ServerGui next) {
+            ServerGui.this.copyContentsFrom(next);
+            broadcastChanges();
+            sendAllDataToRemote();
         }
 
         @Override

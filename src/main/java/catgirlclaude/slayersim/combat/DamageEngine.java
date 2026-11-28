@@ -26,8 +26,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -148,6 +150,41 @@ public final class DamageEngine {
     public static int computeInvulnerabilityTicks(double bonusAttackSpeed) {
         double clamped = Math.clamp(bonusAttackSpeed, -50.0, 100.0);
         return Math.max(1, (int) Math.round(10.0 / (1.0 + clamped / 100.0)));
+    }
+
+    /**
+     * Computes classic 1.8 / Hypixel-style knockback velocity for a melee hit.
+     *
+     * @return 3-element array {@code {vx, vy, vz}}
+     */
+    public static double[] computeClassicKnockbackVelocity(
+            double currentVx,
+            double currentVy,
+            double currentVz,
+            double dirX,
+            double dirZ,
+            boolean sprinting,
+            int knockbackEnchantLevel,
+            double targetKnockbackResistance,
+            boolean targetOnGround
+    ) {
+        double resist = Math.clamp(targetKnockbackResistance, 0.0, 1.0);
+        if (resist >= 1.0) {
+            return new double[]{currentVx, currentVy, currentVz};
+        }
+        double len = Math.hypot(dirX, dirZ);
+        if (len < 1e-6) {
+            return new double[]{currentVx, currentVy, currentVz};
+        }
+        double nx = dirX / len;
+        double nz = dirZ / len;
+
+        double horiz = (0.40 + (sprinting ? 0.35 : 0.0) + Math.max(0, knockbackEnchantLevel) * 0.25) * (1.0 - resist);
+        double vx = currentVx * 0.5 + nx * horiz;
+        double vz = currentVz * 0.5 + nz * horiz;
+        double baseUp = targetOnGround ? 0.36 : 0.26;
+        double vy = Math.min(0.42, currentVy * 0.5 + baseUp * (1.0 - resist));
+        return new double[]{vx, vy, vz};
     }
 
     public static DamageResult evaluate(
@@ -338,10 +375,29 @@ public final class DamageEngine {
         }
 
         boolean killed = MobHealthManager.applyDamage(target, result.finalDamage());
+        if (ctx.type() == DamageType.MELEE) {
+            level.playSound(
+                    null,
+                    target.getX(), target.getY(), target.getZ(),
+                    result.critical() ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_STRONG,
+                    SoundSource.PLAYERS,
+                    0.85f, 1.0f
+            );
+            if (result.critical()) {
+                level.sendParticles(
+                        ParticleTypes.CRIT,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                        8, 0.25, 0.25, 0.25, 0.15
+                );
+            }
+        }
         if (killed) {
             withMixinBypass(() -> MobHealthManager.finishKill(target, level));
             CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
             return result;
+        }
+        if (ctx.type() == DamageType.MELEE) {
+            applyClassicMeleeKnockback(attacker, target);
         }
 
         if (result.ferocityExtraHits() > 0) {
@@ -458,6 +514,28 @@ public final class DamageEngine {
 
     public static void clearFerocityQueue() {
         FEROCITY_QUEUE.clear();
+    }
+
+    private static void applyClassicMeleeKnockback(ServerPlayer attacker, LivingEntity target) {
+        double dx = target.getX() - attacker.getX();
+        double dz = target.getZ() - attacker.getZ();
+        if (Math.hypot(dx, dz) < 1e-6) {
+            Vec3 look = attacker.getLookAngle();
+            dx = look.x;
+            dz = look.z;
+        }
+        double kbResist = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        Vec3 current = target.getDeltaMovement();
+        double[] next = computeClassicKnockbackVelocity(
+                current.x, current.y, current.z,
+                dx, dz,
+                attacker.isSprinting(),
+                0,
+                kbResist,
+                target.onGround()
+        );
+        target.setDeltaMovement(next[0], next[1], next[2]);
+        target.hurtMarked = true;
     }
 
     private static void broadcastHurtAnimation(ServerLevel level, LivingEntity entity) {

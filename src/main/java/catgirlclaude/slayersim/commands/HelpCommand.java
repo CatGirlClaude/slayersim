@@ -1,0 +1,55 @@
+package catgirlclaude.slayersim.commands;
+
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+
+/**
+ * Provides {@code /help} (and {@code /sbhelp}) listing all SlayerSim commands and descriptions.
+ */
+public final class HelpCommand {
+
+    private HelpCommand() {
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("help")
+                .executes(ctx -> showHelp(ctx.getSource())));
+        dispatcher.register(Commands.literal("sbhelp")
+                .executes(ctx -> showHelp(ctx.getSource())));
+    }
+
+    public static List<Component> buildHelpLines() {
+        return List.of(
+                Component.literal("=== SlayerSim Commands ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                section("SkyBlock Menus",
+                        "/sb, /sbmenu - Open SkyBlock Menu | /skills, /bags, /pets, /settings"),
+                section("Gear & Stats GUIs",
+                        "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /fasttravel (/ft), /maddox (/slayer), /catalog (/sandbox)"),
+                section("Warps & Islands",
+                        "/warp <loc>, /warps, /warp set <loc> | Direct: /hub, /is, /end, /drag, /sepulture, /crimson, /smoldering, /scarleton"),
+                section("Items & Upgrades",
+                        "/item list | give <id> | reforge <id> | enchant <id> <lvl> | hpb <0-15> | recomb | aow | gem <slot> <type> <qual> | max"),
+                section("Loadouts",
+                        "/loadout [list | save <name> | load <name> | delete <name>]"),
+                section("Mobs & Debug",
+                        "/mob spawn <type>, /mob zones | /slayersim stats | verbose | combat <0-60>")
+        );
+    }
+
+    private static Component section(String title, String body) {
+        return Component.literal("[" + title + "] ").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+                .append(Component.literal(body).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static int showHelp(CommandSourceStack source) {
+        for (Component line : buildHelpLines()) {
+            source.sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+}

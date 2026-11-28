@@ -1,9 +1,11 @@
 package catgirlclaude.slayersim.combat;
 
+import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,5 +86,33 @@ class DamageEngineTest {
         assertEquals(400.0, res.rawDamage(), 1e-6);
         assertEquals(200.0, res.finalDamage(), 1e-6);
         assertEquals(1, res.ferocityExtraHits());
+    }
+
+    @Test
+    void classicKnockbackSupportsSprintAndKnockbackResistance() {
+        // Base ground hit along +X
+        double[] base = DamageEngine.computeClassicKnockbackVelocity(
+                0.0, 0.0, 0.0, 3.0, 0.0, false, 0, 0.0, true
+        );
+        assertEquals(0.40, base[0], 1e-6);
+        assertEquals(0.36, base[1], 1e-6);
+        assertEquals(0.0, base[2], 1e-6);
+
+        // Sprint increases horizontal knockback; airborne reduces vertical lift
+        double[] sprintAir = DamageEngine.computeClassicKnockbackVelocity(
+                0.0, 0.0, 0.0, 0.0, 5.0, true, 0, 0.0, false
+        );
+        assertEquals(0.0, sprintAir[0], 1e-6);
+        assertEquals(0.26, sprintAir[1], 1e-6);
+        assertEquals(0.75, sprintAir[2], 1e-6);
+
+        // Full knockback resistance preserves existing velocity
+        double[] immune = DamageEngine.computeClassicKnockbackVelocity(
+                0.1, -0.2, 0.3, 1.0, 1.0, true, 2, 1.0, true
+        );
+        assertArrayEquals(new double[]{0.1, -0.2, 0.3}, immune, 1e-6);
+
+        // 1.8 attack speed constant eliminates 1.9+ swing cooldown
+        assertTrue(PlayerVitals.COMBAT_1_8_ATTACK_SPEED >= 1024.0);
     }
 }

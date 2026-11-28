@@ -32,7 +32,18 @@ public final class StatsTuningGui {
         int spent = bag.getAllocatedTuningPointsTotal();
         int remaining = Math.max(0, maxPoints - spent);
 
-        ServerGui gui = new ServerGui(5, Component.literal("Stats Tuning (" + remaining + " left)"));
+        ServerGui gui = new ServerGui(5, Component.literal("Stats Tuning"));
+
+        gui.setSlot(0, 4, MenuIcons.button(
+                Items.REDSTONE_TORCH,
+                "Stats Tuning Overview",
+                ChatFormatting.YELLOW,
+                List.of(
+                        MenuIcons.plain("Remaining Points: " + remaining, remaining > 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY),
+                        MenuIcons.plain("Spent: " + spent + " / " + maxPoints, ChatFormatting.AQUA),
+                        MenuIcons.plain(String.format(Locale.ROOT, "Magical Power: %,d MP", mp), ChatFormatting.GOLD)
+                )
+        ));
 
         int[] statSlots = {10, 11, 12, 13, 14, 15, 16, 22};
         TuningStat[] stats = TuningStat.values();

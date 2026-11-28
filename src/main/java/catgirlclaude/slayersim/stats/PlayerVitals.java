@@ -15,6 +15,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PlayerVitals {
 
+    public static final double COMBAT_1_8_ATTACK_SPEED = 1024.0;
+
     private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
 
     private PlayerVitals() {
@@ -147,6 +149,12 @@ public final class PlayerVitals {
         double vanillaSpeed = computeVanillaSpeed(stats.get(Stat.SPEED));
         if (speedAttr != null && Math.abs(speedAttr.getBaseValue() - vanillaSpeed) > 1e-5) {
             speedAttr.setBaseValue(vanillaSpeed);
+        }
+
+        // Neutralize 1.9+ attack cooldown for classic 1.8-style SkyBlock combat feel
+        AttributeInstance attackSpeedAttr = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeedAttr != null && Math.abs(attackSpeedAttr.getBaseValue() - COMBAT_1_8_ATTACK_SPEED) > 0.01) {
+            attackSpeedAttr.setBaseValue(COMBAT_1_8_ATTACK_SPEED);
         }
     }
 

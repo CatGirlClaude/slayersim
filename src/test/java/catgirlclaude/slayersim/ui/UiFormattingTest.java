@@ -1,7 +1,10 @@
 package catgirlclaude.slayersim.ui;
 
+import catgirlclaude.slayersim.combat.DamageNumbers;
+import catgirlclaude.slayersim.commands.HelpCommand;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Display;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -68,5 +71,25 @@ class UiFormattingTest {
             }
         }
         assertEquals(80, uuids.size());
+    }
+
+    @Test
+    void damageNumbersUseClassicNametagFlagsWithoutShadow() {
+        assertTrue((DamageNumbers.NAMETAG_FLAGS & Display.TextDisplay.FLAG_USE_DEFAULT_BACKGROUND) != 0);
+        assertTrue((DamageNumbers.NAMETAG_FLAGS & Display.TextDisplay.FLAG_SEE_THROUGH) != 0);
+        assertEquals(0, DamageNumbers.NAMETAG_FLAGS & Display.TextDisplay.FLAG_SHADOW);
+    }
+
+    @Test
+    void helpCommandIncludesAllMajorCommandGroups() {
+        String combined = HelpCommand.buildHelpLines().stream()
+                .map(Component::getString)
+                .reduce("", (a, b) -> a + "\n" + b);
+        assertTrue(combined.contains("/sb"));
+        assertTrue(combined.contains("/warp"));
+        assertTrue(combined.contains("/item"));
+        assertTrue(combined.contains("/loadout"));
+        assertTrue(combined.contains("/mob"));
+        assertTrue(combined.contains("/slayersim"));
     }
 }

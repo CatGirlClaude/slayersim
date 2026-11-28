@@ -33,7 +33,7 @@ public final class LoadoutGui {
     public static void open(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         LoadoutStorage storage = profile.getLoadoutStorage();
-        ServerGui gui = new ServerGui(5, Component.literal("Sandbox Loadouts (" + storage.size() + "/" + LoadoutStorage.MAX_LOADOUTS + ")"));
+        ServerGui gui = new ServerGui(5, Component.literal("Sandbox Loadouts"));
 
         int idx = 0;
         for (LoadoutPreset preset : storage.all()) {
@@ -83,6 +83,7 @@ public final class LoadoutGui {
                         MenuIcons.plain("Snapshots armor, equipment, hotbar (0–7),", ChatFormatting.GRAY),
                         MenuIcons.plain("MP, Power Stone, Tunings, Combat XP & Pet.", ChatFormatting.GRAY),
                         Component.empty(),
+                        MenuIcons.plain("Saved Loadouts: " + storage.size() + "/" + LoadoutStorage.MAX_LOADOUTS, ChatFormatting.AQUA),
                         MenuIcons.plain("Tip: Use /loadout save <name> for custom names!", ChatFormatting.YELLOW)
                 )
         ), (p, slot, action) -> {

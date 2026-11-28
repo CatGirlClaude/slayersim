@@ -1,14 +1,17 @@
 package catgirlclaude.slayersim.combat;
 
 import catgirlclaude.slayersim.ui.SkyblockIcons;
+import com.mojang.math.Transformation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import org.joml.Vector3f;
 
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -18,9 +21,13 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Spawns and expires Hypixel SkyBlock style floating damage numbers using server-side
- * {@link Display.TextDisplay} entities.
+ * {@link Display.TextDisplay} entities styled like classic Armor Stand nametags.
  */
 public final class DamageNumbers {
+
+    public static final byte NAMETAG_FLAGS =
+            (byte) (Display.TextDisplay.FLAG_USE_DEFAULT_BACKGROUND | Display.TextDisplay.FLAG_SEE_THROUGH);
+    public static final float NAMETAG_SCALE = 1.0f;
 
     private static final int LIFETIME_TICKS = 20;
     private static final ChatFormatting[] CRIT_COLORS = {
@@ -51,8 +58,15 @@ public final class DamageNumbers {
         display.setPos(target.getX() + offsetX, target.getY() + offsetY, target.getZ() + offsetZ);
         display.setText(formatNumber(result.finalDamage(), result.type(), result.critical()));
         display.setBillboardConstraints(Display.BillboardConstraints.CENTER);
-        display.setBackgroundColor(0);
-        display.setFlags(Display.TextDisplay.FLAG_SHADOW);
+        display.setFlags(NAMETAG_FLAGS);
+        display.setBrightnessOverride(Brightness.FULL_BRIGHT);
+        display.setTextOpacity((byte) -1);
+        display.setTransformation(new Transformation(
+                null,
+                null,
+                new Vector3f(NAMETAG_SCALE, NAMETAG_SCALE, NAMETAG_SCALE),
+                null
+        ));
         display.setViewRange(0.75f);
 
         if (level.addFreshEntity(display)) {

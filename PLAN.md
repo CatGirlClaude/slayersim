@@ -204,19 +204,19 @@ catgirlclaude.slayersim/
 - [ ] **Inferno Demonlord Drops**: Derelict Ashe, Lavatears Rune, Mana Disintegrator, Scorched Books, Archfiend Dice, High Class Archfiend Dice, Wilson's Engineering Plans, Subzero Inverter, Duplex/Fire Aspect/Smoldering/Inferno/Habanero Tactics, etc.
 
 ### User Todo Backlog (Non-Prioritized — After Core Phases)
-- [ ] **In-place GUI updates**: Refactor `ServerGui` and menu click handlers so changing a single item/value (e.g., updating Sandbox Combat XP) updates slots in-place via `SimpleContainer` / `AbstractContainerMenu` sync instead of opening a new `ChestMenu` (preserving mouse cursor position).
+- [x] **In-place GUI updates**: Refactor `ServerGui` and menu click handlers so changing a single item/value (e.g., updating Sandbox Combat XP) updates slots in-place via `SimpleContainer` / `AbstractContainerMenu` sync instead of opening a new `ChestMenu` (preserving mouse cursor position).
 - [ ] **Stat icons & colors alignment (Screenshots 1–3)**: Match `SkyblockIcons` (and stat display colors) to Hypixel SkyBlock's Combat Stats (Health, Defense, True Defense, Strength, Crit Chance, Crit Damage, Attack Speed, Ferocity, Swing Range, Intelligence, Ability Damage, Health Regen, Vitality, Mending) and Miscellaneous Stats (Speed, Magic Find, Pet Luck, Heat Resistance, Cold Resistance, Respiration, Pressure Resistance, Fear, Tracking).
-- [ ] **1.8-style combat feel**: Implement 1.8 combat mechanics — remove/neutralize 1.9+ attack cooldown delay (respecting SkyBlock Bonus Attack Speed / invulnerability ticks) and add Hypixel-like mob knockback.
+- [x] **1.8-style combat feel**: Implement 1.8 combat mechanics — remove/neutralize 1.9+ attack cooldown delay (respecting SkyBlock Bonus Attack Speed / invulnerability ticks) and add Hypixel-like mob knockback.
 - [x] **Authentic 6×9 SkyBlock Menu layout (Screenshot 4)**: Match the 54-slot SkyBlock Menu layout from top to bottom (leaving unimplemented systems as non-functional placeholder icons; verify sub-GUI layouts on `hypixelskyblock.minecraft.wiki` when implementing):
   - Row 1: Slot 13 Player Head (Stats / Your SkyBlock Profile), Slot 16 Chocolate Rabbit Head (Chocolate Factory)
   - Row 2: Slot 19 Diamond Sword (Skills), Slot 20 Painting (Collections), Slot 21 Book (Recipe Book), Slot 22 SkyBlock Level Head with stack count = level (SkyBlock Level), Slot 23 Book & Quill (Quest Log), Slot 24 Clock (Calendar & Events), Slot 25 Chest (Storage)
   - Row 3: Slot 29 Bag Head (Bags — Accessory Bag, etc.), Slot 30 Bone (Pets), Slot 31 Crafting Table (Crafting Table), Slot 32 Barrel (Loadouts), Slot 33 Bank Bag Head (Bank)
   - Row 5: Slot 47 Globe Head (Private Island), Slot 48 Name Tag (Profile Switching), Slot 49 Barrier (Close), Slot 50 Redstone Torch (Settings), Slot 51 Cookie (Booster Cookie)
   - All remaining slots filled with black stained glass panes.
-- [ ] **`/help` command**: Add `/help` displaying the full list of SlayerSim commands with brief descriptions.
+- [x] **`/help` command**: Add `/help` displaying the full list of SlayerSim commands with brief descriptions.
 - [ ] **Correct Hub spawn location**: Move the Hub spawn point in `IslandRegistry` / `WarpManager` to the authentic location in front of the Community Center, facing the Private Island portal.
 - [ ] **Easy NPC system**: Add a lightweight server-side NPC framework (entity/display + skin/nametag + right-click interaction callbacks) for placing interactive SkyBlock NPCs across islands.
-- [ ] **Classic Armor Stand nametag style for damage splashes**: Keep using `Display.TextDisplay` in `DamageNumbers`, but configure its rendering properties (background, shadow/see-through, billboarding, scale) so damage splashes look like classic Minecraft armor stand nametags.
+- [x] **Classic Armor Stand nametag style for damage splashes**: Keep using `Display.TextDisplay` in `DamageNumbers`, but configure its rendering properties (background, shadow/see-through, billboarding, scale) so damage splashes look like classic Minecraft armor stand nametags.
 - [ ] **Optional client-side layer, revamped title screen & dedicated SkyBlock world**:
   - Add a non-vital `client/` module (`catgirlclaude.slayersim.client`, `client` entrypoint in `fabric.mod.json`) that is never a backbone for core gameplay.
   - Revamp the main game title screen to look less vanilla and add a **"Play SkyBlock"** button.
