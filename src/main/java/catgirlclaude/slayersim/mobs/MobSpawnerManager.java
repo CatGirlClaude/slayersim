@@ -44,21 +44,21 @@ public final class MobSpawnerManager {
         ALIVE_BY_ZONE.clear();
         NEXT_SPAWN_TICK.clear();
 
-        // TODO(world-maps): replace placeholder spawner zones once Bobby .mca maps are ready.
+        // Real island coordinates matching the Stillmap The End & Crimson Isle worlds
         registerZone(new MobSpawnerZone("end_endermen", IslandId.THE_END, SkyblockMobType.ENDERMAN,
-                0.5, 70.0, 0.5, 10.0, 4, 100, true));
+                -520.5, 100.0, -275.5, 14.0, 5, 100, false));
         registerZone(new MobSpawnerZone("end_zealots", IslandId.THE_END, SkyblockMobType.ZEALOT,
-                64.5, 70.0, 0.5, 12.0, 5, 100, true));
+                -671.5, 9.0, -275.5, 18.0, 6, 100, false));
         registerZone(new MobSpawnerZone("sepulture_fanatics", IslandId.THE_END, SkyblockMobType.VOIDLING_FANATIC,
-                128.5, 70.0, 0.5, 12.0, 4, 120, true));
+                -571.5, 7.0, -317.5, 16.0, 5, 120, false));
         registerZone(new MobSpawnerZone("sepulture_extremists", IslandId.THE_END, SkyblockMobType.VOIDLING_EXTREMIST,
-                138.5, 70.0, 0.5, 10.0, 2, 200, true));
+                -585.5, 7.0, -305.5, 12.0, 2, 200, false));
         registerZone(new MobSpawnerZone("crimson_blazes", IslandId.CRIMSON_ISLE, SkyblockMobType.BLAZE,
-                0.5, 70.0, 0.5, 12.0, 4, 120, true));
+                -360.5, 80.0, -520.5, 16.0, 5, 120, false));
         registerZone(new MobSpawnerZone("tomb_smoldering", IslandId.CRIMSON_ISLE, SkyblockMobType.SMOLDERING_BLAZE,
-                64.5, 70.0, 0.5, 12.0, 4, 120, true));
+                -355.5, 59.0, -1013.5, 16.0, 5, 120, false));
         registerZone(new MobSpawnerZone("tomb_millenia", IslandId.CRIMSON_ISLE, SkyblockMobType.MILLENIA_AGED_BLAZE,
-                74.5, 70.0, 0.5, 10.0, 2, 200, true));
+                -340.5, 59.0, -1030.5, 12.0, 2, 200, false));
     }
 
     public static synchronized void registerZone(MobSpawnerZone zone) {

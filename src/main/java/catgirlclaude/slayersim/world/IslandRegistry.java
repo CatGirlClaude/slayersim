@@ -22,10 +22,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Central registry of SkyBlock islands, warps, and sub-areas.
- *
- * <p>Default coordinates and bounding boxes are placeholders marked {@code placeholder = true}
- * until the Bobby {@code .mca} island maps are finalized.</p>
+ * Central registry of SkyBlock islands, warps, and sub-areas calibrated to the
+ * 4 Stillmap island worlds (Hub, Private Island, The End, Crimson Isle).
  */
 public final class IslandRegistry {
 
@@ -47,27 +45,32 @@ public final class IslandRegistry {
         ALIAS_TO_WARP_ID.clear();
         SUB_AREAS.clear();
 
-        // TODO(world-maps): replace placeholder coordinates once Bobby .mca maps are ready.
-        registerWarp(new WarpPoint("hub", "Hub", IslandId.HUB, 0.5, 70.0, 0.5, 0.0f, 0.0f,
-                List.of("hub", "village"), true));
-        registerWarp(new WarpPoint("end", "The End", IslandId.THE_END, 0.5, 70.0, 0.5, 0.0f, 0.0f,
-                List.of("end"), true));
-        registerWarp(new WarpPoint("drag", "Dragon's Nest", IslandId.THE_END, 64.5, 70.0, 0.5, 0.0f, 0.0f,
-                List.of("drag", "nest"), true));
-        registerWarp(new WarpPoint("sepulture", "Void Sepulture", IslandId.THE_END, 128.5, 70.0, 0.5, 0.0f, 0.0f,
-                List.of("sepulture", "void"), true));
-        registerWarp(new WarpPoint("crimson", "Crimson Isle", IslandId.CRIMSON_ISLE, 0.5, 70.0, 0.5, 0.0f, 0.0f,
-                List.of("crimson", "isle"), true));
-        registerWarp(new WarpPoint("smoldering", "Smoldering Tomb", IslandId.CRIMSON_ISLE, 64.5, 70.0, 0.5, 0.0f, 0.0f,
-                List.of("smoldering", "tomb"), true));
+        // Verified against Stillmap chunk bounds for Hub, Private Island, The End, and Crimson Isle
+        registerWarp(new WarpPoint("hub", "Hub", IslandId.HUB, -2.5, 70.0, -70.5, 180.0f, 0.0f,
+                List.of("hub", "village"), false));
+        registerWarp(new WarpPoint("is", "Private Island", IslandId.PRIVATE_ISLAND, 0.5, 13.5, -3.5, -35.0f, 0.0f,
+                List.of("is", "island", "home"), false));
+        registerWarp(new WarpPoint("end", "The End", IslandId.THE_END, -502.5, 101.0, -275.5, 90.0f, 0.0f,
+                List.of("end"), false));
+        registerWarp(new WarpPoint("drag", "Dragon's Nest", IslandId.THE_END, -671.5, 9.0, -275.5, 90.0f, 0.0f,
+                List.of("drag", "nest"), false));
+        registerWarp(new WarpPoint("sepulture", "Void Sepulture", IslandId.THE_END, -571.5, 7.0, -317.5, 180.0f, 0.0f,
+                List.of("sepulture", "void"), false));
+        registerWarp(new WarpPoint("crimson", "Crimson Isle", IslandId.CRIMSON_ISLE, -360.5, 80.0, -430.5, 180.0f, 0.0f,
+                List.of("crimson", "isle"), false));
+        registerWarp(new WarpPoint("smoldering", "Smoldering Tomb", IslandId.CRIMSON_ISLE, -355.5, 59.0, -1013.5, 180.0f, 0.0f,
+                List.of("smoldering", "tomb"), false));
+        registerWarp(new WarpPoint("scarleton", "Scarleton", IslandId.CRIMSON_ISLE, -64.5, 106.0, -777.5, 180.0f, 0.0f,
+                List.of("scarleton"), false));
 
-        // TODO(world-maps): replace placeholder sub-area bounding boxes once Bobby .mca maps are ready.
-        registerSubArea(new SubArea("village", "Village", IslandId.HUB, -64, 0, -64, 64, 255, 64, 10, true));
-        registerSubArea(new SubArea("dragons_nest", "Dragon's Nest", IslandId.THE_END, 32, 0, -64, 96, 255, 64, 10, true));
-        registerSubArea(new SubArea("void_sepulture", "Void Sepulture", IslandId.THE_END, 97, 0, -64, 180, 255, 64, 10, true));
-        registerSubArea(new SubArea("stronghold", "Stronghold", IslandId.CRIMSON_ISLE, -48, 0, -48, 48, 255, 48, 5, true));
-        registerSubArea(new SubArea("smoldering_tomb", "Smoldering Tomb", IslandId.CRIMSON_ISLE, 49, 0, -64, 128, 255, 64, 10, true));
-        registerSubArea(new SubArea("scarleton", "Scarleton", IslandId.CRIMSON_ISLE, -128, 0, -64, -49, 255, 64, 10, true));
+        // Sub-area bounding boxes matching the 4 island maps
+        registerSubArea(new SubArea("village", "Village", IslandId.HUB, -110, 0, -130, 80, 255, 40, 10, false));
+        registerSubArea(new SubArea("your_island", "Your Island", IslandId.PRIVATE_ISLAND, -96, 0, -96, 95, 255, 95, 10, false));
+        registerSubArea(new SubArea("dragons_nest", "Dragon's Nest", IslandId.THE_END, -760, 0, -350, -610, 60, -200, 10, false));
+        registerSubArea(new SubArea("void_sepulture", "Void Sepulture", IslandId.THE_END, -630, 0, -390, -515, 55, -240, 10, false));
+        registerSubArea(new SubArea("stronghold", "Stronghold", IslandId.CRIMSON_ISLE, -460, 60, -680, -260, 160, -470, 5, false));
+        registerSubArea(new SubArea("smoldering_tomb", "Smoldering Tomb", IslandId.CRIMSON_ISLE, -460, 30, -1120, -260, 120, -910, 10, false));
+        registerSubArea(new SubArea("scarleton", "Scarleton", IslandId.CRIMSON_ISLE, -170, 50, -920, 40, 180, -650, 10, false));
     }
 
     public static synchronized void registerWarp(WarpPoint warp) {
@@ -95,6 +98,7 @@ public final class IslandRegistry {
     public static synchronized WarpPoint getDefaultWarp(IslandId island) {
         return switch (island) {
             case HUB -> getWarp("hub");
+            case PRIVATE_ISLAND -> getWarp("is");
             case THE_END -> getWarp("end");
             case CRIMSON_ISLE -> getWarp("crimson");
         };

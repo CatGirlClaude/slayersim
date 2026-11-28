@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IslandRegistryTest {
 
@@ -20,10 +19,20 @@ class IslandRegistryTest {
     }
 
     @Test
-    void resolvesDefaultPlaceholderWarpsAndAliases() {
+    void resolvesAllFourIslandsWarpsAndAliases() {
+        WarpPoint hub = IslandRegistry.getWarp("hub");
+        assertNotNull(hub);
+        assertFalse(hub.placeholder());
+        assertEquals(IslandId.HUB, hub.island());
+
+        WarpPoint priv = IslandRegistry.getWarp("island");
+        assertNotNull(priv);
+        assertEquals(IslandId.PRIVATE_ISLAND, priv.island());
+        assertEquals(priv, IslandRegistry.getDefaultWarp(IslandId.PRIVATE_ISLAND));
+
         WarpPoint sepulture = IslandRegistry.getWarp("sepulture");
         assertNotNull(sepulture);
-        assertTrue(sepulture.placeholder());
+        assertFalse(sepulture.placeholder());
         assertEquals(IslandId.THE_END, sepulture.island());
         assertEquals(sepulture, IslandRegistry.getWarp("void"));
 
@@ -34,8 +43,10 @@ class IslandRegistryTest {
 
     @Test
     void resolvesSubAreasAndFallbackDisplayName() {
-        assertEquals("Dragon's Nest", IslandRegistry.getDisplayLocation(IslandId.THE_END, 64.0, 70.0, 0.0));
-        assertEquals("Void Sepulture", IslandRegistry.getDisplayLocation(IslandId.THE_END, 128.0, 70.0, 0.0));
+        assertEquals("Dragon's Nest", IslandRegistry.getDisplayLocation(IslandId.THE_END, -671.5, 9.0, -275.5));
+        assertEquals("Void Sepulture", IslandRegistry.getDisplayLocation(IslandId.THE_END, -571.5, 7.0, -317.5));
+        assertEquals("Smoldering Tomb", IslandRegistry.getDisplayLocation(IslandId.CRIMSON_ISLE, -355.5, 59.0, -1013.5));
+        assertEquals("Your Island", IslandRegistry.getDisplayLocation(IslandId.PRIVATE_ISLAND, 0.5, 13.5, -3.5));
         assertEquals("The End", IslandRegistry.getDisplayLocation(IslandId.THE_END, 500.0, 70.0, 500.0));
     }
 
@@ -48,8 +59,6 @@ class IslandRegistryTest {
         IslandRegistry.saveOverrides(file);
 
         IslandRegistry.resetDefaults();
-        assertTrue(IslandRegistry.getWarp("sepulture").placeholder());
-
         IslandRegistry.loadOverrides(file);
         WarpPoint reloaded = IslandRegistry.getWarp("sepulture");
         assertFalse(reloaded.placeholder());

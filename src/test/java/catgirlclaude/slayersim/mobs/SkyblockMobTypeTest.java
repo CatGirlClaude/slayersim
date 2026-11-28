@@ -25,8 +25,8 @@ class SkyblockMobTypeTest {
     }
 
     @Test
-    void registersDefaultPlaceholderSpawnerZones() {
+    void registersFinalizedIslandSpawnerZones() {
         assertFalse(MobSpawnerManager.getZones().isEmpty());
-        assertTrue(MobSpawnerManager.getZones().stream().allMatch(MobSpawnerZone::placeholder));
+        assertTrue(MobSpawnerManager.getZones().stream().noneMatch(MobSpawnerZone::placeholder));
     }
 }

@@ -180,7 +180,7 @@ public final class TabListManager {
         cells[slotIndex(0, 2)] = entry("Mode", profile.isSandboxMode() ? "Sandbox" : "Standard", ChatFormatting.GREEN);
         cells[slotIndex(0, 3)] = entry("Players", Integer.toString(player.level().players().size()), ChatFormatting.WHITE);
         cells[slotIndex(0, 5)] = title("Quick Warps");
-        cells[slotIndex(0, 6)] = Component.literal(" /hub, /end, /sepulture").withStyle(ChatFormatting.GRAY);
+        cells[slotIndex(0, 6)] = Component.literal(" /hub, /is, /end, /sepulture").withStyle(ChatFormatting.GRAY);
         cells[slotIndex(0, 7)] = Component.literal(" /crimson, /smoldering").withStyle(ChatFormatting.GRAY);
 
         // Column 1: Combat Stats

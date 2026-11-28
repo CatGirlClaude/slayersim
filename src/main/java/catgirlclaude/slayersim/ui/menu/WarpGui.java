@@ -64,11 +64,13 @@ public final class WarpGui {
     private static Item iconForWarp(WarpPoint warp) {
         return switch (warp.id()) {
             case "hub" -> Items.GRASS_BLOCK;
+            case "is" -> Items.OAK_SAPLING;
             case "end" -> Items.END_STONE;
             case "drag" -> Items.DRAGON_EGG;
             case "sepulture" -> Items.CRYING_OBSIDIAN;
             case "crimson" -> Items.NETHERRACK;
             case "smoldering" -> Items.BLAZE_POWDER;
+            case "scarleton" -> Items.RED_NETHER_BRICKS;
             default -> Items.COMPASS;
         };
     }

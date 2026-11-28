@@ -13,14 +13,22 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
- * Imports Bobby-extracted Anvil {@code *.mca} region files into SlayerSim island dimensions
- * without modifying source folders or copying {@code .meta} / {@code last_access} metadata.
+ * Imports Bobby / Stillmap Anvil {@code *.mca} region files into SlayerSim island dimensions
+ * without modifying source folders or copying {@code .meta}, {@code last_access}, or {@code poi/} files.
  */
 public final class WorldImportManager {
+
+    private static final List<String> SAVE_REGION_SUBPATHS = List.of(
+            "dimensions/minecraft/overworld/region",
+            "dimensions/minecraft/the_nether/region",
+            "dimensions/minecraft/the_end/region",
+            "region"
+    );
 
     public record ImportReport(int copiedCount, int skippedCount, boolean targetAlreadyPopulated) {
     }
@@ -42,6 +50,7 @@ public final class WorldImportManager {
 
     public static void onServerStarting(MinecraftServer server) {
         Path worldsDir = getWorldsConfigDir();
+        Path savesDir = FabricLoader.getInstance().getGameDir().resolve("saves");
         try {
             Files.createDirectories(worldsDir);
             for (IslandId island : IslandId.values()) {
@@ -50,13 +59,15 @@ public final class WorldImportManager {
             Path readme = worldsDir.resolve("README.txt");
             if (!Files.exists(readme)) {
                 Files.writeString(readme, """
-                        Place extracted Bobby Anvil region files (r.X.Z.mca) into:
+                        Place extracted Bobby/Stillmap Anvil region files (r.X.Z.mca) into:
                           - hub/
+                          - private_island/
                           - the_end/
                           - crimson_isle/
 
-                        Only *.mca files are imported when a world save's dimension region folder is empty.
-                        Files such as .meta and last_access are automatically ignored and source files are never modified.
+                        If a folder above is empty, SlayerSim also automatically checks the instance's
+                        saves/ folder for matching Stillmap world saves (Stillmap - Hub, Stillmap - Private Island,
+                        Stillmap - The End, Stillmap - crimson island) and imports only region/*.mca read-only.
                         """);
             }
             IslandRegistry.loadOverrides(getWarpsConfigFile());
@@ -66,18 +77,21 @@ public final class WorldImportManager {
 
         Path saveRoot = server.getWorldPath(LevelResource.ROOT);
         for (IslandId island : IslandId.values()) {
-            Path sourceDir = worldsDir.resolve(island.getId());
             Path targetRegionDir = saveRoot
                     .resolve("dimensions")
                     .resolve(Slayersim.MOD_ID)
                     .resolve(island.getId())
                     .resolve("region");
             try {
+                Path sourceDir = resolveRegionSourceDir(worldsDir, savesDir, island);
+                if (sourceDir == null) {
+                    continue;
+                }
                 ImportReport report = importRegionFiles(sourceDir, targetRegionDir);
                 if (report.copiedCount() > 0) {
                     Slayersim.LOGGER.info(
-                            "Imported {} .mca region file(s) for island '{}' (skipped {} non-.mca file(s)).",
-                            report.copiedCount(), island.getId(), report.skippedCount()
+                            "Imported {} .mca region file(s) for island '{}' from '{}' (skipped {} non-.mca file(s)).",
+                            report.copiedCount(), island.getId(), sourceDir, report.skippedCount()
                     );
                 }
             } catch (IOException e) {
@@ -104,6 +118,62 @@ public final class WorldImportManager {
     }
 
     /**
+     * Resolves the directory containing {@code region/*.mca} files for {@code island}.
+     * Checks {@code worldsConfigDir/<island>} first, then falls back to matching
+     * {@code Stillmap - <name>} world saves inside {@code savesDir} (ignoring {@code poi/}).
+     */
+    public static Path resolveRegionSourceDir(Path worldsConfigDir, Path savesDir, IslandId island) throws IOException {
+        if (worldsConfigDir != null) {
+            Path configured = worldsConfigDir.resolve(island.getId());
+            Path resolved = findRegionDirInRoot(configured);
+            if (resolved != null) {
+                return resolved;
+            }
+        }
+
+        if (savesDir != null && Files.isDirectory(savesDir)) {
+            String targetName = island.getStillmapSaveName();
+            try (Stream<Path> dirs = Files.list(savesDir)) {
+                for (Path candidate : (Iterable<Path>) dirs::iterator) {
+                    if (Files.isDirectory(candidate)
+                            && candidate.getFileName().toString().equalsIgnoreCase(targetName)) {
+                        Path resolved = findRegionDirInRoot(candidate);
+                        if (resolved != null) {
+                            return resolved;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Path findRegionDirInRoot(Path root) throws IOException {
+        if (root == null || !Files.isDirectory(root)) {
+            return null;
+        }
+        if (hasAnyMcaFile(root)) {
+            return root;
+        }
+        for (String sub : SAVE_REGION_SUBPATHS) {
+            Path candidate = root.resolve(sub);
+            if (hasAnyMcaFile(candidate)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasAnyMcaFile(Path dir) throws IOException {
+        if (!Files.isDirectory(dir)) {
+            return false;
+        }
+        try (Stream<Path> files = Files.list(dir)) {
+            return files.anyMatch(p -> Files.isRegularFile(p) && isMcaFile(p));
+        }
+    }
+
+    /**
      * Copies {@code *.mca} files from {@code sourceDir} to {@code targetRegionDir} if the target
      * directory has no existing {@code *.mca} files.
      */
@@ -112,13 +182,8 @@ public final class WorldImportManager {
             return new ImportReport(0, 0, false);
         }
 
-        if (Files.isDirectory(targetRegionDir)) {
-            try (Stream<Path> existing = Files.list(targetRegionDir)) {
-                boolean hasMca = existing.anyMatch(p -> Files.isRegularFile(p) && isMcaFile(p));
-                if (hasMca) {
-                    return new ImportReport(0, 0, true);
-                }
-            }
+        if (hasAnyMcaFile(targetRegionDir)) {
+            return new ImportReport(0, 0, true);
         }
 
         int copied = 0;

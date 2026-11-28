@@ -9,6 +9,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorldImportManagerTest {
@@ -55,5 +56,23 @@ class WorldImportManagerTest {
         assertTrue(report.targetAlreadyPopulated());
         assertEquals(0, report.copiedCount());
         assertEquals("existing-data", Files.readString(target.resolve("r.0.0.mca")));
+    }
+
+    @Test
+    void discoversStillmapSaveRegionDirAndIgnoresPoi(@TempDir Path tempDir) throws IOException {
+        Path configWorlds = tempDir.resolve("config/slayersim/worlds");
+        Path savesDir = tempDir.resolve("saves");
+        Path netherPoi = savesDir.resolve("Stillmap - crimson island/dimensions/minecraft/the_nether/poi");
+        Path netherRegion = savesDir.resolve("Stillmap - crimson island/dimensions/minecraft/the_nether/region");
+        Files.createDirectories(configWorlds);
+        Files.createDirectories(netherPoi);
+        Files.createDirectories(netherRegion);
+
+        Files.writeString(netherPoi.resolve("r.-1.-2.mca"), "poi-ignored");
+        Files.writeString(netherRegion.resolve("r.-1.-2.mca"), "real-region");
+
+        Path resolved = WorldImportManager.resolveRegionSourceDir(configWorlds, savesDir, IslandId.CRIMSON_ISLE);
+        assertNotNull(resolved);
+        assertEquals(netherRegion, resolved);
     }
 }

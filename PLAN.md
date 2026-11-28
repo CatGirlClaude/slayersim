@@ -146,7 +146,7 @@ catgirlclaude.slayersim/
   - Safe cross-dimension teleportation preserving player state, refreshing stats, and exposing island-change hooks for UI & Slayer cancellation.
 - [x] **Mob spawner system (`mobs/`)**:
   - Configurable `MobSpawnerZone`s and `SkyblockMobType` definitions for The End mobs (Enderman, Zealot, Zealot Bruiser, Voidling Fanatic, Voidling Extremist) and Crimson Isle mobs (Blaze, Smoldering Blaze, Millennia-Aged Blaze, Wither Spectre) with `[TBD]` placeholder zones and `/mob` commands.
-- [ ] **To-be-completed once Bobby `.mca` maps are ready**: finalize exact warp coordinates, sub-area bounding boxes, and mob spawner zones (replace `[TBD]` placeholders in `IslandRegistry` and `MobSpawnerManager` or via `/warp set`).
+- [x] **Finalized 4-island setup (`Stillmap` auto-import)**: added **Private Island** (`slayersim:private_island`, `/is`) alongside **Hub**, **The End**, and **Crimson Isle**, calibrated warp coordinates, sub-area bounds, and mob spawner zones to the Stillmap worlds, and enabled automatic read-only `region/*.mca` discovery from the instance's `saves/Stillmap - *` folders.
 
 ### Phase 4: Server-Side UI — Scoreboard, Tab List, Action Bar, SkyBlock Menu
 - [x] **Action Bar (`ActionBarManager`)**: persistent `❤ HP/MaxHP   ❈ Defense   ✎ Mana/MaxMana` (+ Soulflow / Overflow Mana / ability cast feedback).
