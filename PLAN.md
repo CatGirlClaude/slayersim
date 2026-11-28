@@ -1,198 +1,198 @@
-# SlayerSim — Plan architektury i implementacji
+# SlayerSim — Architecture & Implementation Plan
 
-> **Cel**: Singleplayerowy, wyłącznie serwerowy mod Fabric dla **Minecraft 26.1** (Fabric Loader `0.20.1`, Java `25`, natywne nazwy Mojang, **zero zewnętrznych zależności poza `fabric-api`**), będący **sandboxem / symulatorem** wybranych mechanik **Hypixel SkyBlock** ze szczególnym naciskiem na **Enderman Slayer (Voidgloom Seraph)** i **Blaze Slayer (Inferno Demonlord)**.
+> **Goal**: A singleplayer, strictly server-side Fabric mod for **Minecraft 26.1** (Fabric Loader `0.20.1`, Java `25`, official Mojang mappings, **zero external dependencies beyond `fabric-api`**), serving as a **sandbox / simulator** of selected **Hypixel SkyBlock** mechanics with a focus on **Enderman Slayer (Voidgloom Seraph)** and **Blaze Slayer (Inferno Demonlord)**.
 
-### Ustalenia projektowe (zatwierdzone)
-- **Tryb gry**: **Sandbox** — pełny katalog przedmiotów, edytor loadoutu/ulepszeń (reforge, enchanty, HPB/FPB, recombobulator, gemstones, kill counter), konfiguracja poziomów Skilli/Slayerów, Magical Power, Power Stone, Tuning Points i Petów, przy zachowaniu pełnej rozgrywki Slayerów (questy, Combat XP, minibossy, bossy, dropy, RNG Meter) oraz opcjonalnych skrótów do szybkiego testowania.
-- **Światy początkowe**: **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`) — wczytywane z plików regionów Anvil (`r.X.Z.mca`) wyciąganych z moda **Bobby** (z datapackowymi wymiarami typu **void**, żeby poza chunkami Bobby nie generował się vanilla teren).
-- **Zależności**: **Zero zewnętrznych bibliotek** (wyłącznie `fabric-api` + JUnit w testach). Własny lekki framework serwerowego GUI (`AbstractContainerMenu` / `ChestMenu`), wirtualny Scoreboard i 80-slotowy Tab List na natywnych pakietach MC `26.1`.
-- **Tekstury i ikony**: tekstury vanilla (itemy, barwione zbroje skórzane, custom player heads), przy **dopuszczalnym użyciu ikon z paczki `Skyblock Font`** (`assets/minecraft/font/default.json`: `stats.png` `U+E000`–`U+E02D`, `skills.png` `U+E050`–`U+E05B`, `icons.png` `U+E060`–`U+E068` + `✔`/`✖`, `mobs.png` `U+E070`–`U+E087`) scentralizowanych w `ui/SkyblockIcons.java`.
+### Approved Design Decisions
+- **Game mode**: **Sandbox** — full item catalog, loadout/upgrade editor (reforges, enchantments, HPB/FPB, Recombobulator, gemstones, kill counter), configurable Skill/Slayer levels, Magical Power, Power Stones, Tuning Points, and Pets, while preserving the full Slayer gameplay loop (quests, Combat XP, minibosses, bosses, drops, RNG Meter) plus optional quick-test shortcuts.
+- **Initial worlds**: **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`) — loaded from Anvil region files (`r.X.Z.mca`) extracted from the **Bobby** mod (with datapack **void** dimensions so vanilla terrain never generates outside Bobby chunks).
+- **Dependencies**: **Zero external libraries** (only `fabric-api` + JUnit for tests). Custom lightweight server-side GUI framework (`AbstractContainerMenu` / `ChestMenu`), virtual Scoreboard, and 80-slot Tab List built on native MC `26.1` packets.
+- **Textures & icons**: vanilla textures (vanilla items, dyed leather armor, custom player heads), with **optional use of icons from the `Skyblock Font` pack** (`assets/minecraft/font/default.json`: `stats.png` `U+E000`–`U+E02D`, `skills.png` `U+E050`–`U+E05B`, `icons.png` `U+E060`–`U+E068` + `✔`/`✖`, `mobs.png` `U+E070`–`U+E087`) centralized in `ui/SkyblockIcons.java`.
 
 ---
 
-## 1. Założenia architektoniczne i struktura pakietów
+## 1. Architecture & Package Layout
 
-Pakiet bazowy: `catgirlclaude.slayersim`
+Base package: `catgirlclaude.slayersim`
 
 ```text
 catgirlclaude.slayersim/
-├── Slayersim.java                  # Entrypoint moda, inicjalizacja rejestrów i eventów
-├── config/                         # Konfiguracja wysp, warpów, spawnerów, ustawień
-├── data/                           # Trwałość profilu gracza (SavedData / Data Attachments + Codecs)
-│   ├── SkyblockProfile.java        # Combat XP, Slayer XP/Levels, Purse, RNG Meter, odblokowania
-│   ├── PetStorage.java             # Posiadane pety, aktywny pet, XP, held itemy
-│   ├── AccessoryBag.java           # Akcesoria, Magical Power, wybrany Power Stone, Tunings
-│   └── EquipmentStorage.java       # 4 sloty Equipment (Necklace, Cloak, Belt, Gloves) + Wardrobe
-├── stats/                          # Silnik statystyk (inspirowany strad-dev/m7)
-│   ├── Stat.java                   # Enum wszystkich statystyk SkyBlock
-│   ├── StatBlock.java              # Niemutowalna mapa statystyk z operacjami arytmetycznymi
-│   ├── StatPipeline.java           # Agregacja źródeł + additive% + multiplicative% + cache
-│   ├── MagicalPower.java           # Skalowanie MP -> Power Stones + Tuning Points
-│   └── PlayerVitals.java           # Bieżące HP, Mana, Overflow Mana, Soulflow, regeneracja, Vitality
-├── combat/                         # Jedna brama walki (inspirowana strad-dev/m7)
+├── Slayersim.java                  # Mod entrypoint, registry and event initialization
+├── config/                         # Island, warp, spawner, and general configuration
+├── data/                           # Player profile persistence (SavedData / Data Attachments + Codecs)
+│   ├── SkyblockProfile.java        # Combat XP, Slayer XP/Levels, Purse, RNG Meter, unlocks
+│   ├── PetStorage.java             # Owned pets, active pet, XP, held items
+│   ├── AccessoryBag.java           # Accessories, Magical Power, selected Power Stone, Tunings
+│   └── EquipmentStorage.java       # 4 Equipment slots (Necklace, Cloak, Belt, Gloves) + Wardrobe
+├── stats/                          # Stats engine (inspired by strad-dev/m7)
+│   ├── Stat.java                   # Enum of all SkyBlock stats
+│   ├── StatBlock.java              # Immutable stat map with arithmetic operations
+│   ├── StatPipeline.java           # Source aggregation + additive% + multiplicative% + cache
+│   ├── MagicalPower.java           # MP scaling -> Power Stones + Tuning Points
+│   └── PlayerVitals.java           # Current HP, Mana, Overflow Mana, Soulflow, regen, Vitality
+├── combat/                         # Single combat gate (inspired by strad-dev/m7)
 │   ├── DamageEngine.java           # Melee, Bow/Shortbow, Ability, True Damage, Ferocity
-│   ├── DamageNumbers.java          # Latające liczby obrażeń (TextDisplay)
-│   ├── MobHealthManager.java       # Prawdziwe SkyBlock HP/Defense/Type dla mobów
-│   ├── PlayerDeathHandler.java     # SkyBlockowa śmierć (brak dropu, respawn na wyspie, fail slayera)
-│   └── CombatXpManager.java        # Combat XP, Combat Wisdom, poziomy Combat Skill
-├── items/                          # System przedmiotów (1 plik = 1 item, DataComponents.CUSTOM_DATA)
-│   ├── SkyblockItem.java           # Bazowy interfejs itemu + budowa ItemStacka
-│   ├── AbilityItem.java            # Zdolności PPM/LPM, cooldowny, koszt Many/Soulflow
-│   ├── WeaponItem.java             # Bronie białe, statystyki, pasywki
-│   ├── BowItem.java                # Łuki i Shortbowy (Juju, Terminator)
-│   ├── WearableItem.java           # Zbroje i Equipment (Full Set Bonus, tiered bonus)
-│   ├── AttunableItem.java          # Sztylety Blaze (przełączanie Ashen/Spirit/Auric/Crystal)
-│   ├── DeployableItem.java         # Power Orby, Flary
-│   ├── ItemRegistry.java           # Centralny rejestr po skyblockId
-│   ├── ItemData.java               # Odczyt/zapis DataComponents.CUSTOM_DATA (id, reforge, enchants...)
-│   ├── ItemDef.java                # Rozdzielone osie: base, reforge, enchants, upgrades, gems
-│   ├── ItemLoreBuilder.java        # Generator lore w stylu Hypixel SkyBlock
-│   ├── Reforge.java                # Tabela reforge'y per (ReforgeId, Category, Rarity)
-│   ├── Enchant.java                # Definicje i efekty enchantów + Ultimate Enchants
+│   ├── DamageNumbers.java          # Floating damage numbers (TextDisplay)
+│   ├── MobHealthManager.java       # True SkyBlock HP/Defense/Type for mobs
+│   ├── PlayerDeathHandler.java     # SkyBlock death (keep inventory, respawn on island, fail slayer)
+│   └── CombatXpManager.java        # Combat XP, Combat Wisdom, Combat Skill levels
+├── items/                          # Item system (1 file = 1 item, DataComponents.CUSTOM_DATA)
+│   ├── SkyblockItem.java           # Base item interface + ItemStack builder
+│   ├── AbilityItem.java            # Right/left-click abilities, cooldowns, Mana/Soulflow cost
+│   ├── WeaponItem.java             # Melee weapons, stats, passives
+│   ├── BowItem.java                # Bows and Shortbows (Juju, Terminator)
+│   ├── WearableItem.java           # Armor and Equipment (Full Set Bonus, tiered bonus)
+│   ├── AttunableItem.java          # Blaze daggers (switching Ashen/Spirit/Auric/Crystal)
+│   ├── DeployableItem.java         # Power Orbs, Flares
+│   ├── ItemRegistry.java           # Central registry keyed by skyblockId
+│   ├── ItemData.java               # Read/write DataComponents.CUSTOM_DATA (id, reforge, enchants...)
+│   ├── ItemDef.java                # Separated axes: base, reforge, enchants, upgrades, gems
+│   ├── ItemLoreBuilder.java        # Hypixel SkyBlock style lore generator
+│   ├── Reforge.java                # Reforge table per (ReforgeId, Category, Rarity)
+│   ├── Enchant.java                # Enchantment definitions & effects + Ultimate Enchants
 │   ├── Upgrade.java                # HPB, FPB, Recombobulator, Art of War, Gemstones
-│   ├── weapons/                    # Katany, Sztylety Blaze, Hyperion, Juju, Terminator, Ragnarock...
+│   ├── weapons/                    # Katanas, Blaze Daggers, Hyperion, Juju, Terminator, Ragnarock...
 │   ├── armor/                      # Final Destination, Crimson, Warden Helmet, Necron, Reaper Mask...
 │   ├── utility/                    # AOTE/AOTV, Wand of Atonement, Florid, Overflux/Plasmaflux, Summoning...
-│   └── materials/                  # Dropy ze slayerów i materiały craftingu
-├── pets/                           # System petów
+│   └── materials/                  # Slayer drops and crafting materials
+├── pets/                           # Pet system
 │   ├── PetType.java                # Enderman, Ender Dragon, Golden Dragon, Blaze, Wisp, Black Cat...
 │   ├── PetInstance.java            # Rarity, Level, XP, HeldPetItem
-│   ├── PetPerk.java                # Pasywne i aktywne perki petów
-│   └── PetManager.java             # Przywoływanie wizualnego peta (Display/ArmorStand) i podpinanie statystyk
-├── slayer/                         # Rdzeń Slayerów
+│   ├── PetPerk.java                # Passive and active pet perks
+│   └── PetManager.java             # Visual floating pet (Display/ArmorStand) and stat hooks
+├── slayer/                         # Slayer core
 │   ├── SlayerType.java             # ENDERMAN, BLAZE
-│   ├── SlayerQuestManager.java     # Aktywny quest, zliczanie Combat XP, minibossy, RNG Meter, dropy
-│   ├── SlayerDropTable.java        # Szanse dropu, Magic Find, RNG Meter, komunikaty RARE DROP
+│   ├── SlayerQuestManager.java     # Active quest, Combat XP tracking, minibosses, RNG Meter, drops
+│   ├── SlayerDropTable.java        # Drop weights, Magic Find, RNG Meter, RARE DROP messages
 │   ├── voidgloom/                  # Voidgloom Seraph (T1–T4)
-│   │   ├── VoidgloomBoss.java      # Maszyna stanów bossa, Dissonance, skalowanie DPS
+│   │   ├── VoidgloomBoss.java      # Boss state machine, Dissonance, DPS scaling
 │   │   ├── HitshieldPhase.java     # Malevolent Hitshield (99%/66%/33%)
-│   │   ├── LaserPhase.java         # Broken Heart Radiation (obrotowe wiązki, -healing debuff)
-│   │   ├── YangGlyph.java          # Rzut beaconem, neutralizacja przez podejście
-│   │   └── NukekubiFixation.java   # Lewitujące głowy, niszczenie patrzeniem
+│   │   ├── LaserPhase.java         # Broken Heart Radiation (rotating beams, -healing debuff)
+│   │   ├── YangGlyph.java          # Beacon throw, neutralized by standing near it
+│   │   └── NukekubiFixation.java   # Floating heads, destroyed by looking at them
 │   └── inferno/                    # Inferno Demonlord (T1–T4)
-│       ├── InfernoBoss.java        # Maszyna stanów bossa, Immolate (True Damage aura)
-│       ├── HellionShield.java      # Attunementy (Ashen/Spirit/Auric/Crystal), rotacja co 8 hitów
-│       ├── DemonsplitPhase.java    # Podział na Quazii (beam) i Typhoeus
-│       └── FirePillar.java         # 4-blokowy filar, 8 uderzeń w 7s (Wisp Pet)
-├── mobs/                           # Customowe moby wysp i minibossy slayerowe
-│   ├── SkyblockMob.java            # Definicja moba (nazwa, HP, damage, combat XP, dropy, typ)
-│   ├── MobSpawnerManager.java      # Spawner dla stref na dostarczonych światach
-│   └── ...                         # Endermany/Zealoty/Voidling Fanatics/Extremists, Blaze'y/Smoldering Blazes...
-├── world/                          # Wiele światów (wysp) i warpy
-│   ├── IslandRegistry.java         # Definicje wymiarów (Hub, The End, Crimson Isle...) + strefy (sub-areas)
-│   ├── WorldImportManager.java     # Ładowanie dostarczonych przez autorkę światów jako wymiarów
-│   └── WarpManager.java            # /warp <lokacja> oraz bezpośrednie komendy (/end, /hub, /crimson...)
-├── ui/                             # 100% serwerowe UI (zero zewnętrznych zależności)
-│   ├── SkyblockIcons.java          # Centralna mapa ikon Skyblock Font (U+E000–U+E087) + Unicode
-│   ├── ServerGui.java              # Własny lekki wrapper na ChestMenu / AbstractContainerMenu
-│   ├── ScoreboardManager.java      # Sidebar SkyBlock (data, strefa, Purse, aktywny Slayer)
-│   ├── TabListManager.java         # 80-slotowa (4x20) lista graczy SkyBlock
-│   ├── ActionBarManager.java       # HP / Defense / Mana / Soulflow / komunikaty zdolności
-│   └── menu/                       # Serwerowe GUI skrzynkowe
-│       ├── SkyblockMenuGui.java    # Główne SkyBlock Menu (9. slot hotbara)
-│       ├── MaddoxGui.java          # Wybór Slayera i tieru, RNG Meter, szybki spawn sandbox
-│       ├── PetsGui.java            # Wybór, poziom, rarity i held item petów
-│       ├── EquipmentGui.java       # 4 sloty Equipment + Wardrobe
-│       ├── AccessoryBagGui.java    # Konfiguracja Magical Power + Maxwell Power Stone + Tunings
-│       ├── WarpGui.java            # Fast Travel po wyspach i lokacjach
-│       └── SandboxCatalogGui.java  # Katalog itemów + edytor reforge/enchantów/upgrade'ów/gemów
-├── commands/                       # Komendy gracza i deweloperskie (/warp, /end, /sb, /item, /slayer...)
-└── mixin/                          # Minimalne, serwerowe mixiny (tylko tam, gdzie Fabric API nie wystarcza)
+│       ├── InfernoBoss.java        # Boss state machine, Immolate (True Damage aura)
+│       ├── HellionShield.java      # Attunements (Ashen/Spirit/Auric/Crystal), rotates every 8 hits
+│       ├── DemonsplitPhase.java    # Split into Quazii (beam) and Typhoeus
+│       └── FirePillar.java         # 4-block pillar, 8 hits in 7s (Wisp Pet synergy)
+├── mobs/                           # Custom island mobs and Slayer minibosses
+│   ├── SkyblockMob.java            # Mob definition (name, HP, damage, combat XP, drops, type)
+│   ├── MobSpawnerManager.java      # Region spawners for provided worlds
+│   └── ...                         # Endermen/Zealots/Voidling Fanatics/Extremists, Blazes/Smoldering Blazes...
+├── world/                          # Multi-world (islands) and warps
+│   ├── IslandRegistry.java         # Dimension definitions (Hub, The End, Crimson Isle...) + sub-areas
+│   ├── WorldImportManager.java     # Loading user-provided worlds as dimensions
+│   └── WarpManager.java            # /warp <location> and direct alias commands (/end, /hub, /crimson...)
+├── ui/                             # 100% server-side UI (zero external dependencies)
+│   ├── SkyblockIcons.java          # Central map of Skyblock Font icons (U+E000–U+E087) + Unicode
+│   ├── ServerGui.java              # Custom lightweight wrapper over ChestMenu / AbstractContainerMenu
+│   ├── ScoreboardManager.java      # SkyBlock sidebar (date, sub-area, Purse, active Slayer)
+│   ├── TabListManager.java         # 80-slot (4x20) SkyBlock player list
+│   ├── ActionBarManager.java       # HP / Defense / Mana / Soulflow / ability usage messages
+│   └── menu/                       # Server-side chest GUIs
+│       ├── SkyblockMenuGui.java    # Main SkyBlock Menu (9th hotbar slot)
+│       ├── MaddoxGui.java          # Slayer & tier selection, RNG Meter, quick sandbox spawn
+│       ├── PetsGui.java            # Pet selector, level, rarity, and held item config
+│       ├── EquipmentGui.java       # 4 Equipment slots + Wardrobe
+│       ├── AccessoryBagGui.java    # Magical Power + Maxwell Power Stone + Tunings config
+│       ├── WarpGui.java            # Fast Travel across islands and locations
+│       └── SandboxCatalogGui.java  # Item catalog + reforge/enchant/upgrade/gemstone editor
+├── commands/                       # Player and developer commands (/warp, /end, /sb, /item, /slayer...)
+└── mixin/                          # Minimal server-side mixins (only where Fabric API is insufficient)
 ```
 
 ---
 
-## 2. Plan implementacji (Fazy / Kamienie milowe)
+## 2. Implementation Plan (Phases / Milestones)
 
-### Faza 0: Dopracowanie szkieletu i fundamentów technicznych
-- [ ] Potwierdzić działanie `./gradlew build` w obecnym szkielecie (`MC 26.1`, `Fabric 0.20.1`, `Java 25`).
-- [ ] Zbudować bazowy, bez-zależnościowy wrapper `ServerGui` (nad `ChestMenu` / `SimpleContainer`, blokada podnoszenia itemów, obsługa kliknięć lewy/prawy/shift) oraz klasę `SkyblockIcons` z mapowaniem glifów `Skyblock Font`.
-- [ ] Skonfigurować bazową infrastrukturę testów jednostkowych (JUnit 5) w `testImplementation` dla modułów `stats` i `combat`.
-- [ ] Uzupełnić metadane w `fabric.mod.json` (opis, autor, zachować `"environment": "*"`), usunąć `ExampleMixin` po dodaniu właściwych mixinów.
+### Phase 0: Skeleton Polish & Technical Foundations
+- [ ] Verify `./gradlew build` succeeds on the initial skeleton (`MC 26.1`, `Fabric 0.20.1`, `Java 25`).
+- [ ] Build the zero-dependency `ServerGui` wrapper (over `ChestMenu` / `SimpleContainer`, item theft protection, left/right/shift click handling) and `SkyblockIcons` with `Skyblock Font` glyph mappings.
+- [ ] Configure JUnit 5 unit testing infrastructure in `testImplementation` for the `stats` and `combat` modules.
+- [ ] Fill out metadata in `fabric.mod.json` (description, author, preserve `"environment": "*"`), and remove `ExampleMixin` once real mixins are introduced.
 
-### Faza 1: Profil gracza, Statystyki i Rdzeń Walki
-- [ ] **Trwałość profilu (`data/`)**: zapis i odczyt `SkyblockProfile` per świat (Combat XP/Level, Slayer XP/Levels, Purse, Accessory Bag, Equipment, Pets, aktywne ustawienia) z użyciem Codeców.
-- [ ] **System statystyk (`stats/`)**:
-  - `Stat` enum: `HEALTH`, `DEFENSE`, `TRUE_DEFENSE`, `STRENGTH`, `CRIT_CHANCE`, `CRIT_DAMAGE`, `BONUS_ATTACK_SPEED`, `FEROCITY`, `INTELLIGENCE`, `ABILITY_DAMAGE`, `SPEED`, `VITALITY`, `MENDING`, `MAGIC_FIND`, `COMBAT_WISDOM`, `DAMAGE`, `SOULFLOW`.
-  - `StatBlock` + `StatPipeline` z separacją: źródła bazowe -> addytywne % -> multiplikatywne %.
-  - `PlayerVitals`: tickująca pętla regeneracji HP (skalowanej przez **Vitality**), Many, Overflow Many i Soulflow; synchronizacja vanilla paska serc (skalowanego wizualnie do 20–40 HP) i prędkości poruszania (`Speed`).
-- [ ] **Silnik obrażeń (`combat/`)**:
-  - Zweryfikowane na `hypixelskyblock.minecraft.wiki` wzory dla: Melee, Bow/Shortbow, Magic Ability, True Damage, Ferocity (wielokrotne uderzenia), Crit roll (Crit Chance -> Crit Damage), redukcji obrażeń przez Defense (`Def / (Def + 100)`) i True Defense (`TrueDef / (TrueDef + 100)`).
-  - `MobHealthManager`: przechowywanie prawdziwego SkyBlock HP, Defense, nazwy z paskiem HP nad głową (`[LvXX] Mob Name 12.5k/15k❤`).
-  - `DamageNumbers`: kolorowe `TextDisplay` z liczbami obrażeń i krytów.
-  - `CombatXpManager`: naliczanie Combat XP za zabójstwa (z Combat Wisdom) i bonusy poziomów Combat.
-  - `PlayerDeathHandler`: przechwycenie śmiertelnych obrażeń -> SkyBlockowa śmierć bez tracenia eq, powrót na punkt spawnu wyspy, anulowanie aktywnego bossa.
-- [ ] **Testy jednostkowe**: weryfikacja wzorów obrażeń, skalowania Defense/Vitality i agregacji statystyk.
+### Phase 1: Player Profile, Stats, and Combat Core
+- [ ] **Profile persistence (`data/`)**: save and load `SkyblockProfile` per world (Combat XP/Level, Slayer XP/Levels, Purse, Accessory Bag, Equipment, Pets, active settings) using Codecs.
+- [ ] **Stats system (`stats/`)**:
+  - `Stat` enum: `HEALTH`, `DEFENSE`, `TRUE_DEFENSE`, `STRENGTH`, `CRIT_CHANCE`, `CRIT_DAMAGE`, `BONUS_ATTACK_SPEED`, `FEROCITY`, `INTELLIGENCE`, `ABILITY_DAMAGE`, `SPEED`, `HEALTH_REGEN`, `VITALITY`, `MENDING`, `MAGIC_FIND`, `COMBAT_WISDOM`, `DAMAGE`, `SOULFLOW`.
+  - `StatBlock` + `StatPipeline` separating: flat base sources -> additive % -> multiplicative %.
+  - `PlayerVitals`: ticking regeneration loop for HP (scaled by **Vitality**), Mana, Overflow Mana, and Soulflow; syncing vanilla heart display (visually stepped 20–40 HP) and movement speed (`Speed`).
+- [ ] **Damage engine (`combat/`)**:
+  - Formulas verified against `hypixelskyblock.minecraft.wiki` for: Melee, Bow/Shortbow, Magic Ability, True Damage, Ferocity (multi-strike), Crit roll (Crit Chance -> Crit Damage), Defense reduction (`Def / (Def + 100)`), and True Defense reduction (`TrueDef / (TrueDef + 100)`).
+  - `MobHealthManager`: tracks true SkyBlock HP, Defense, overhead nameplate (`[LvXX] Mob Name 12.5k/15k❤`).
+  - `DamageNumbers`: colored `TextDisplay` floating damage numbers and crit formatting.
+  - `CombatXpManager`: Combat XP award on kills (with Combat Wisdom) and Combat level stat bonuses.
+  - `PlayerDeathHandler`: intercept lethal damage -> SkyBlock death keeping inventory, respawn at island spawn point, cancel active boss.
+- [ ] **Unit tests**: verify damage formulas, Defense/Vitality scaling, and stat pipeline aggregation.
 
-### Faza 2: System przedmiotów, Enchantów, Reforge'y i Upgrade'ów
-- [ ] **Framework przedmiotów (`items/`)** wzorowany na `strad-dev/m7`:
-  - `SkyblockItem` + interfejsy zdolności (`AbilityItem`, `WeaponItem`, `BowItem`, `WearableItem`, `AttunableItem`, `DeployableItem`).
-  - `ItemData` oparte o `DataComponents.CUSTOM_DATA` + `ItemDef` + `ItemLoreBuilder` (kolor nazwy z efektywnej rzadkości, sformatowane statystyki, opis zdolności, rzadkość na dole).
-  - Dispatcher kliknięć PPM/LPM z cooldownami, konsumpcją Many/Soulflow i blokadą podwójnych kliknięć.
-- [ ] **Reforge, Enchanty i Upgrade'y**:
-  - Tabele reforge'y dla broni, łuków, zbroi i equipmentu (np. Withered, Fabled, Ancient, Renowned, Necrotic, Spiritual, Precise, Waxed, Strengthened).
-  - Kluczowe enchanty bojowe (Sharpness, Smite, Ender Slayer, Giant Killer, Prosecute/Execute, First/Triple-Strike, Syphon, Critical, Lethality, Thunderlord, Venomous, Smoldering, Mana Steal, Vicious, Champion) oraz Ultimate Enchants (Swarm, Soul Eater, Ultimate Wise, Chimera, Inferno, Fatal Tempo, Legion, Last Stand, Habanero Tactics).
-  - Upgrade'y: Hot Potato Books, Fuming Potato Books, Recombobulator 3000, Art of War, Gemstones (Jasper, Ruby, Sapphire, Onyx, Opal, Amethyst).
-- [ ] **Komenda developerska `/item` / `/sb give`**: szybkie testowanie itemów i konfiguracji przed dodaniem pełnego craftingu/progresji.
+### Phase 2: Item System, Enchantments, Reforges, and Upgrades
+- [ ] **Item framework (`items/`)** inspired by `strad-dev/m7`:
+  - `SkyblockItem` + capability interfaces (`AbilityItem`, `WeaponItem`, `BowItem`, `WearableItem`, `AttunableItem`, `DeployableItem`).
+  - `ItemData` backed by `DataComponents.CUSTOM_DATA` + `ItemDef` + `ItemLoreBuilder` (name colored by effective rarity, formatted stats, ability descriptions, rarity footer).
+  - Right/left-click ability dispatcher with cooldowns, Mana/Soulflow consumption, and anti-double-click guards.
+- [ ] **Reforges, Enchantments, and Upgrades**:
+  - Reforge tables for melee weapons, bows, armor, and equipment (e.g., Withered, Fabled, Ancient, Renowned, Necrotic, Spiritual, Precise, Waxed, Strengthened).
+  - Key combat enchantments (Sharpness, Smite, Ender Slayer, Giant Killer, Prosecute/Execute, First/Triple-Strike, Syphon, Critical, Lethality, Thunderlord, Venomous, Smoldering, Mana Steal, Vicious, Champion) and Ultimate Enchants (Swarm, Soul Eater, Ultimate Wise, Chimera, Inferno, Fatal Tempo, Legion, Last Stand, Habanero Tactics).
+  - Upgrades: Hot Potato Books, Fuming Potato Books, Recombobulator 3000, Art of War, Gemstones (Jasper, Ruby, Sapphire, Onyx, Opal, Amethyst).
+- [ ] **Developer command `/item` / `/sb give`**: fast item & upgrade testing before adding full sandbox catalog UI.
 
-### Faza 3: Światy (Wyspy z Bobby), Strefy i System Warpów
-- [ ] **Wymiary void i import z Bobby (`world/`)**:
-  - Zarejestrować 3 wymiary datapackowe z generatorem **void** (`minecraft:flat`, `layers: []`): **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`), z dobranymi `dimension_type` (Overworld / End / Nether).
-  - Zaimplementować `WorldImportManager`: przy starcie świata automatycznie wykrywa foldery źródłowe (np. `config/slayersim/worlds/{hub,the_end,crimson_isle}/`) z plikami `r.X.Z.mca` wyciągniętymi z `.bobby/hypixel.net/...`, kopiuje wyłącznie `*.mca` (pomijając `.meta` i `last_access`) do `<save>/dimensions/slayersim/<island>/region/` (jeśli puste) i ustawia reguły świata (brak naturalnego spawnu vanilla mobów, brak niszczenia ognia/pogody, ochrona bloków).
-  - Skonfigurować podstrefy (bounding boxes -> nazwa strefy na scoreboardzie, np. *Village*, *Dragon's Nest*, *Void Sepulture*, *Smoldering Tomb*, *Scarleton*, *Stronghold*).
-- [ ] **System warpów (`WarpManager`)**:
-  - `/warp <lokacja>` oraz automatyczne rejestrowanie bezpośrednich skrótów bez prefiksu (np. `/hub`, `/end`, `/sepulture`, `/drag`, `/crimson`, `/isle`, `/smoldering`, `/tomb` — dokładne współrzędne dopisane po dostarczeniu gotowych folderów `.mca`).
-  - Bezpieczna teleportacja między wymiarami z zachowaniem stanu gracza, odświeżeniem scoreboardu/tab listy i anulowaniem bossa przy zmianie wyspy.
-- [ ] **System spawnerów mobów (`mobs/`)**:
-  - Konfigurowalne punkty/strefy spawnowania dla mobów z The End (Enderman, Zealot, Voidling Fanatic, Voidling Extremist) i Crimson Isle (Blaze, Smoldering Blaze, Millenia-Aged Blaze, Wither Spectre itp.).
+### Phase 3: Worlds (Bobby Islands), Sub-Areas, and Warp System
+- [ ] **Void dimensions and Bobby import (`world/`)**:
+  - Register 3 datapack dimensions with a **void** generator (`minecraft:flat`, `layers: []`): **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`), with matching `dimension_type` (Overworld / End / Nether).
+  - Implement `WorldImportManager`: on world startup, detect source folders (e.g., `config/slayersim/worlds/{hub,the_end,crimson_isle}/`) containing `r.X.Z.mca` files extracted from `.bobby/hypixel.net/...`, copy only `*.mca` (skipping `.meta` and `last_access`) into `<save>/dimensions/slayersim/<island>/region/` (when empty), and apply world rules (no natural vanilla mob spawns, no fire spread/weather griefing, block protection).
+  - Configure sub-areas (bounding boxes -> zone name on scoreboard, e.g., *Village*, *Dragon's Nest*, *Void Sepulture*, *Smoldering Tomb*, *Scarleton*, *Stronghold*).
+- [ ] **Warp system (`WarpManager`)**:
+  - `/warp <location>` plus automatic registration of direct prefixless aliases (e.g., `/hub`, `/end`, `/sepulture`, `/drag`, `/crimson`, `/isle`, `/smoldering`, `/tomb` — exact coordinates filled in once `.mca` folders are provided).
+  - Safe cross-dimension teleportation preserving player state, refreshing scoreboard/tab list, and cancelling active Slayer bosses when leaving the island.
+- [ ] **Mob spawner system (`mobs/`)**:
+  - Configurable spawn points/zones for The End mobs (Enderman, Zealot, Voidling Fanatic, Voidling Extremist) and Crimson Isle mobs (Blaze, Smoldering Blaze, Millenia-Aged Blaze, Wither Spectre, etc.).
 
-### Faza 4: Serwerowe UI — Scoreboard, Tab List, Action Bar, SkyBlock Menu
-- [ ] **Action Bar (`ActionBarManager`)**: stały pasek `❤ HP/MaxHP   ❈ Defense   ✎ Mana/MaxMana` (+ Soulflow / info o użyciu zdolności).
-- [ ] **Scoreboard (`ScoreboardManager`)**: per-player wirtualny sidebar w stylu Hypixel SkyBlock (data/czas SkyBlock, aktualna strefa, Purse, aktywny Slayer Quest z paskiem postępu XP / `Slay the boss!`).
-- [ ] **Custom Tab List (`TabListManager`)**: 80-slotowa (4 kolumny × 20 wierszy) tabela wzorowana na SkyBlock (Nagłówek/Stopka, Info o wyspie, Profil, Statystyki bojowe, Skille, Aktywny Pet, Aktywny Slayer, Buffy/Efekty).
+### Phase 4: Server-Side UI — Scoreboard, Tab List, Action Bar, SkyBlock Menu
+- [ ] **Action Bar (`ActionBarManager`)**: persistent `❤ HP/MaxHP   ❈ Defense   ✎ Mana/MaxMana` (+ Soulflow / ability cast feedback).
+- [ ] **Scoreboard (`ScoreboardManager`)**: per-player virtual sidebar in Hypixel SkyBlock style (SkyBlock date/time, current sub-area, Purse, active Slayer Quest progress bar / `Slay the boss!`).
+- [ ] **Custom Tab List (`TabListManager`)**: 80-slot (4 columns × 20 rows) layout modeled on SkyBlock (Header/Footer, Island info, Profile, Combat stats, Skills, Active Pet, Active Slayer, Buffs/Effects).
 - [ ] **SkyBlock Menu (`SkyblockMenuGui`)**:
-  - Zablokowany 9. slot hotbara (Nether Star — *SkyBlock Menu*), kliknięcie otwiera główne GUI.
-  - Podmenu: Profil i Statystyki, Skille, Slayery (Maddox), Pety, Equipment & Wardrobe, Accessory Bag & Maxwell (Magical Power + Tuning Points), Fast Travel (Warpy), Crafting / Upgrade / Sandbox Menu.
+  - Locked 9th hotbar slot (Nether Star — *SkyBlock Menu*), clicking opens the main GUI.
+  - Submenus: Profile & Stats, Skills, Slayers (Maddox), Pets, Equipment & Wardrobe, Accessory Bag & Maxwell (Magical Power + Tuning Points), Fast Travel (Warps), Crafting / Upgrade / Sandbox Menu.
 
-### Faza 5: Magical Power, Pety, Equipment i Wybrany Ekwipunek
+### Phase 5: Magical Power, Pets, Equipment, and Featured Gear
 - [ ] **Magical Power & Thaumaturgy**:
-  - Accessory Bag z obliczaniem MP na podstawie rzadkości akcesoriów (z obsługą duplikatów / linii ulepszeń i rekombinacji).
-  - Wybór Power Stone (Hurtful, Silky, Bloody, Scorching, Sighted, Itchy, Slender, Fortuitous...) + formuła skalowania MP z wiki + alokacja Tuning Points (1 pkt / 10 MP).
-- [ ] **System Petów (`pets/`)**:
-  - Pety kluczowe pod Voidglooma i Blaze'a: **Enderman**, **Ender Dragon**, **Golden Dragon**, **Blaze**, **Wisp** (wszystkie tiery / mechanika niszczenia Fire Pillar i True Defense), **Black Cat** (Magic Find / Speed).
-  - Poziomy 1–100 (1–200 dla Golden Dragon), XP za Combat XP, Held Pet Items (Dwarf Turtle Shelmet, Crochet Tiger Plushie, Antique Remedies, Minos Relic), wizualny unoszący się pet obok gracza.
-- [ ] **Zestawy przedmiotów bojowych i utility**:
-  - *Voidgloom*: Final Destination Armor (z licznikiem zabitych Endermanów i zdolnością kucania za Soulflow), Voidedge / Vorpal / Atomsplit Katana (Soulcry — +Ferocity i obrażenia w Endermany), Summoning Ring / Reaper Scythe (przywoływanie dusz na hitshield), Terminator / Juju Shortbow.
-  - *Blaze*: Crimson Armor (Dominus stacks + swipe), Warden Helmet, Firedust / Kindlebane / Pyrochaos Dagger oraz Twilight / Mawdredge / Deathripper Dagger (przełączanie attunementu PPM + pasywki + Burning Vengeance), SOS / Alert Flare, Wisp's Ice-Flavored Water / Gabagool/Chili buffy (opcjonalnie).
-  - *Wspólne / Utility*: Hyperion (Wither Impact: teleport + wybuch + tarcza + leczenie), Aspect of the End / Aspect of the Void (Instant Transmission + Etherwarp), Wand of Atonement, Florid Zombie Sword, Mana Flux / Overflux / Plasmaflux Power Orb, Ragnarock Axe, Gyrokinetic Wand, Ice Spray Wand, Wither Cloak Sword, Maddox Batphone, Equipment (Molten, Implosion Belt, Rift Necklace, Vanquished Ghast Cloak, David's Cloak / Glowstone Gauntlet).
+  - Accessory Bag calculating MP from accessory rarities (handling duplicates / upgrade lines and recombobulation).
+  - Power Stone selection (Hurtful, Silky, Bloody, Scorching, Sighted, Itchy, Slender, Fortuitous...) + wiki MP scaling formula + Tuning Points allocation (1 pt / 10 MP).
+- [ ] **Pet System (`pets/`)**:
+  - Core Voidgloom and Blaze pets: **Enderman**, **Ender Dragon**, **Golden Dragon**, **Blaze**, **Wisp** (all tiers / Fire Pillar breaking & True Defense mechanics), **Black Cat** (Magic Find / Speed).
+  - Levels 1–100 (1–200 for Golden Dragon), XP gained from Combat XP, Held Pet Items (Dwarf Turtle Shelmet, Crochet Tiger Plushie, Antique Remedies, Minos Relic), floating visual pet alongside the player.
+- [ ] **Combat Gear & Utility Sets**:
+  - *Voidgloom*: Final Destination Armor (Enderman kill counter + Soulflow crouch ability), Voidedge / Vorpal / Atomsplit Katana (Soulcry — +Ferocity and bonus Enderman damage), Summoning Ring / Reaper Scythe (summoning souls for hitshield), Terminator / Juju Shortbow.
+  - *Blaze*: Crimson Armor (Dominus stacks + swipe), Warden Helmet, Firedust / Kindlebane / Pyrochaos Dagger and Twilight / Mawdredge / Deathripper Dagger (right-click attunement swap + passives + Burning Vengeance), SOS / Alert Flare, Wisp's Ice-Flavored Water / Gabagool/Chili buffs (optional).
+  - *Shared / Utility*: Hyperion (Wither Impact: teleport + explosion + shield + heal), Aspect of the End / Aspect of the Void (Instant Transmission + Etherwarp), Wand of Atonement, Florid Zombie Sword, Mana Flux / Overflux / Plasmaflux Power Orb, Ragnarock Axe, Gyrokinetic Wand, Ice Spray Wand, Wither Cloak Sword, Maddox Batphone, Equipment (Molten, Implosion Belt, Rift Necklace, Vanquished Ghast Cloak, David's Cloak / Glowstone Gauntlet).
 
-### Faza 6: Enderman Slayer — Voidgloom Seraph (Tiery I–IV)
-- [ ] **Pętla Slayera (`SlayerQuestManager`)**: start zadania u Maddoxa / Batphone -> zbieranie Combat XP z Endermanów -> szansa na minibossy (Voidling Devotee, Voidling Radical, Voidcrazed Maniac) -> spawn bossa z animacją i dźwiękiem -> 3-minutowy timer -> dropy z Magic Find i RNG Meterem -> Slayer XP i odblokowania poziomów 1–9.
-- [ ] **Mechaniki Voidgloom Seraph** (każda liczba zweryfikowana na `hypixelskyblock.minecraft.wiki`):
-  - **Malevolent Hitshield** (99%, 66%, 33% HP): licznik trafień zależny od tieru, brak normalnych obrażeń, rosnący DPS bossa w czasie trwania tarczy; uwzględnienie dusz / shortbowów / ferocity (zgodnie z wiki).
-  - **Dissonance**: teleportacja bossa i AoE obrażenia.
-  - **Broken Heart Radiation** (T2–T4, faza laserów): boss staje się niewrażliwy, obraca wiązkami laserów (Display/Particles/Guardians), trafienie zadaje % Max HP jako True Damage i nakłada stackujący debuff redukcji leczenia.
-  - **Yang Glyphs** (T3–T4): rzut beaconem na ziemię, gracz musi podejść i zneutralizować w limicie czasu, inaczej śmiertelny wybuch True Damage.
-  - **Nukekubi Fixations** (T3–T4): lewitujące głowy zadające rosnący DPS; niszczenie poprzez patrzenie na głowę przez krótki ułamek sekundy.
-- [ ] **Dropy Voidgloom**: Null Sphere, Twilight Arrow Poison, Endersnake Rune / Hazmat Enderman / Pocket Espresso Machine, Handy Blood Chalice, Exceedingly Rare Ender Artifact Upgrader, Void Conqueror Enderman Skin, Enchanted Book (Ender Slayer VII / Mana Steal), **Judgement Core**, **Null Atom / Null Ovoid** (crafting).
+### Phase 6: Enderman Slayer — Voidgloom Seraph (Tiers I–IV)
+- [ ] **Slayer loop (`SlayerQuestManager`)**: start quest via Maddox / Batphone -> collect Combat XP from Endermen -> miniboss spawn chance (Voidling Devotee, Voidling Radical, Voidcrazed Maniac) -> boss spawn with animation and sound -> 3-minute timer -> drops with Magic Find & RNG Meter -> Slayer XP and level 1–9 unlocks.
+- [ ] **Voidgloom Seraph mechanics** (every figure verified against `hypixelskyblock.minecraft.wiki`):
+  - **Malevolent Hitshield** (99%, 66%, 33% HP): tier-dependent hit counter, blocks normal damage, escalating boss DPS while active; accounts for souls / shortbows / ferocity per wiki.
+  - **Dissonance**: boss teleportation and AoE damage.
+  - **Broken Heart Radiation** (T2–T4, laser phase): boss turns invulnerable, rotates laser beams (Display/Particles/Guardians), hits deal % Max HP as True Damage and stack a healing-reduction debuff.
+  - **Yang Glyphs** (T3–T4): beacon throw onto the ground; player must stand near it before timeout or suffer lethal True Damage explosion.
+  - **Nukekubi Fixations** (T3–T4): floating heads dealing escalating DPS; destroyed by looking directly at each head briefly.
+- [ ] **Voidgloom Drops**: Null Sphere, Twilight Arrow Poison, Endersnake Rune / Hazmat Enderman / Pocket Espresso Machine, Handy Blood Chalice, Exceedingly Rare Ender Artifact Upgrader, Void Conqueror Enderman Skin, Enchanted Book (Ender Slayer VII / Mana Steal), **Judgement Core**, **Null Atom / Null Ovoid** (crafting).
 
-### Faza 7: Blaze Slayer — Inferno Demonlord (Tiery I–IV)
-- [ ] **Pętla Slayera**: start zadania -> Combat XP z Blaze'ów / mobów Crimson Isle -> minibossy (Flare Demon, Kindleheart Demon, Burningsoul Demon) -> spawn bossa -> dropy z Magic Find i RNG Meterem -> Slayer XP (poziomy 1–9).
-- [ ] **Mechaniki Inferno Demonlord** (każda liczba zweryfikowana na `hypixelskyblock.minecraft.wiki`):
-  - **Immolate**: pasywna aura True Damage (skalowana z poziomem HP bossa i tierem).
-  - **Hellion Shield** (T2–T4): aktywny attunement (**Ashen**, **Spirit**, **Auric**, **Crystal**), rotujący sekwencyjnie co 8 trafień; niewłaściwy attunement redukuje obrażenia o 99% (i blokuje Ferocity).
-  - **Demonsplit** (T2–T4, przy progach HP np. 66%/33% wg wiki): podział na **Quazii** (Spirit/Crystal, obrotowy beam „ROFLcopter” zadający True Damage i leczący Quazii) oraz **Typhoeus** (Ashen/Auric).
-  - **Fire Pillar** (T3–T4): wystrzelenie kuli tworzącej 4-blokowy filar; wymaga 8 uderzeń LPM w 7 sekund (synergia z Wisp Petem), inaczej natychmiastowa śmiertelna eksplozja.
-- [ ] **Dropy Inferno Demonlord**: Derelict Ashe, Lavatears Rune, Mana Disintegrator, Scorched Books, Archfiend Dice, High Class Archfiend Dice, Wilson's Engineering Plans, Subzero Inverter, Duplex/Fire Aspect/Smoldering/Inferno/Habanero Tactics itp.
+### Phase 7: Blaze Slayer — Inferno Demonlord (Tiers I–IV)
+- [ ] **Slayer loop**: start quest -> Combat XP from Blazes / Crimson Isle mobs -> minibosses (Flare Demon, Kindleheart Demon, Burningsoul Demon) -> boss spawn -> drops with Magic Find & RNG Meter -> Slayer XP (levels 1–9).
+- [ ] **Inferno Demonlord mechanics** (every figure verified against `hypixelskyblock.minecraft.wiki`):
+  - **Immolate**: passive True Damage aura (scaled by boss HP phase and tier).
+  - **Hellion Shield** (T2–T4): active attunement (**Ashen**, **Spirit**, **Auric**, **Crystal**) rotating sequentially every 8 hits; mismatched attunement reduces damage by 99% (and blocks Ferocity).
+  - **Demonsplit** (T2–T4, at HP thresholds e.g. 66%/33% per wiki): splits into **Quazii** (Spirit/Crystal, rotating "ROFLcopter" beam dealing True Damage and healing Quazii) and **Typhoeus** (Ashen/Auric).
+  - **Fire Pillar** (T3–T4): fires an orb forming a 4-block pillar; requires 8 left-click hits within 7 seconds (Wisp Pet synergy), otherwise causes an instant lethal explosion.
+- [ ] **Inferno Demonlord Drops**: Derelict Ashe, Lavatears Rune, Mana Disintegrator, Scorched Books, Archfiend Dice, High Class Archfiend Dice, Wilson's Engineering Plans, Subzero Inverter, Duplex/Fire Aspect/Smoldering/Inferno/Habanero Tactics, etc.
 
-### Faza 8: Balans, Integracja, Testy End-to-End i Polerowanie
-- [ ] Weryfikacja pełnej rozgrywki w singleplayerze na dostarczonych światach (wydajność ticków, płynność efektów, brak wycieków pamięci/encji przy zmianie wymiarów).
-- [ ] Tryb debug/verbose (na wzór `/verbose` z `strad-dev/m7`): podgląd rozbicia obliczeń statystyk i obrażeń, by łatwo weryfikować zgodność z Hypixel SkyBlock Wiki.
-- [ ] Testy wszystkich komend warpów, zapisu/wczytu świata, wszystkich tierów obu Slayerów i menu UI.
+### Phase 8: Balance, Integration, End-to-End Testing, and Polish
+- [ ] Verify full singleplayer gameplay on provided worlds (tick performance, effect smoothness, no memory/entity leaks on dimension switches).
+- [ ] Debug/verbose mode (modeled after `/verbose` from `strad-dev/m7`): breakdown of stat and damage calculations to verify accuracy against Hypixel SkyBlock Wiki.
+- [ ] Test all warp commands, world save/load, all tiers of both Slayers, and UI menus.
 
 ---
 
-## 3. Szczegóły do doprecyzowania w trakcie prac
-1. **Współrzędne warpów i stref spawnowania**: gdy dostarczysz wyodrębnione foldery `.mca` dla **Hub**, **The End** i **Crimson Isle**, ustalimy dokładne współrzędne warpów (`/hub`, `/end`, `/sepulture`, `/crimson`, `/smoldering` itd.) oraz bounding boxy stref na mapach.
-2. **Dokładna lista przedmiotów na MVP**: wstępny zestaw znajduje się w Fazie 5 — można go w każdej chwili rozszerzyć lub zawęzić pod konkretne meta-buildy (np. T4 Voidgloom Melee vs RCM, T4 Blaze Dagger swap).
-3. **Mapowanie konkretnych ikon `Skyblock Font`**: przy tworzeniu `SkyblockIcons.java` zweryfikujemy 1:1 indeksy komórek w `stats.png`, `skills.png`, `icons.png` i `mobs.png`, aby każda statystyka miała dokładnie swoją ikonę z paczki.
+## 3. Details to Clarify During Development
+1. **Warp & spawner coordinates**: once the extracted `.mca` folders for **Hub**, **The End**, and **Crimson Isle** are supplied, we will finalize exact coordinates for warps (`/hub`, `/end`, `/sepulture`, `/crimson`, `/smoldering`, etc.) and zone bounding boxes.
+2. **Exact MVP item list**: an initial roster is listed in Phase 5 and can be expanded or narrowed anytime for specific meta builds (e.g., T4 Voidgloom Melee vs RCM, T4 Blaze Dagger swap).
+3. **Exact `Skyblock Font` icon mapping**: when creating `SkyblockIcons.java`, verify 1:1 cell indices in `stats.png`, `skills.png`, `icons.png`, and `mobs.png` so each stat maps to its exact glyph.

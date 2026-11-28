@@ -1,9 +1,19 @@
-# slayersim
+# SlayerSim
 
-## Setup
+A strictly server-side Fabric mod for **Minecraft 26.1** implementing a singleplayer **Hypixel SkyBlock** combat & Slayer sandbox simulator, centered around **Enderman Slayer (Voidgloom Seraph)** and **Blaze Slayer (Inferno Demonlord)**.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## Tech Stack
+- **Minecraft**: `26.1` (unobfuscated official Mojang names)
+- **Fabric Loader**: `0.20.1`
+- **Fabric API**: `0.145.1+26.1`
+- **Java**: `25`
+- **External runtime dependencies**: none beyond `fabric-api`
 
-## License
+## Building & Testing
+```bash
+./gradlew build
+```
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+## Documentation
+- Architecture & phase roadmap: [`PLAN.md`](PLAN.md)
+- Agent guidelines & conventions: [`AGENTS.md`](AGENTS.md)

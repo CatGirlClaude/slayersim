@@ -1,115 +1,120 @@
-# SlayerSim — Instrukcje dla agentów
+# SlayerSim — Agent Instructions
 
-## 1. Cel projektu
-**SlayerSim** (`slayersim`) to serwerowy mod Fabric dla **Minecraft 26.1** będący singleplayerowym **symulatorem / sandboxem** wybranych mechanik z **Hypixel SkyBlock**, skoncentrowanym na walce i Slayerach:
-- **Tryb gry: Sandbox** — natychmiastowy dostęp do katalogu itemów, konfiguracji ekwipunku (reforge, enchanty, upgrade'y, gemstones, kills), Magical Power / Power Stone / Tuning Points, Petów, poziomów Skilli i Slayerów (w stylu `/m7loadout` z `strad-dev/m7`), przy pełnym wsparciu normalnej pętli Slayerów (questy, Combat XP, minibossy, bossy, dropy, RNG Meter) oraz skrótów testowych.
-- **Enderman Slayer (Voidgloom Seraph)** — Tiery I–IV,
-- **Blaze Slayer (Inferno Demonlord)** — Tiery I–IV,
-- pełnym rdzeniu walki (statystyki, formuły obrażeń, Defense/True Defense, Health, Vitality, Mana, Soulflow, Ferocity, Combat XP, Magical Power, Pety, Equipment),
-- wybranych przedmiotach (zbroje, bronie, łuki/shortbowy, utility, dropy ze slayerów, enchanty, reforge, upgrade'y),
-- serwerowym UI (Scoreboard, Custom SkyBlock Menu, Custom Tab List 4×20, Action Bar, Damage Numbers),
-- wielu światach/wymiarach imitujących wyspy (początkowo **Hub**, **The End**, **Crimson Isle**, wyciągane z plików `.mca` moda Bobby) oraz systemie warpów (`/warp <lokacja>` + bezpośrednie aliasy np. `/end`, `/hub`, `/crimson`, `/sepulture`).
+## 1. Project Goal
+**SlayerSim** (`slayersim`) is a server-side Fabric mod for **Minecraft 26.1** acting as a singleplayer **simulator / sandbox** of selected **Hypixel SkyBlock** mechanics, focused on combat and Slayers:
+- **Game mode: Sandbox** — instant access to an item catalog, equipment configuration (reforges, enchantments, upgrades, gemstones, kill counters), Magical Power / Power Stones / Tuning Points, Pets, Skill levels, and Slayer levels (inspired by `/m7loadout` from `strad-dev/m7`), while fully supporting the normal Slayer gameplay loop (quests, Combat XP, minibosses, bosses, drops, RNG Meter) as well as quick testing shortcuts.
+- **Enderman Slayer (Voidgloom Seraph)** — Tiers I–IV,
+- **Blaze Slayer (Inferno Demonlord)** — Tiers I–IV,
+- full combat core (stats, damage formulas, Defense/True Defense, Health, Vitality, Mana, Soulflow, Ferocity, Combat XP, Magical Power, Pets, Equipment),
+- selected items (armor, weapons, bows/shortbows, utility items, slayer drops, enchantments, reforges, upgrades),
+- server-side UI (Scoreboard, Custom SkyBlock Menu, Custom 4×20 Tab List, Action Bar, Damage Numbers),
+- multiple worlds/dimensions mimicking islands (initially **Hub**, **The End**, **Crimson Isle**, extracted from Bobby mod `.mca` files) and a warp system (`/warp <location>` + direct aliases such as `/end`, `/hub`, `/crimson`, `/sepulture`).
 
-Pełna mapa drogowa, podział na fazy i moduły znajduje się w [`PLAN.md`](PLAN.md).
+The full roadmap, phase breakdown, and module structure are in [`PLAN.md`](PLAN.md).
 
 ---
 
-## 2. Środowisko techniczne i niezmienniki (Minecraft 26.1 / Fabric)
-Zweryfikowane na podstawie aktualnego szkieletu projektu (`gradle.properties`, `build.gradle`, `fabric.mod.json`):
+## 2. Technical Environment and Invariants (Minecraft 26.1 / Fabric)
+Verified against the current project skeleton (`gradle.properties`, `build.gradle`, `fabric.mod.json`):
 
-- **Minecraft**: `26.1` (**unobfuscated** — oficjalne nazwy Mojang bezpośrednio w kodzie, brak remappingu i brak konfiguracji `mappings`).
+- **Minecraft**: `26.1` (**unobfuscated** — official Mojang names directly in code, no remapping and no `mappings` configuration).
 - **Fabric Loader**: `0.20.1` | **Fabric API**: `0.145.1+26.1` | **Fabric Loom**: `1.19-SNAPSHOT` (`net.fabricmc.fabric-loom`).
 - **Java**: `25` (`JavaVersion.VERSION_25`, `options.release = 25`) | **Gradle**: `9.8.2`.
-- **Mod ID / pakiet bazowy**: `slayersim` / `catgirlclaude.slayersim` (główna klasa: `Slayersim`).
-- **Zależności Gradle w 26.1**: używaj standardowych konfiguracji (`implementation`, `compileOnly`, `include`), **nie** przestarzałych `modImplementation` ani `remapJar`.
-- **Nazewnictwo klas MC 26.1**: oficjalne nazwy Mojang (np. `net.minecraft.resources.Identifier`, `ServerLevel`, `ServerPlayer`, `DataComponents`, `CompoundTag`). Nie używaj nazw Yarn (`ResourceLocation` -> `Identifier`, `ServerWorld` -> `ServerLevel`, `NbtCompound` -> `CompoundTag`).
+- **Mod ID / base package**: `slayersim` / `catgirlclaude.slayersim` (main class: `Slayersim`).
+- **Gradle dependencies in 26.1**: use standard configurations (`implementation`, `compileOnly`, `include`), **never** deprecated `modImplementation` or `remapJar`.
+- **MC 26.1 class naming**: official Mojang names (e.g., `net.minecraft.resources.Identifier`, `ServerLevel`, `ServerPlayer`, `DataComponents`, `CompoundTag`). Do not use Yarn names (`ResourceLocation` -> `Identifier`, `ServerWorld` -> `ServerLevel`, `NbtCompound` -> `CompoundTag`).
 
-### Zasada „Server-Side Only w Singleplayer” i Zero Zależności
-- **Zero zewnętrznych zależności**: jedyną zależnością moda jest `fabric-api` (oraz JUnit w `testImplementation`). **Nie dodawaj** bibliotek trzecich (np. SGui, Polymer, Fantasy) — wszystkie mechanizmy UI i wymiarów buduj na natywnym API Minecraft `26.1` + Fabric API.
-- Mod jest projektowany pod **singleplayer** (zintegrowany serwer w kliencie Minecraft), ale **cała logika musi być wyłącznie po stronie serwera**.
-- W `fabric.mod.json` **musi pozostać `"environment": "*"`** (ustawienie `"server"` zablokowałoby ładowanie moda w singleplayerze!).
-- **ZAKAZ** importowania `net.minecraft.client.*`, tworzenia client-side mixinów, customowych ekranów (`Screen`), customowych rendererów lub własnych pakietów wymagających kodu klienta.
-- Całe UI i efekty wizualne realizuj wyłącznie natywnymi mechanizmami serwerowymi:
-  - **GUI**: własny lekki wrapper nad `AbstractContainerMenu` / `ChestMenu` / `SimpleContainer`,
-  - **Scoreboard**: wirtualny scoreboard na gracza (pakiety `ClientboundSetDisplayObjectivePacket`, `ClientboundSetObjectivePacket`, `ClientboundSetScorePacket`),
-  - **Tab List**: 80-slotowy (4×20) układ SkyBlock przez fałszywe wpisy `ClientboundPlayerInfoUpdatePacket` + `ClientboundTabListPacket`,
+### "Server-Side Only in Singleplayer" & Zero-Dependencies Principle
+- **Zero external dependencies**: the mod's only runtime dependency is `fabric-api` (plus JUnit in `testImplementation`). **Do not add** third-party libraries (e.g., SGui, Polymer, Fantasy) — build all UI and dimension mechanics using native Minecraft `26.1` + Fabric API.
+- The mod is designed for **singleplayer** (integrated server inside the Minecraft client), but **all logic must live strictly on the server side**.
+- In `fabric.mod.json`, **`"environment": "*"` must be preserved** (setting `"server"` would block loading the mod in singleplayer!).
+- **FORBIDDEN**: importing `net.minecraft.client.*`, creating client-side mixins, custom `Screen`s, custom renderers, or custom packets requiring client-side code.
+- Implement all UI and visual effects exclusively via native server-side mechanisms:
+  - **GUI**: custom lightweight wrapper over `AbstractContainerMenu` / `ChestMenu` / `SimpleContainer`,
+  - **Scoreboard**: per-player virtual scoreboard (packets `ClientboundSetDisplayObjectivePacket`, `ClientboundSetObjectivePacket`, `ClientboundSetScorePacket`),
+  - **Tab List**: 80-slot (4×20) SkyBlock layout via fake entries using `ClientboundPlayerInfoUpdatePacket` + `ClientboundTabListPacket`,
   - **HUD**: Action Bar (`displayClientMessage(..., true)`), BossBar,
-  - **Efekty i hologramy**: `Display.TextDisplay`, `Display.BlockDisplay`, `Display.ItemDisplay`, `ParticleOptions`, dźwięki serwerowe.
-- **Tekstury i font**: zakładamy tekstury vanilla (przedmioty vanilla, barwione zbroje skórzane, głowy z `ResolvableProfile`), ale **dopuszczalne są ikony z fonta Hypixela** (z paczki `Skyblock Font`: `assets/minecraft/font/default.json`, znaki PUA `U+E000`–`U+E02D` dla statystyk, `U+E050`–`U+E05B` dla skilli, `U+E060`–`U+E068` + `✔`/`✖` dla ikon, `U+E070`–`U+E087` dla mobów, a także standardowe znaki Unicode Hypixela). Wszystkie glify trzymaj centralnie w klasie `SkyblockIcons` — nigdy nie rozrzucaj surowych znaków po całym kodzie.
+  - **Effects & holograms**: `Display.TextDisplay`, `Display.BlockDisplay`, `Display.ItemDisplay`, `ParticleOptions`, server-side sounds.
+- **Textures & font**: assume vanilla textures (vanilla items, dyed leather armor, player heads with `ResolvableProfile`), while **Hypixel font icons are allowed** (from the `Skyblock Font` pack: `assets/minecraft/font/default.json`, PUA codepoints `U+E000`–`U+E02D` for stats, `U+E050`–`U+E05B` for skills, `U+E060`–`U+E068` + `✔`/`✖` for icons, `U+E070`–`U+E087` for mobs, as well as standard Hypixel Unicode symbols). Keep all glyphs centralized in `SkyblockIcons` — never scatter raw glyph literals across the codebase.
 
 ---
 
-## 3. Weryfikacja źródeł i postępowanie przy niepewności
-**Obowiązkowa kolejność działania**, gdy nie masz 100% pewności co do jakiejkolwiek mechaniki, wzoru, wartości statystyki, fazy bossa, szansy dropu lub działania przedmiotu z Hypixel SkyBlock:
+## 3. Source Verification and Uncertainty Handling
+**Mandatory order of operations** whenever you are not 100% certain about any Hypixel SkyBlock mechanic, formula, stat value, boss phase, drop chance, or item behavior:
 
-1. **NAJPIERW sprawdź wiki**: preferowanym źródłem jest **`https://hypixelskyblock.minecraft.wiki/`**. Zweryfikuj tam dokładne liczby, wzory, cooldowny, koszty many/soulflow, progi HP i zachowanie bossów/itemów.
-2. **NASTĘPNIE sprawdź inspirację kodową (dla architektury itemów/obrażeń)**: repozytorium `https://github.com/strad-dev/m7` (wzór architektury — patrz sekcja 4). Pamiętaj, że `m7` dotyczy Dungeonów (Catacombs scaling), więc **nie kopiuj** mnożników dungeonowych ani założeń specyficznych dla M7 do Slayerów poza Dungeonami!
-3. **NA KOŃCU zapytaj użytkowniczkę**: jeśli dana kwestia jest niejednoznaczna, brakuje jej na wiki lub dotyczy decyzji projektowej moda (np. lista konkretnych itemów, tryb progresji vs sandbox, współrzędne warpów na dostarczonych mapach) — **zapytaj zamiast zgadywać**.
-4. **Weryfikuj API Minecraft 26.1 / Fabric**: przed użyciem niepewnej sygnatury klasy MC/Fabric lub dodaniem zewnętrznej biblioteki sprawdź dokumentację (`docs.fabricmc.net`) lub zdekompilowane źródła Gradle (`./gradlew genSources`).
+1. **CHECK THE WIKI FIRST**: the preferred source is **`https://hypixelskyblock.minecraft.wiki/`**. Verify exact numbers, formulas, cooldowns, mana/soulflow costs, HP thresholds, and boss/item behavior there.
+2. **NEXT CHECK CODE INSPIRATION (for item/damage architecture)**: repository `https://github.com/strad-dev/m7` (architectural reference — see Section 4). Remember that `m7` targets Dungeons (Catacombs scaling), so **do not copy** dungeon multipliers or M7-specific assumptions into outside-Dungeon Slayers!
+3. **FINALLY ASK THE USER**: if an issue is ambiguous, missing from the wiki, or involves a mod design decision (e.g., exact item list, progression vs. sandbox mode, warp coordinates on provided maps) — **ask instead of guessing**.
+4. **Verify Minecraft 26.1 / Fabric APIs**: before using an uncertain MC/Fabric class signature or adding any external dependency, inspect official docs (`docs.fabricmc.net`) or decompiled Gradle sources (`./gradlew genSources`) / bytecode via `javap`.
 
 ---
 
-## 4. Konwencje architektoniczne (inspirowane `strad-dev/m7`, zaadaptowane do Fabric 26.1)
+## 4. Architectural Conventions (Inspired by `strad-dev/m7`, Adapted to Fabric 26.1)
 
-### 4.1 System przedmiotów (`items/`)
-- **Jeden plik = jeden bazowy przedmiot**: każdy customowy przedmiot implementuje interfejs `SkyblockItem` i (opcjonalnie) interfejsy zdolności:
-  - `AbilityItem` (kliknięcie PPM/LPM, koszt many/soulflow, cooldown, komunikaty),
-  - `WeaponItem` / `BowItem` (w tym Shortbow — natychmiastowy strzał bez naciągania, attack speed),
-  - `WearableItem` (zbroje i equipment, bonusy setowe, pasywki),
-  - `AttunableItem` (sztylety Blaze Slayer z przełączaniem attunementu Ashen/Auric/Spirit/Crystal),
-  - `DeployableItem` (Power Orby, Flary),
-  - `ProjectileItem` (tagowanie pocisków i obsługa trafienia).
-- **Centralny rejestr**: `ItemRegistry` indeksuje wszystkie przedmioty po stabilnym `skyblockId` (np. `ATOMSPLIT_KATANA`, `FINAL_DESTINATION_CHESTPLATE`).
-- **Tożsamość w `DataComponents.CUSTOM_DATA`** (ulepszenie względem lore-parsing z `m7`):
-  - Przechowuj ustrukturyzowany NBT (`CompoundTag`) w `DataComponents.CUSTOM_DATA` pod kluczem `slayersim`: `id`, `reforge`, `recombobulated`, `enchants`, `hpb` (Hot/Fuming Potato Books), `art_of_war`, `gemstones`, `kills` (np. Final Destination), `attunement`, `stars`, `uuid` (dla nie-stackowalnych itemów).
-  - **Nigdy nie parsuj statystyk z tekstu lore** — lore jest zawsze jednokierunkowo generowane z definicji itemu + `DataComponents.CUSTOM_DATA` przez `ItemLoreBuilder`.
-- **Niezależne osie definicji (`ItemDef`)**:
-  1. `baseStats` (bazowe statystyki itemu),
-  2. `reforge` (ID reforge -> tabela `(ReforgeId, ItemCategory, Rarity)`),
-  3. `enchants` (ID + poziom),
-  4. `upgrades` (HPB, FPB, Recombobulator, Art of War, kill-counter tier itp.),
-  5. `gemstones` (lista slotów z typem i jakością).
-  - Efektywna rzadkość (`effectiveRarity`) jest zawsze wyliczana (`recombobulated ? baseRarity.next() : baseRarity`), nigdy ręcznie duplikowana.
+### 4.1 Item System (`items/`)
+- **One file = one base item**: each custom item implements `SkyblockItem` and (optionally) capability interfaces:
+  - `AbilityItem` (right/left click, mana/soulflow cost, cooldown, chat/action-bar messages),
+  - `WeaponItem` / `BowItem` (including Shortbows — instant fire without drawing, attack speed),
+  - `WearableItem` (armor and equipment, set bonuses, passives),
+  - `AttunableItem` (Blaze Slayer daggers switching Ashen/Auric/Spirit/Crystal attunements),
+  - `DeployableItem` (Power Orbs, Flares),
+  - `ProjectileItem` (projectile tagging and on-hit handling).
+- **Central registry**: `ItemRegistry` indexes all items by stable `skyblockId` (e.g., `ATOMSPLIT_KATANA`, `FINAL_DESTINATION_CHESTPLATE`).
+- **Identity in `DataComponents.CUSTOM_DATA`** (improvement over lore parsing in `m7`):
+  - Store structured NBT (`CompoundTag`) inside `DataComponents.CUSTOM_DATA` under the `slayersim` key: `id`, `reforge`, `recombobulated`, `enchants`, `hpb` (Hot/Fuming Potato Books), `art_of_war`, `gemstones`, `kills` (e.g., Final Destination), `attunement`, `stars`, `uuid` (for non-stackable items).
+  - **Never parse stats from lore text** — lore is always generated unidirectionally from the item definition + `DataComponents.CUSTOM_DATA` via `ItemLoreBuilder`.
+- **Independent definition axes (`ItemDef`)**:
+  1. `baseStats` (item's base stats),
+  2. `reforge` (reforge ID -> `(ReforgeId, ItemCategory, Rarity)` lookup table),
+  3. `enchants` (ID + level),
+  4. `upgrades` (HPB, FPB, Recombobulator, Art of War, kill-counter tier, etc.),
+  5. `gemstones` (list of slots with type and quality).
+  - Effective rarity (`effectiveRarity`) is always computed (`recombobulated ? baseRarity.next() : baseRarity`), never manually duplicated.
 
-### 4.2 System statystyk i obrażeń (`stats/`, `combat/`)
-- **Jeden pipeline statystyk (`StatPipeline`)**:
+### 4.2 Stats and Damage System (`stats/`, `combat/`)
+- **Single stat pipeline (`StatPipeline`)**:
+  ```text
+  statTotal = (sum of all flat base sources: profile + skills + slayers + armor + weapon + equipment + Accessory Power + Tunings + active Pet + temporary buffs)
+            × (1 + sum of additive % modifiers / 100)
+            × product of multiplicative modifiers
   ```
-  statTotal = (suma wszystkich źródeł bazowych: profil + skille + slayery + zbroja + broń + equipment + Accessory Power + Tunings + aktywny Pet + tymczasowe buffy)
-            × (1 + suma modyfikatorów addytywnych %)
-            × iloczyn modyfikatorów multiplikatywnych
-  ```
-  - Nie myl mnożników statystyk z mnożnikami obrażeń (hit-level multipliers).
-  - Cache'uj obliczony `StatBlock` na gracza (kilka ticków) i unieważniaj przy zmianie ekwipunku, peta, buffu lub trzymanego slotu.
-- **Jedna brama zadawania obrażeń (`DamageEngine`)**:
-  - Cała matematyka walki odbywa się w **prawdziwych jednostkach SkyBlock** (np. 210 000 000 HP dla T4 Voidgloom, 150 000 000 HP dla T4 Inferno Demonlord).
-  - Nie polegaj na vanilla zdrowiu (`maxHealth` ma limit 1024) ani na vanilla redukcji pancerza — moby SkyBlock mają własny stan HP/Defense/TrueDefense/Immunity, a vanilla `LivingEntity` dostaje tylko wizualne odzwierciedlenie proporcji HP i animację trafienia (`ClientboundHurtAnimationPacket`).
-  - Przechwytuj vanilla zadawanie obrażeń (gracz -> mob oraz mob -> gracz) i przekierowuj do `DamageEngine`.
-  - Pamiętaj: w aktualnym SkyBlocku **nie ma** starego składnika `Strength / 5` w bazowym wzorze melee (`(5 + WeaponDamage) × (1 + Strength/100) × ...`). Każdy wzór weryfikuj na wiki.
-  - **Vitality**: skaluje wszystkie źródła leczenia i regeneracji gracza (`base = 100`, mnożnik `Vitality / 100`).
+  - Do not confuse stat multipliers with hit-level damage multipliers.
+  - Cache the computed `StatBlock` per player (for a few ticks) and invalidate on equipment, pet, buff, or held-slot changes.
+- **Single damage gate (`DamageEngine`)**:
+  - All combat math operates in **true SkyBlock units** (e.g., 210,000,000 HP for T4 Voidgloom, 150,000,000 HP for T4 Inferno Demonlord).
+  - Do not rely on vanilla health (`maxHealth` is capped at 1024) or vanilla armor reduction — SkyBlock mobs maintain their own HP/Defense/TrueDefense/Immunity state, while the vanilla `LivingEntity` only mirrors proportional visual health and hit animations (`ClientboundHurtAnimationPacket`).
+  - Intercept vanilla damage dealing (player -> mob and mob -> player) and route it through `DamageEngine`.
+  - Remember: modern Hypixel SkyBlock does **not** use the legacy `Strength / 5` flat term in the base melee formula (`(5 + WeaponDamage) × (1 + Strength/100) × ...`). Verify every formula on the wiki.
+  - **Vitality**: scales all incoming healing and health regeneration for the player (`base = 100`, multiplier `Vitality / 100`).
 
-### 4.3 Bossy Slayerowe (`slayer/`)
-- Każdy boss modeluj jako **jawną maszynę stanów / faz** sterowaną tickiem serwera (nie mieszaj całej logiki bossa w jednym gigancie):
-  - **Voidgloom Seraph**: `HITSHIELD` (99%/66%/33%), `NORMAL`, `LASER` (Broken Heart Radiation), plus równoległe zdolności (`YangGlyph`, `NukekubiFixation`, `Dissonance`).
-  - **Inferno Demonlord**: `NORMAL`, `DEMONSPLIT` (Quazii + Typhoeus), pasywny `HellionShield` (rotacja Ashen → Spirit → Auric → Crystal co 8 trafień, redukcja 99% przy złym attunemencie), `FirePillar` (8 uderzeń w 7s), `Immolate` (True Damage aura).
-- Oddziel dane tabelaryczne tierów (HP, DPS, wymagane XP, tabela dropów, wagi RNG) od logiki zachowań.
+### 4.3 Slayer Bosses (`slayer/`)
+- Model every boss as an **explicit state machine / phase controller** driven by server ticks (do not mix all boss logic into one giant monolith):
+  - **Voidgloom Seraph**: `HITSHIELD` (99%/66%/33%), `NORMAL`, `LASER` (Broken Heart Radiation), plus parallel abilities (`YangGlyph`, `NukekubiFixation`, `Dissonance`).
+  - **Inferno Demonlord**: `NORMAL`, `DEMONSPLIT` (Quazii + Typhoeus), passive `HellionShield` (Ashen → Spirit → Auric → Crystal rotation every 8 hits, 99% reduction on mismatched attunement), `FirePillar` (8 hits in 7s), `Immolate` (True Damage aura).
+- Separate tabular tier data (HP, DPS, required XP, drop tables, RNG weights) from behavior logic.
 
-### 4.4 Światy i Warpy (`world/`)
-- Początkowe wyspy: **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`). Architektura musi łatwo przyjmować kolejne wyspy.
-- Mapy wysp pochodzą z plików regionów Anvil (`r.X.Z.mca`) wyciąganych przez autorkę z moda **Bobby** (MC `26.1`). Przy imporcie kopiuj wyłącznie pliki `*.mca` (ignoruj `.meta` i `last_access`) i nigdy nie modyfikuj katalogu źródłowego.
-- Każdy wymiar wyspy **musi korzystać z pustego generatora (void)** z odpowiednim `dimension_type` (Overworld dla Hub, End dla The End, Nether dla Crimson Isle), aby poza chunkami z `.mca` nie generował się vanilla teren.
-- Obsługuj światy jako osobne wymiary (`ServerLevel`) z konfigurowalnym rejestrem wysp, podstref (bounding boxy dla nazwy lokacji na scoreboardzie i spawnerów mobów) oraz warpów.
-- Każdy warp musi działać zarówno przez `/warp <nazwa>`, jak i przez zarejestrowane skróty bez prefiksu (np. `/end`, `/hub`, `/crimson`, `/sepulture`).
+### 4.4 Worlds and Warps (`world/`)
+- Initial islands: **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`). The architecture must make adding more islands straightforward.
+- Island maps come from Anvil region files (`r.X.Z.mca`) extracted by the author from the **Bobby** mod (MC `26.1`). When importing, copy only `*.mca` files (ignore `.meta` and `last_access`) and never modify the source directory.
+- Every island dimension **must use a void generator** with the matching `dimension_type` (Overworld for Hub, End for The End, Nether for Crimson Isle) so vanilla terrain never generates outside the `.mca` chunks.
+- Manage worlds as separate dimensions (`ServerLevel`) with a configurable registry of islands, sub-areas (bounding boxes for scoreboard location names and mob spawners), and warps.
+- Every warp must work both via `/warp <name>` and via registered prefixless aliases (e.g., `/end`, `/hub`, `/crimson`, `/sepulture`).
 
-### 4.5 Trwałość danych gracza (`data/`)
-- Profil gracza (Combat XP, Slayer XP/poziomy, aktywny quest, RNG Meter, Magical Power / Accessory Bag / wybrany Power / Tunings, Pety, Equipment, Wardrobe, Purse, ustawienia) serializuj za pomocą **Codeców** (Fabric Data Attachment API lub `SavedData` na `ServerLevel` Overworlda), aby zapis działał niezawodnie w singleplayerowych zapisach świata.
+### 4.5 Player Data Persistence (`data/`)
+- Serialize player profiles (Combat XP, Slayer XP/levels, active quest, RNG Meter, Magical Power / Accessory Bag / selected Power / Tunings, Pets, Equipment, Wardrobe, Purse, settings) using **Codecs** (Fabric Data Attachment API or `SavedData` on the Overworld `ServerLevel`) so saving works reliably in singleplayer world saves.
 
 ---
 
-## 5. Standardy kodu, kompilacji i testów
-- **Język kodu i komentarzy**: angielski dla nazw klas, metod, identyfikatorów i Javadoc (zgodnie z ekosystemem Minecraft/Fabric); komunikacja z użytkowniczką po polsku.
-- **Kompilacja i weryfikacja**: po istotnych zmianach w kodzie zawsze uruchamiaj `./gradlew build` (lub `./gradlew compileJava test`), aby potwierdzić brak błędów kompilacji i regresji.
-- **Testy jednostkowe (JUnit)**: dla czystej logiki matematycznej (wzory obrażeń, `StatPipeline`, skalowanie Magical Power, rotacja Hellion Shield, tabele dropów / Magic Find) pisz deterministyczne testy jednostkowe bez uruchamiania pełnego serwera Minecraft.
-- **Higiena zmian**:
-  - Nie zostawiaj martwego kodu szablonowego (`ExampleMixin` usuń, gdy pojawią się docelowe mixiny).
-  - Mixiny utrzymuj minimalne i precyzyjne (preferuj eventy Fabric API, gdy wystarczają; mixin stosuj tam, gdzie Fabric API nie daje punktu zaczepienia, np. intercept pełnego pipeline'u obrażeń lub modyfikacja ticku/ekwipunku).
-  - Nie dodawaj zależności zewnętrznych bez sprawdzenia ich kompatybilności z Minecraft `26.1` i zgody użytkowniczki.
+## 5. Code, Build, Test, and Git Standards
+- **Project language**: **English across the entire project** — class/method/field names, Javadoc, inline comments, project notes (`AGENTS.md`, `PLAN.md`, `README.md`), git commit messages, and agent-to-user communication.
+- **Build & verification**: after meaningful code changes, always run `./gradlew build` (or `./gradlew compileJava test`) to confirm zero compilation errors and no regressions.
+- **Unit tests (JUnit 5)**: write deterministic unit tests without booting a full Minecraft server for pure math/state logic (damage formulas, `StatPipeline`, Magical Power scaling, Hellion Shield rotation, drop tables / Magic Find).
+- **Commit & push policy**:
+  - Commit and push to `origin/main` **multiple times per phase automatically without asking for user approval**.
+  - Group changes into clean, logical, atomic commits (e.g., foundations, stats/data, combat engine, unit tests) using English Conventional Commits messages (`docs: ...`, `feat(stats): ...`, `feat(combat): ...`, `test: ...`, `fix: ...`).
+  - Always ensure `./gradlew build` passes (compilation + all unit tests) before creating and pushing a commit.
+  - Never force-push or rewrite published history.
+- **Code hygiene**:
+  - Do not leave dead template code behind (`ExampleMixin` must be removed once real mixins are added).
+  - Keep mixins minimal and surgical (prefer Fabric API events when sufficient; use mixins only where Fabric API lacks a hook, such as intercepting the full damage pipeline or ticking/equipment hooks).
+  - Do not add external dependencies without checking Minecraft `26.1` compatibility and getting user approval.
