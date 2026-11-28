@@ -94,6 +94,10 @@ public class ServerGui {
         return this;
     }
 
+    public ServerGui setSlot(int row, int column, ItemStack stack) {
+        return setSlot(row, column, stack, null);
+    }
+
     public ServerGui setSlot(int row, int column, ItemStack stack, ClickHandler handler) {
         if (row < 0 || row >= rows || column < 0 || column >= COLUMNS) {
             throw new IndexOutOfBoundsException("Invalid grid coordinate (" + row + ", " + column + ") for " + rows + "x9 GUI");

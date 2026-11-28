@@ -149,12 +149,12 @@ catgirlclaude.slayersim/
 - [ ] **To-be-completed once Bobby `.mca` maps are ready**: finalize exact warp coordinates, sub-area bounding boxes, and mob spawner zones (replace `[TBD]` placeholders in `IslandRegistry` and `MobSpawnerManager` or via `/warp set`).
 
 ### Phase 4: Server-Side UI — Scoreboard, Tab List, Action Bar, SkyBlock Menu
-- [ ] **Action Bar (`ActionBarManager`)**: persistent `❤ HP/MaxHP   ❈ Defense   ✎ Mana/MaxMana` (+ Soulflow / ability cast feedback).
-- [ ] **Scoreboard (`ScoreboardManager`)**: per-player virtual sidebar in Hypixel SkyBlock style (SkyBlock date/time, current sub-area, Purse, active Slayer Quest progress bar / `Slay the boss!`).
-- [ ] **Custom Tab List (`TabListManager`)**: 80-slot (4 columns × 20 rows) layout modeled on SkyBlock (Header/Footer, Island info, Profile, Combat stats, Skills, Active Pet, Active Slayer, Buffs/Effects).
-- [ ] **SkyBlock Menu (`SkyblockMenuGui`)**:
-  - Locked 9th hotbar slot (Nether Star — *SkyBlock Menu*), clicking opens the main GUI.
-  - Submenus: Profile & Stats, Skills, Slayers (Maddox), Pets, Equipment & Wardrobe, Accessory Bag & Maxwell (Magical Power + Tuning Points), Fast Travel (Warps), Crafting / Upgrade / Sandbox Menu.
+- [x] **Action Bar (`ActionBarManager`)**: persistent `❤ HP/MaxHP   ❈ Defense   ✎ Mana/MaxMana` (+ Soulflow / Overflow Mana / ability cast feedback).
+- [x] **Scoreboard (`ScoreboardManager`)**: per-player virtual sidebar in Hypixel SkyBlock style (SkyBlock date/time, current sub-area, Purse, Soulflow, active Slayer Quest progress slot).
+- [x] **Custom Tab List (`TabListManager`)**: 80-slot (4 columns × 20 rows) layout modeled on SkyBlock (Header/Footer, Island info, Profile, Combat stats, Skills, Active Pet, Active Slayer, Loadout).
+- [x] **SkyBlock Menu (`SkyblockMenuGui`)**:
+  - Locked 9th hotbar slot (Nether Star — *SkyBlock Menu*), clicking or `/sb` opens the main GUI.
+  - Submenus: Profile & Stats, Skills, Slayers (Maddox), Pets, Equipment & Wardrobe, Accessory Bag & Maxwell (Magical Power + Tuning Points), Fast Travel (Warps), Sandbox Catalog & Upgrade Editor.
 
 ### Phase 5: Magical Power, Pets, Equipment, and Featured Gear
 - [ ] **Magical Power & Thaumaturgy**:

@@ -6,6 +6,8 @@ import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.commands.DebugCommands;
 import catgirlclaude.slayersim.commands.ItemCommands;
 import catgirlclaude.slayersim.commands.MobCommands;
+import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
@@ -13,6 +15,10 @@ import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.ActionBarManager;
+import catgirlclaude.slayersim.ui.ScoreboardManager;
+import catgirlclaude.slayersim.ui.TabListManager;
+import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.WarpManager;
 import catgirlclaude.slayersim.world.WorldImportManager;
 import net.fabricmc.api.ModInitializer;
@@ -33,7 +39,13 @@ public class Slayersim implements ModInitializer {
     @Override
     public void onInitialize() {
         ItemRegistry.registerDefaults();
+        SkyblockMenuItem.register();
         AbilityDispatcher.register();
+
+        WarpManager.registerIslandChangeListener((player, island) -> {
+            ScoreboardManager.updatePlayer(player);
+            TabListManager.updatePlayer(player);
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             DebugCommands.register(dispatcher);
@@ -49,6 +61,10 @@ public class Slayersim implements ModInitializer {
             ServerPlayer player = handler.getPlayer();
             StatBlock stats = StatPipeline.getStats(player);
             PlayerVitals.getOrCreate(player, stats);
+            SkyblockMenuItem.ensureInHotbar(player);
+            ScoreboardManager.initPlayer(player);
+            TabListManager.initPlayer(player);
+            ActionBarManager.sendNow(player, stats, ProfileManager.getProfile(player));
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -57,6 +73,9 @@ public class Slayersim implements ModInitializer {
             PlayerVitals.remove(player.getUUID());
             PlayerBuffManager.clearPlayer(player.getUUID());
             AbilityDispatcher.clearPlayer(player.getUUID());
+            ActionBarManager.clearPlayer(player.getUUID());
+            ScoreboardManager.removePlayer(player);
+            TabListManager.removePlayer(player);
         });
 
         ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) -> {
@@ -67,9 +86,17 @@ public class Slayersim implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             PlayerBuffManager.tick(server);
+            long tick = server.getTickCount();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 StatBlock stats = StatPipeline.getStats(player);
+                SkyblockProfile profile = ProfileManager.getProfile(player);
                 PlayerVitals.tick(player, stats);
+                ActionBarManager.tick(player, stats, profile);
+                ScoreboardManager.tick(player);
+                TabListManager.tick(player);
+                if (tick % 20L == 0L) {
+                    SkyblockMenuItem.ensureInHotbar(player);
+                }
             }
             MobSpawnerManager.tick(server);
             DamageEngine.tickFerocityQueue(server);
@@ -85,6 +112,9 @@ public class Slayersim implements ModInitializer {
             PlayerVitals.clearAll();
             PlayerBuffManager.clearAll();
             AbilityDispatcher.clearAll();
+            ActionBarManager.clearAll();
+            ScoreboardManager.clearAll();
+            TabListManager.clearAll();
             MobHealthManager.clear();
             MobSpawnerManager.clearRuntime();
             DamageNumbers.clearAll();

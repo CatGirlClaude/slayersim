@@ -12,6 +12,7 @@ import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -110,10 +111,21 @@ public final class ItemCommands {
         );
 
         dispatcher.register(Commands.literal("sb")
+                .executes(ctx -> {
+                    SkyblockMenuGui.open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })
                 .then(Commands.literal("give")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests(ITEM_IDS)
                                 .executes(ctx -> giveItem(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
+        );
+
+        dispatcher.register(Commands.literal("sbmenu")
+                .executes(ctx -> {
+                    SkyblockMenuGui.open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })
         );
     }
 
