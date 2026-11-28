@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.combat;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
@@ -28,7 +29,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.MagmaCube;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
@@ -318,6 +322,73 @@ public final class DamageEngine {
             }
         }
         return true;
+    }
+
+    /**
+     * Evaluates and applies a SkyBlock bow/shortbow hit with arrow stats, bow enchants,
+     * Overload mega-crits, and Armorshred defense reduction.
+     */
+    public static DamageResult handleBowHit(
+            ServerPlayer shooter,
+            LivingEntity target,
+            ItemDef bowDef,
+            ArrowType arrowType,
+            double distanceBlocks,
+            double damageScale
+    ) {
+        if (!(target.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        MobHealthManager.SkyblockMobState mobState = MobHealthManager.getOrCreateDefault(target);
+        SkyblockProfile profile = ProfileManager.getProfile(shooter);
+        StatBlock stats = StatPipeline.getStats(shooter);
+        int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
+
+        double weaponDamage = stats.get(Stat.DAMAGE) + (arrowType != null ? arrowType.getBonusDamage() : 0.0);
+        double extraCritChance = arrowType != null ? arrowType.getBonusCritChance() : 0.0;
+        StatBlock effectiveStats = extraCritChance > 0.0
+                ? stats.with(Stat.CRIT_CHANCE, stats.get(Stat.CRIT_CHANCE) + extraCritChance)
+                : stats;
+
+        double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
+        double multiplicative = Math.max(0.0, damageScale);
+        if (bowDef != null) {
+            ItemData data = bowDef.data();
+            additiveBonus += Enchant.POWER.getPowerBonusPercent(data.getEnchantLevel(Enchant.POWER));
+            additiveBonus += Enchant.SNIPE.getSnipeBonusPercent(data.getEnchantLevel(Enchant.SNIPE), distanceBlocks);
+            if (target instanceof Creeper || target instanceof Slime || target instanceof MagmaCube) {
+                additiveBonus += Enchant.CUBISM.getCubismBonusPercent(data.getEnchantLevel(Enchant.CUBISM));
+            }
+            int overloadLvl = data.getEnchantLevel(Enchant.OVERLOAD);
+            double excessCrit = effectiveStats.get(Stat.CRIT_CHANCE) - 100.0;
+            if (overloadLvl > 0 && excessCrit > 0.0
+                    && ThreadLocalRandom.current().nextDouble() * 100.0 < excessCrit) {
+                multiplicative *= Enchant.OVERLOAD.getOverloadMegaCritMultiplier(overloadLvl);
+            }
+        }
+
+        double effectiveDefense = mobState.getDefense();
+        if (arrowType == ArrowType.ARMORSHRED) {
+            effectiveDefense *= 0.95;
+        }
+
+        DamageContext ctx = DamageContext.bow(
+                weaponDamage,
+                additiveBonus,
+                multiplicative,
+                true,
+                effectiveDefense
+        );
+
+        DamageResult result = applyPlayerHitToMob(shooter, target, level, effectiveStats, profile, mobState, ctx);
+        level.playSound(
+                null,
+                shooter.getX(), shooter.getY(), shooter.getZ(),
+                SoundEvents.ARROW_HIT_PLAYER,
+                SoundSource.PLAYERS,
+                0.5f, 1.2f
+        );
+        return result;
     }
 
     private static double computeMeleeEnchantBonusPercent(

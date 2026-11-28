@@ -28,6 +28,15 @@ public enum Enchant {
     VICIOUS("vicious", "Vicious", 5, false, ItemCategory::isWeapon),
     CHAMPION("champion", "Champion", 10, false, ItemCategory::isMeleeWeapon),
 
+    // Bow Enchants
+    POWER("power", "Power", 7, false, ItemCategory::isBow),
+    OVERLOAD("overload", "Overload", 5, false, ItemCategory::isBow),
+    INFINITE_QUIVER("infinite_quiver", "Infinite Quiver", 10, false, ItemCategory::isBow),
+    SNIPE("snipe", "Snipe", 4, false, ItemCategory::isBow),
+    CUBISM("cubism", "Cubism", 6, false, ItemCategory::isBow),
+    PIERCING("piercing", "Piercing", 1, false, ItemCategory::isBow),
+    CHANCE("chance", "Chance", 5, false, ItemCategory::isBow),
+
     // Armor Enchants
     GROWTH("growth", "Growth", 7, false, ItemCategory::isArmor),
     PROTECTION("protection", "Protection", 7, false, ItemCategory::isArmor),
@@ -43,9 +52,11 @@ public enum Enchant {
     FATAL_TEMPO("fatal_tempo", "Fatal Tempo", 5, true, ItemCategory::isWeapon),
     LEGION("legion", "Legion", 5, true, ItemCategory::isArmor),
     LAST_STAND("last_stand", "Last Stand", 5, true, ItemCategory::isArmor),
-    HABANERO_TACTICS("habanero_tactics", "Habanero Tactics", 5, true, ItemCategory::isArmor);
+    HABANERO_TACTICS("habanero_tactics", "Habanero Tactics", 5, true, ItemCategory::isArmor),
+    DUPLEX("duplex", "Duplex", 5, true, ItemCategory::isBow);
 
     private static final double[] SHARPNESS_PCT = {5, 10, 15, 20, 30, 40, 50};
+    private static final double[] POWER_PCT = {8, 16, 24, 32, 40, 50, 65};
     private static final double[] SMITE_PCT = {10, 20, 30, 40, 60, 80, 100};
     private static final double[] ENDER_SLAYER_PCT = {12, 24, 36, 48, 60, 80, 100};
     private static final double[] SMOLDERING_PCT = {5, 10, 15, 20, 30};
@@ -118,6 +129,10 @@ public enum Enchant {
             case PROTECTION -> StatBlock.builder().set(Stat.DEFENSE, lvl * 4.0).build();
             case REJUVENATE -> StatBlock.builder().set(Stat.HEALTH_REGEN, lvl * 2.0).build();
             case TRUE_PROTECTION -> StatBlock.builder().set(Stat.TRUE_DEFENSE, 5.0).build();
+            case OVERLOAD -> StatBlock.builder()
+                    .set(Stat.CRIT_CHANCE, lvl)
+                    .set(Stat.CRIT_DAMAGE, lvl)
+                    .build();
             default -> StatBlock.empty();
         };
     }
@@ -194,6 +209,36 @@ public enum Enchant {
     public static double getUltimateWiseManaMultiplier(int level) {
         int clamped = Math.clamp(level, 0, ULTIMATE_WISE.maxLevel);
         return 1.0 - (clamped * 0.10);
+    }
+
+    public double getPowerBonusPercent(int level) {
+        int lvl = clampLevel(level);
+        return lvl > 0 ? POWER_PCT[lvl - 1] : 0.0;
+    }
+
+    public double getOverloadMegaCritMultiplier(int level) {
+        int lvl = clampLevel(level);
+        return 1.0 + (lvl * 0.10);
+    }
+
+    public double getInfiniteQuiverSaveChance(int level) {
+        return clampLevel(level) * 0.03;
+    }
+
+    public double getSnipeBonusPercent(int level, double distanceBlocks) {
+        int lvl = clampLevel(level);
+        if (lvl <= 0 || distanceBlocks <= 0.0) {
+            return 0.0;
+        }
+        return lvl * (distanceBlocks / 10.0);
+    }
+
+    public double getCubismBonusPercent(int level) {
+        return clampLevel(level) * 10.0;
+    }
+
+    public double getDuplexArrowMultiplier(int level) {
+        return clampLevel(level) * 0.04;
     }
 
     public static Enchant fromId(String id) {

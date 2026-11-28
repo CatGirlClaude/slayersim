@@ -21,6 +21,7 @@ public final class SkyblockProfile {
             AccessoryBag.CODEC.optionalFieldOf("accessory_bag", AccessoryBag.empty()).forGetter(SkyblockProfile::getAccessoryBag),
             EquipmentStorage.CODEC.optionalFieldOf("equipment", EquipmentStorage.empty()).forGetter(SkyblockProfile::getEquipmentStorage),
             LoadoutStorage.CODEC.optionalFieldOf("loadouts", LoadoutStorage.empty()).forGetter(SkyblockProfile::getLoadoutStorage),
+            QuiverStorage.CODEC.optionalFieldOf("quiver", QuiverStorage.empty()).forGetter(SkyblockProfile::getQuiverStorage),
             Codec.BOOL.optionalFieldOf("sandbox_mode", true).forGetter(SkyblockProfile::isSandboxMode),
             Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat),
             Codec.BOOL.optionalFieldOf("free_hex", true).forGetter(SkyblockProfile::isFreeHexMode)
@@ -34,6 +35,7 @@ public final class SkyblockProfile {
     private final AccessoryBag accessoryBag;
     private final EquipmentStorage equipmentStorage;
     private final LoadoutStorage loadoutStorage;
+    private final QuiverStorage quiverStorage;
     private boolean sandboxMode;
     private boolean verboseCombat;
     private boolean freeHexMode;
@@ -48,6 +50,7 @@ public final class SkyblockProfile {
             AccessoryBag accessoryBag,
             EquipmentStorage equipmentStorage,
             LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
             boolean sandboxMode,
             boolean verboseCombat,
             boolean freeHexMode
@@ -63,6 +66,7 @@ public final class SkyblockProfile {
         this.accessoryBag = accessoryBag == null ? AccessoryBag.empty() : accessoryBag;
         this.equipmentStorage = equipmentStorage == null ? EquipmentStorage.empty() : equipmentStorage;
         this.loadoutStorage = loadoutStorage == null ? LoadoutStorage.empty() : loadoutStorage;
+        this.quiverStorage = quiverStorage == null ? QuiverStorage.empty() : quiverStorage;
         this.sandboxMode = sandboxMode;
         this.verboseCombat = verboseCombat;
         this.freeHexMode = freeHexMode;
@@ -78,6 +82,7 @@ public final class SkyblockProfile {
                 AccessoryBag.empty(),
                 EquipmentStorage.empty(),
                 LoadoutStorage.empty(),
+                QuiverStorage.empty(),
                 true,
                 false,
                 true
@@ -171,6 +176,10 @@ public final class SkyblockProfile {
 
     public LoadoutStorage getLoadoutStorage() {
         return loadoutStorage;
+    }
+
+    public QuiverStorage getQuiverStorage() {
+        return quiverStorage;
     }
 
     public boolean isSandboxMode() {

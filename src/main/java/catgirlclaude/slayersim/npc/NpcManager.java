@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.mixin.MannequinAccessor;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.CentauriGui;
 import catgirlclaude.slayersim.ui.menu.HexGui;
+import catgirlclaude.slayersim.ui.menu.JaxShopGui;
 import catgirlclaude.slayersim.ui.menu.MaddoxGui;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import catgirlclaude.slayersim.world.IslandId;
@@ -47,6 +48,7 @@ public final class NpcManager {
     public static final String SKIN_HEX = "ad265b004b410052ff15bc09ac8c48e8ef0ca9aa66f37b44644175667f14f606";
     public static final String SKIN_MAXWELL = "44cdf4a842c1dce3ad2cfae40366e539e9f4f057a39bdb777e3c19f2ea686e82";
     public static final String SKIN_MADDOX = "738c687dd8887c509d55865ebb62ab6087ef743e9425cd5dc6b4c7b93b747ff2";
+    public static final String SKIN_JAX = "1db85032146106b19f0bed06caa03ab999f08079676804e6e0df2ff1d28e2cb1";
 
     private static final Map<String, SkyblockNpc> DEFINITIONS = new LinkedHashMap<>();
     private static final Map<String, UUID> LIVE_ENTITY_IDS = new ConcurrentHashMap<>();
@@ -100,6 +102,17 @@ public final class NpcManager {
                 2.5, 70.0, -70.5,
                 90.0f,
                 MaddoxGui::open
+        ));
+        register(new SkyblockNpc(
+                "jax",
+                "Jax",
+                ChatFormatting.GREEN,
+                "CLICK (Arrow Shop)",
+                SKIN_JAX,
+                IslandId.HUB,
+                4.5, 70.0, -73.5,
+                55.0f,
+                JaxShopGui::open
         ));
     }
 

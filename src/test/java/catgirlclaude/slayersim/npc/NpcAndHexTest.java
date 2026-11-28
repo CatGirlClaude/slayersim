@@ -18,7 +18,7 @@ class NpcAndHexTest {
         NpcManager.registerDefaults();
         assertTrue(NpcManager.all().size() >= 4);
 
-        for (String id : new String[]{"centauri", "hex", "maxwell", "maddox"}) {
+        for (String id : new String[]{"centauri", "hex", "maxwell", "maddox", "jax"}) {
             SkyblockNpc npc = NpcManager.get(id);
             assertNotNull(npc, "Missing default NPC: " + id);
             assertEquals(IslandId.HUB, npc.island());

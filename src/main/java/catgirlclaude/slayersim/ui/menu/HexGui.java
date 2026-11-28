@@ -582,6 +582,18 @@ public final class HexGui {
                     .enchant(Enchant.MANA_STEAL, 3)
                     .enchant(Enchant.VICIOUS, 5)
                     .enchant(Enchant.ULTIMATE_WISE, 5);
+        } else if (cat.isBow()) {
+            b.reforge(Reforge.SPIRITUAL)
+                    .artOfWar(true)
+                    .enchant(Enchant.POWER, 7)
+                    .enchant(Enchant.OVERLOAD, 5)
+                    .enchant(Enchant.INFINITE_QUIVER, 10)
+                    .enchant(Enchant.SNIPE, 4)
+                    .enchant(Enchant.CUBISM, 6)
+                    .enchant(Enchant.PIERCING, 1)
+                    .enchant(Enchant.CRITICAL, 7)
+                    .enchant(Enchant.VICIOUS, 5)
+                    .enchant(Enchant.SOUL_EATER, 5);
         } else if (cat.isArmor()) {
             b.reforge(Reforge.ANCIENT)
                     .enchant(Enchant.GROWTH, 7)

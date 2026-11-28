@@ -2,7 +2,9 @@ package catgirlclaude.slayersim.ui.menu;
 
 import catgirlclaude.slayersim.data.AccessoryBag;
 import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.QuiverStorage;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.stats.MagicalPower;
 import catgirlclaude.slayersim.stats.PowerStone;
 import catgirlclaude.slayersim.ui.ServerGui;
@@ -60,6 +62,8 @@ public final class BagsGui {
                 )
         ));
 
+        QuiverStorage quiver = profile.getQuiverStorage();
+        ArrowType activeArrow = quiver.resolveActiveArrow();
         gui.setSlot(1, 4, MenuIcons.texturedHead(
                 MenuIcons.TEX_QUIVER,
                 "Quiver",
@@ -68,9 +72,13 @@ public final class BagsGui {
                         MenuIcons.plain("A masterfully crafted quiver", ChatFormatting.GRAY),
                         MenuIcons.plain("which holds any kind of arrow.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Coming soon in SlayerSim!", ChatFormatting.DARK_GRAY)
+                        MenuIcons.plain(String.format(Locale.ROOT, "Arrows: %,d / %,d", quiver.getTotalArrows(), QuiverStorage.MAX_CAPACITY), ChatFormatting.AQUA),
+                        MenuIcons.plain("Active: " + (activeArrow == null ? "Empty" : activeArrow.getDisplayName()),
+                                activeArrow == null ? ChatFormatting.RED : activeArrow.getRarity().getColor()),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ));
+        ), (p, slot, action) -> QuiverGui.open(p));
 
         gui.setSlot(1, 5, MenuIcons.texturedHead(
                 MenuIcons.TEX_FISHING_BAG,

@@ -6,6 +6,7 @@
 		"ClientboundPlayerInfoUpdatePacketAccessor",
 		"LivingEntityCombatMixin",
 		"MannequinAccessor",
+		"SkyblockArrowMixin",
 		"SkyblockMenuSlotMixin"
 	],
 	"injectors": {

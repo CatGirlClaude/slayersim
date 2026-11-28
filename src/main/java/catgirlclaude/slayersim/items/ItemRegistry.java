@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.items.armor.FinalDestinationArmorItem;
 import catgirlclaude.slayersim.items.utility.WandOfAtonementItem;
 import catgirlclaude.slayersim.items.weapons.AspectOfTheVoidItem;
 import catgirlclaude.slayersim.items.weapons.AtomsplitKatanaItem;
+import catgirlclaude.slayersim.items.weapons.JujuShortbowItem;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
@@ -38,6 +39,7 @@ public final class ItemRegistry {
         }
         register(new AspectOfTheVoidItem());
         register(new AtomsplitKatanaItem());
+        register(new JujuShortbowItem());
         register(FinalDestinationArmorItem.helmet());
         register(FinalDestinationArmorItem.chestplate());
         register(FinalDestinationArmorItem.leggings());

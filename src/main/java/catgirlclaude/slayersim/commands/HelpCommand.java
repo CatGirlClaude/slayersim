@@ -29,7 +29,7 @@ public final class HelpCommand {
                 section("SkyBlock Menus",
                         "/sb, /sbmenu - Open SkyBlock Menu | /skills, /bags, /pets, /settings"),
                 section("Gear & Stats GUIs",
-                        "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /fasttravel (/ft), /maddox (/slayer), /hex, /centauri, /catalog"),
+                        "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /quiver, /jax, /fasttravel (/ft), /maddox, /hex, /centauri, /catalog"),
                 section("Warps & Islands",
                         "/warp <loc>, /warps, /warp set <loc> | Direct: /hub, /is, /end, /drag, /sepulture, /crimson, /smoldering, /scarleton"),
                 section("Items & Upgrades",

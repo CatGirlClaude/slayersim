@@ -79,6 +79,39 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 34).set(Stat.CRIT_CHANCE, 15).set(Stat.CRIT_DAMAGE, 70).build()
             )),
 
+    RAPID("rapid", "Rapid", ItemCategory::isBow,
+            null,
+            table(
+                    StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_DAMAGE, 35).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_DAMAGE, 45).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 4).set(Stat.CRIT_DAMAGE, 55).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_DAMAGE, 65).set(Stat.BONUS_ATTACK_SPEED, 3).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 10).set(Stat.CRIT_DAMAGE, 75).set(Stat.BONUS_ATTACK_SPEED, 4).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_DAMAGE, 90).set(Stat.BONUS_ATTACK_SPEED, 5).build()
+            )),
+
+    HASTY("hasty", "Hasty", ItemCategory::isBow,
+            null,
+            table(
+                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 20).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 5).set(Stat.CRIT_CHANCE, 25).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 30).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 10).set(Stat.CRIT_CHANCE, 40).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 15).set(Stat.CRIT_CHANCE, 50).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 20).set(Stat.CRIT_CHANCE, 55).build()
+            )),
+
+    UNREAL("unreal", "Unreal", ItemCategory::isBow,
+            null,
+            table(
+                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 5).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 9).set(Stat.CRIT_DAMAGE, 10).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_CHANCE, 10).set(Stat.CRIT_DAMAGE, 18).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 18).set(Stat.CRIT_CHANCE, 11).set(Stat.CRIT_DAMAGE, 32).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 25).set(Stat.CRIT_CHANCE, 13).set(Stat.CRIT_DAMAGE, 50).build(),
+                    StatBlock.builder().set(Stat.STRENGTH, 34).set(Stat.CRIT_CHANCE, 15).set(Stat.CRIT_DAMAGE, 70).build()
+            )),
+
     // Armor
     ANCIENT("ancient", "Ancient", ItemCategory::isArmor,
             "Grants +1 Crit Damage per Catacombs level (0 outside Dungeons).",

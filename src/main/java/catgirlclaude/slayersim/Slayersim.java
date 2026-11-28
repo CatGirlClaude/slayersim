@@ -3,6 +3,7 @@ package catgirlclaude.slayersim;
 import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.combat.MobHealthManager;
+import catgirlclaude.slayersim.combat.ShortbowManager;
 import catgirlclaude.slayersim.commands.DebugCommands;
 import catgirlclaude.slayersim.commands.HelpCommand;
 import catgirlclaude.slayersim.commands.ItemCommands;
@@ -45,6 +46,7 @@ public class Slayersim implements ModInitializer {
         ItemRegistry.registerDefaults();
         SkyblockMenuItem.register();
         AbilityDispatcher.register();
+        ShortbowManager.register();
         NpcManager.registerDefaults();
         NpcManager.registerEvents();
 
@@ -82,6 +84,7 @@ public class Slayersim implements ModInitializer {
             PlayerVitals.remove(player.getUUID());
             PlayerBuffManager.clearPlayer(player.getUUID());
             AbilityDispatcher.clearPlayer(player.getUUID());
+            ShortbowManager.clearPlayer(player.getUUID());
             ActionBarManager.clearPlayer(player.getUUID());
             ScoreboardManager.removePlayer(player);
             TabListManager.removePlayer(player);
@@ -126,6 +129,7 @@ public class Slayersim implements ModInitializer {
             PlayerVitals.clearAll();
             PlayerBuffManager.clearAll();
             AbilityDispatcher.clearAll();
+            ShortbowManager.clearAll();
             ActionBarManager.clearAll();
             ScoreboardManager.clearAll();
             TabListManager.clearAll();
