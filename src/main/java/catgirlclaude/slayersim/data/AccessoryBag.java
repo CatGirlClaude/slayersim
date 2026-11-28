@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.data;
 
+import catgirlclaude.slayersim.stats.TuningStat;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -19,7 +20,7 @@ public final class AccessoryBag {
     public static final Codec<AccessoryBag> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.listOf().optionalFieldOf("accessories", List.of()).forGetter(AccessoryBag::getAccessoryIds),
             Codec.INT.optionalFieldOf("sandbox_mp_override").forGetter(AccessoryBag::getSandboxMagicalPowerOverride),
-            Codec.STRING.optionalFieldOf("power_stone", "none").forGetter(AccessoryBag::getSelectedPowerStone),
+            Codec.STRING.optionalFieldOf("power_stone", "hurtful").forGetter(AccessoryBag::getSelectedPowerStone),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("tuning_points", Map.of()).forGetter(AccessoryBag::getTuningPoints)
     ).apply(instance, AccessoryBag::new));
 
@@ -41,7 +42,7 @@ public final class AccessoryBag {
     }
 
     public static AccessoryBag empty() {
-        return new AccessoryBag(List.of(), Optional.empty(), "none", Map.of());
+        return new AccessoryBag(List.of(), Optional.empty(), "hurtful", Map.of());
     }
 
     public List<String> getAccessoryIds() {
@@ -78,11 +79,47 @@ public final class AccessoryBag {
         return Collections.unmodifiableMap(tuningPoints);
     }
 
+    public int getTuningPoints(TuningStat stat) {
+        return Math.max(0, tuningPoints.getOrDefault(stat.getId(), 0));
+    }
+
+    public int getAllocatedTuningPointsTotal() {
+        int sum = 0;
+        for (int v : tuningPoints.values()) {
+            sum += Math.max(0, v);
+        }
+        return sum;
+    }
+
     public void setTuningPoints(String statKey, int points) {
         if (points <= 0) {
             tuningPoints.remove(statKey);
         } else {
             tuningPoints.put(statKey, points);
+        }
+    }
+
+    public void adjustTuningPoints(TuningStat stat, int delta, int maxTotalPoints) {
+        int current = getTuningPoints(stat);
+        if (delta > 0) {
+            int available = Math.max(0, maxTotalPoints - getAllocatedTuningPointsTotal());
+            int add = Math.min(delta, available);
+            if (add > 0) {
+                setTuningPoints(stat.getId(), current + add);
+            }
+        } else if (delta < 0) {
+            setTuningPoints(stat.getId(), Math.max(0, current + delta));
+        }
+    }
+
+    public void resetTuningPoints() {
+        tuningPoints.clear();
+    }
+
+    public void replaceTuningPoints(Map<String, Integer> replacement) {
+        tuningPoints.clear();
+        if (replacement != null) {
+            replacement.forEach(this::setTuningPoints);
         }
     }
 }

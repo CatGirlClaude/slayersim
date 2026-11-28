@@ -38,12 +38,14 @@ public final class StatPipeline {
     private static final Map<UUID, CachedStats> CACHE = new ConcurrentHashMap<>();
 
     static {
-        // Built-in skill stat source: Combat level grants +0.5% Crit Chance per level.
+        // Built-in skill & Thaumaturgy stat source: Combat Crit Chance + Magical Power / Tunings.
         registerSource((player, profile, acc) -> {
             int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
             if (combatLevel > 0) {
                 acc.addFlat(Stat.CRIT_CHANCE, CombatXpManager.getCombatCritChanceBonus(combatLevel), "Combat Skill");
             }
+            StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag());
+            acc.addBlock(thaumaturgy, "Thaumaturgy");
         });
 
         // Held SkyBlock weapon/tool + worn armor + Renowned/Loving + active player buffs
