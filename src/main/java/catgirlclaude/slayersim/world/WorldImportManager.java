@@ -15,11 +15,19 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Imports Bobby / Stillmap Anvil {@code *.mca} region files into SlayerSim island dimensions
- * without modifying source folders or copying {@code .meta}, {@code last_access}, or {@code poi/} files.
+ * Imports Anvil {@code *.mca} region files into SlayerSim island dimensions without modifying
+ * source folders or copying {@code .meta}, {@code last_access}, or {@code poi/} files.
+ *
+ * <p>Source lookup priority per island:</p>
+ * <ol>
+ *     <li>{@code config/slayersim/worlds/<island>/} (local user override)</li>
+ *     <li>{@code <gameDir>/saves/Stillmap - <island>/dimensions/minecraft/<dim>/region/}</li>
+ *     <li>Bundled mod JAR resources ({@code worlds/<island>/})</li>
+ * </ol>
  */
 public final class WorldImportManager {
 
@@ -59,15 +67,15 @@ public final class WorldImportManager {
             Path readme = worldsDir.resolve("README.txt");
             if (!Files.exists(readme)) {
                 Files.writeString(readme, """
-                        Place extracted Bobby/Stillmap Anvil region files (r.X.Z.mca) into:
+                        SlayerSim ships with bundled Hub, Private Island, The End, and Crimson Isle maps.
+
+                        To override any island locally, place custom Anvil region files (r.X.Z.mca) into:
                           - hub/
                           - private_island/
                           - the_end/
                           - crimson_isle/
 
-                        If a folder above is empty, SlayerSim also automatically checks the instance's
-                        saves/ folder for matching Stillmap world saves (Stillmap - Hub, Stillmap - Private Island,
-                        Stillmap - The End, Stillmap - crimson island) and imports only region/*.mca read-only.
+                        Only *.mca files are imported when a world save's dimension region folder is empty.
                         """);
             }
             IslandRegistry.loadOverrides(getWarpsConfigFile());
@@ -83,7 +91,8 @@ public final class WorldImportManager {
                     .resolve(island.getId())
                     .resolve("region");
             try {
-                Path sourceDir = resolveRegionSourceDir(worldsDir, savesDir, island);
+                Path bundledDir = findBundledWorldDir(island).orElse(null);
+                Path sourceDir = resolveRegionSourceDir(worldsDir, savesDir, bundledDir, island);
                 if (sourceDir == null) {
                     continue;
                 }
@@ -117,12 +126,23 @@ public final class WorldImportManager {
         }
     }
 
+    private static Optional<Path> findBundledWorldDir(IslandId island) {
+        return FabricLoader.getInstance()
+                .getModContainer(Slayersim.MOD_ID)
+                .flatMap(container -> container.findPath("worlds/" + island.getId()));
+    }
+
     /**
      * Resolves the directory containing {@code region/*.mca} files for {@code island}.
-     * Checks {@code worldsConfigDir/<island>} first, then falls back to matching
-     * {@code Stillmap - <name>} world saves inside {@code savesDir} (ignoring {@code poi/}).
+     * Checks {@code worldsConfigDir/<island>} first, then matching {@code Stillmap - <name>}
+     * world saves inside {@code savesDir}, and finally {@code bundledWorldDir}.
      */
-    public static Path resolveRegionSourceDir(Path worldsConfigDir, Path savesDir, IslandId island) throws IOException {
+    public static Path resolveRegionSourceDir(
+            Path worldsConfigDir,
+            Path savesDir,
+            Path bundledWorldDir,
+            IslandId island
+    ) throws IOException {
         if (worldsConfigDir != null) {
             Path configured = worldsConfigDir.resolve(island.getId());
             Path resolved = findRegionDirInRoot(configured);
@@ -145,7 +165,12 @@ public final class WorldImportManager {
                 }
             }
         }
-        return null;
+
+        return findRegionDirInRoot(bundledWorldDir);
+    }
+
+    public static Path resolveRegionSourceDir(Path worldsConfigDir, Path savesDir, IslandId island) throws IOException {
+        return resolveRegionSourceDir(worldsConfigDir, savesDir, null, island);
     }
 
     private static Path findRegionDirInRoot(Path root) throws IOException {
@@ -175,7 +200,7 @@ public final class WorldImportManager {
 
     /**
      * Copies {@code *.mca} files from {@code sourceDir} to {@code targetRegionDir} if the target
-     * directory has no existing {@code *.mca} files.
+     * directory has no existing {@code *.mca} files. Works across both disk and JAR filesystems.
      */
     public static ImportReport importRegionFiles(Path sourceDir, Path targetRegionDir) throws IOException {
         if (sourceDir == null || !Files.isDirectory(sourceDir)) {
@@ -196,8 +221,9 @@ public final class WorldImportManager {
                 }
                 if (isMcaFile(src)) {
                     Files.createDirectories(targetRegionDir);
-                    Path dest = targetRegionDir.resolve(src.getFileName());
-                    Files.copy(src, dest, StandardCopyOption.COPY_ATTRIBUTES);
+                    // Resolve by string name so cross-filesystem copies (ZipFS -> OS disk) work cleanly
+                    Path dest = targetRegionDir.resolve(src.getFileName().toString());
+                    Files.copy(src, dest, StandardCopyOption.REPLACE_EXISTING);
                     copied++;
                 } else {
                     skipped++;

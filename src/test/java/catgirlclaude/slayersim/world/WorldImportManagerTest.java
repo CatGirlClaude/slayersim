@@ -75,4 +75,19 @@ class WorldImportManagerTest {
         assertNotNull(resolved);
         assertEquals(netherRegion, resolved);
     }
+
+    @Test
+    void fallsBackToBundledWorldDirWhenConfigAndSavesAreEmpty(@TempDir Path tempDir) throws IOException {
+        Path configWorlds = tempDir.resolve("config/slayersim/worlds");
+        Path savesDir = tempDir.resolve("saves");
+        Path bundledHub = tempDir.resolve("jar/worlds/hub");
+        Files.createDirectories(configWorlds);
+        Files.createDirectories(savesDir);
+        Files.createDirectories(bundledHub);
+        Files.writeString(bundledHub.resolve("r.0.0.mca"), "bundled-hub");
+
+        Path resolved = WorldImportManager.resolveRegionSourceDir(configWorlds, savesDir, bundledHub, IslandId.HUB);
+        assertNotNull(resolved);
+        assertEquals(bundledHub, resolved);
+    }
 }
