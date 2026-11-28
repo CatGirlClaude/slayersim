@@ -107,6 +107,13 @@ public final class EquipmentGui {
                 )
         ), (p, s, a) -> WardrobeGui.open(p, 0));
 
+        gui.setSlot(3, 5, MenuIcons.button(
+                Items.CHEST,
+                "Sandbox Loadouts",
+                ChatFormatting.GOLD,
+                List.of(MenuIcons.plain("Save and swap full combat setups", ChatFormatting.GRAY))
+        ), (p, s, a) -> LoadoutGui.open(p));
+
         // Click-from-inventory handler to equip Necklace/Cloak/Belt/Gloves
         gui.setPlayerInventoryClickHandler((p, invIndex, clickedStack, action) -> {
             ItemDef def = ItemRegistry.resolve(clickedStack);

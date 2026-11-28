@@ -157,13 +157,17 @@ catgirlclaude.slayersim/
   - Submenus: Profile & Stats, Skills, Slayers (Maddox), Pets, Equipment & Wardrobe, Accessory Bag & Maxwell (Magical Power + Tuning Points), Fast Travel (Warps), Sandbox Catalog & Upgrade Editor.
 
 ### Phase 5: Magical Power, Pets, Equipment, and Featured Gear
-- [ ] **Magical Power & Thaumaturgy**:
-  - Accessory Bag calculating MP from accessory rarities (handling duplicates / upgrade lines and recombobulation).
-  - Power Stone selection (Hurtful, Silky, Bloody, Scorching, Sighted, Itchy, Slender, Fortuitous...) + wiki MP scaling formula + Tuning Points allocation (1 pt / 10 MP).
-- [ ] **Pet System (`pets/`)**:
+- [x] **Magical Power & Thaumaturgy**:
+  - Accessory Bag MP math (`3/5/8/12/16/22` by rarity + upgrade-family deduplication) and sandbox Magical Power controls.
+  - Power Stone selection (`PowerStone`: Hurtful, Silky, Bloody, Scorching, Sighted, Itchy, Slender, Fortuitous, Shaded, Sweet, Warrior) + `29.97 * (ln(0.0019 * MP + 1))^1.2` scaling formula + `StatsTuningGui` (1 pt / 10 MP across 8 stats).
+- [x] **Equipment GUI, 18-Slot Wardrobe & Sandbox Loadouts**:
+  - Real `ItemStack` persistence for 4 Equipment slots (Necklace, Cloak, Belt, Gloves) wired into `StatPipeline` and interactive `EquipmentGui`.
+  - Authentic 2-page, 18-slot `WardrobeGui` (`/wardrobe` / `/wd`) with 1-click set swapping and deposit-from-inventory.
+  - Complete `LoadoutStorage` / `LoadoutPreset` (`/loadout`, `LoadoutGui`) snapshots for gear, MP, Power Stone, Tunings, Combat XP, and active Pet.
+- [ ] **Pet System (`pets/`)**: *(held per user request)*
   - Core Voidgloom and Blaze pets: **Enderman**, **Ender Dragon**, **Golden Dragon**, **Blaze**, **Wisp** (all tiers / Fire Pillar breaking & True Defense mechanics), **Black Cat** (Magic Find / Speed).
   - Levels 1–100 (1–200 for Golden Dragon), XP gained from Combat XP, Held Pet Items (Dwarf Turtle Shelmet, Crochet Tiger Plushie, Antique Remedies, Minos Relic), floating visual pet alongside the player.
-- [ ] **Combat Gear & Utility Sets**:
+- [ ] **Combat Gear & Utility Sets**: *(held per user request)*
   - *Voidgloom*: Final Destination Armor (Enderman kill counter + Soulflow crouch ability), Voidedge / Vorpal / Atomsplit Katana (Soulcry — +Ferocity and bonus Enderman damage), Summoning Ring / Reaper Scythe (summoning souls for hitshield), Terminator / Juju Shortbow.
   - *Blaze*: Crimson Armor (Dominus stacks + swipe), Warden Helmet, Firedust / Kindlebane / Pyrochaos Dagger and Twilight / Mawdredge / Deathripper Dagger (right-click attunement swap + passives + Burning Vengeance), SOS / Alert Flare, Wisp's Ice-Flavored Water / Gabagool/Chili buffs (optional).
   - *Shared / Utility*: Hyperion (Wither Impact: teleport + explosion + shield + heal), Aspect of the End / Aspect of the Void (Instant Transmission + Etherwarp), Wand of Atonement, Florid Zombie Sword, Mana Flux / Overflux / Plasmaflux Power Orb, Ragnarock Axe, Gyrokinetic Wand, Ice Spray Wand, Wither Cloak Sword, Maddox Batphone, Equipment (Molten, Implosion Belt, Rift Necklace, Vanquished Ghast Cloak, David's Cloak / Glowstone Gauntlet).

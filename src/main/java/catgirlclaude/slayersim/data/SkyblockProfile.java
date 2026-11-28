@@ -20,6 +20,7 @@ public final class SkyblockProfile {
             PetStorage.CODEC.optionalFieldOf("pets", PetStorage.empty()).forGetter(SkyblockProfile::getPetStorage),
             AccessoryBag.CODEC.optionalFieldOf("accessory_bag", AccessoryBag.empty()).forGetter(SkyblockProfile::getAccessoryBag),
             EquipmentStorage.CODEC.optionalFieldOf("equipment", EquipmentStorage.empty()).forGetter(SkyblockProfile::getEquipmentStorage),
+            LoadoutStorage.CODEC.optionalFieldOf("loadouts", LoadoutStorage.empty()).forGetter(SkyblockProfile::getLoadoutStorage),
             Codec.BOOL.optionalFieldOf("sandbox_mode", true).forGetter(SkyblockProfile::isSandboxMode),
             Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat)
     ).apply(instance, SkyblockProfile::new));
@@ -31,6 +32,7 @@ public final class SkyblockProfile {
     private final PetStorage petStorage;
     private final AccessoryBag accessoryBag;
     private final EquipmentStorage equipmentStorage;
+    private final LoadoutStorage loadoutStorage;
     private boolean sandboxMode;
     private boolean verboseCombat;
     private transient Runnable dirtyCallback;
@@ -43,6 +45,7 @@ public final class SkyblockProfile {
             PetStorage petStorage,
             AccessoryBag accessoryBag,
             EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
             boolean sandboxMode,
             boolean verboseCombat
     ) {
@@ -56,6 +59,7 @@ public final class SkyblockProfile {
         this.petStorage = petStorage == null ? PetStorage.empty() : petStorage;
         this.accessoryBag = accessoryBag == null ? AccessoryBag.empty() : accessoryBag;
         this.equipmentStorage = equipmentStorage == null ? EquipmentStorage.empty() : equipmentStorage;
+        this.loadoutStorage = loadoutStorage == null ? LoadoutStorage.empty() : loadoutStorage;
         this.sandboxMode = sandboxMode;
         this.verboseCombat = verboseCombat;
     }
@@ -69,6 +73,7 @@ public final class SkyblockProfile {
                 PetStorage.empty(),
                 AccessoryBag.empty(),
                 EquipmentStorage.empty(),
+                LoadoutStorage.empty(),
                 true,
                 false
         );
@@ -157,6 +162,10 @@ public final class SkyblockProfile {
 
     public EquipmentStorage getEquipmentStorage() {
         return equipmentStorage;
+    }
+
+    public LoadoutStorage getLoadoutStorage() {
+        return loadoutStorage;
     }
 
     public boolean isSandboxMode() {

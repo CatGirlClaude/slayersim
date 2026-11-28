@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.commands.DebugCommands;
 import catgirlclaude.slayersim.commands.ItemCommands;
+import catgirlclaude.slayersim.commands.LoadoutCommands;
 import catgirlclaude.slayersim.commands.MobCommands;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
@@ -50,6 +51,7 @@ public class Slayersim implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             DebugCommands.register(dispatcher);
             ItemCommands.register(dispatcher);
+            LoadoutCommands.register(dispatcher);
             WarpManager.registerCommands(dispatcher);
             MobCommands.register(dispatcher);
         });

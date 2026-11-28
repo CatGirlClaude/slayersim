@@ -115,6 +115,21 @@ public final class SkyblockMenuGui {
                 List.of(MenuIcons.plain("Spawn SkyBlock gear & max out held items", ChatFormatting.GRAY))
         ), (p, slot, action) -> SandboxCatalogGui.open(p));
 
+        // Row 3: Wardrobe & Sandbox Loadouts
+        gui.setSlot(3, 3, MenuIcons.button(
+                Items.ARMOR_STAND,
+                "Wardrobe",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(MenuIcons.plain("18-slot SkyBlock Armor Wardrobe", ChatFormatting.GRAY))
+        ), (p, slot, action) -> WardrobeGui.open(p, 0));
+
+        gui.setSlot(3, 5, MenuIcons.button(
+                Items.CHEST,
+                "Sandbox Loadouts",
+                ChatFormatting.GOLD,
+                List.of(MenuIcons.plain("Save and swap complete Sandbox loadouts", ChatFormatting.GRAY))
+        ), (p, slot, action) -> LoadoutGui.open(p));
+
         // Row 4: Sandbox quick utilities
         gui.setSlot(4, 2, MenuIcons.button(
                 Items.GOLDEN_APPLE,

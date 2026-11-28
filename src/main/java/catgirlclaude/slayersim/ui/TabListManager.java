@@ -7,7 +7,9 @@ import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.mixin.ClientboundPlayerInfoUpdatePacketAccessor;
 import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.stats.MagicalPower;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.PowerStone;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -221,11 +223,11 @@ public final class TabListManager {
         cells[slotIndex(3, 0)] = title("Profile & Loadout");
         cells[slotIndex(3, 1)] = entry("Purse", String.format(Locale.ROOT, "%,.0f", profile.getPurse()), ChatFormatting.GOLD);
         cells[slotIndex(3, 2)] = entry("Soulflow", String.format(Locale.ROOT, "%,d", profile.getSoulflow()), ChatFormatting.DARK_AQUA);
-        String mpText = profile.getAccessoryBag().getSandboxMagicalPowerOverride()
-                .map(mp -> mp + " MP")
-                .orElse("0 MP");
+        int mp = MagicalPower.computeEffectiveMp(profile.getAccessoryBag());
+        String mpText = String.format(Locale.ROOT, "%,d MP", mp);
+        String stoneName = PowerStone.fromId(profile.getAccessoryBag().getSelectedPowerStone()).getDisplayName();
         cells[slotIndex(3, 3)] = entry("Magical Power", mpText, ChatFormatting.GOLD);
-        cells[slotIndex(3, 4)] = entry("Power Stone", profile.getAccessoryBag().getSelectedPowerStone(), ChatFormatting.YELLOW);
+        cells[slotIndex(3, 4)] = entry("Power Stone", stoneName, ChatFormatting.YELLOW);
 
         String petText = profile.getPetStorage().getActivePet()
                 .map(p -> p.petTypeId() + " (" + p.rarity() + ")")
