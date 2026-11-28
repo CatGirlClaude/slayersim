@@ -136,15 +136,16 @@ catgirlclaude.slayersim/
 - [x] **Developer command `/item` / `/sb give`**: fast item & upgrade testing before adding full sandbox catalog UI.
 
 ### Phase 3: Worlds (Bobby Islands), Sub-Areas, and Warp System
-- [ ] **Void dimensions and Bobby import (`world/`)**:
+- [x] **Void dimensions and Bobby import (`world/`)**:
   - Register 3 datapack dimensions with a **void** generator (`minecraft:flat`, `layers: []`): **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`), with matching `dimension_type` (Overworld / End / Nether).
   - Implement `WorldImportManager`: on world startup, detect source folders (e.g., `config/slayersim/worlds/{hub,the_end,crimson_isle}/`) containing `r.X.Z.mca` files extracted from `.bobby/hypixel.net/...`, copy only `*.mca` (skipping `.meta` and `last_access`) into `<save>/dimensions/slayersim/<island>/region/` (when empty), and apply world rules (no natural vanilla mob spawns, no fire spread/weather griefing, block protection).
-  - Configure sub-areas (bounding boxes -> zone name on scoreboard, e.g., *Village*, *Dragon's Nest*, *Void Sepulture*, *Smoldering Tomb*, *Scarleton*, *Stronghold*).
-- [ ] **Warp system (`WarpManager`)**:
-  - `/warp <location>` plus automatic registration of direct prefixless aliases (e.g., `/hub`, `/end`, `/sepulture`, `/drag`, `/crimson`, `/isle`, `/smoldering`, `/tomb` — exact coordinates filled in once `.mca` folders are provided).
-  - Safe cross-dimension teleportation preserving player state, refreshing scoreboard/tab list, and cancelling active Slayer bosses when leaving the island.
-- [ ] **Mob spawner system (`mobs/`)**:
-  - Configurable spawn points/zones for The End mobs (Enderman, Zealot, Voidling Fanatic, Voidling Extremist) and Crimson Isle mobs (Blaze, Smoldering Blaze, Millenia-Aged Blaze, Wither Spectre, etc.).
+  - Configure placeholder sub-areas (`[TBD]`) in `IslandRegistry` (e.g., *Village*, *Dragon's Nest*, *Void Sepulture*, *Smoldering Tomb*, *Scarleton*, *Stronghold*).
+- [x] **Warp system (`WarpManager`)**:
+  - `/warp <location>` (plus `/warp set <location>` and `/warps`) and automatic registration of direct prefixless aliases (`/hub`, `/end`, `/sepulture`, `/drag`, `/crimson`, `/isle`, `/smoldering`, `/tomb` — currently using `[TBD]` placeholder coordinates with automatic safety spawn platforms).
+  - Safe cross-dimension teleportation preserving player state, refreshing stats, and exposing island-change hooks for UI & Slayer cancellation.
+- [x] **Mob spawner system (`mobs/`)**:
+  - Configurable `MobSpawnerZone`s and `SkyblockMobType` definitions for The End mobs (Enderman, Zealot, Zealot Bruiser, Voidling Fanatic, Voidling Extremist) and Crimson Isle mobs (Blaze, Smoldering Blaze, Millennia-Aged Blaze, Wither Spectre) with `[TBD]` placeholder zones and `/mob` commands.
+- [ ] **To-be-completed once Bobby `.mca` maps are ready**: finalize exact warp coordinates, sub-area bounding boxes, and mob spawner zones (replace `[TBD]` placeholders in `IslandRegistry` and `MobSpawnerManager` or via `/warp set`).
 
 ### Phase 4: Server-Side UI — Scoreboard, Tab List, Action Bar, SkyBlock Menu
 - [ ] **Action Bar (`ActionBarManager`)**: persistent `❤ HP/MaxHP   ❈ Defense   ✎ Mana/MaxMana` (+ Soulflow / ability cast feedback).

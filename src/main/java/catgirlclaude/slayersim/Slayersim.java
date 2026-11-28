@@ -5,12 +5,16 @@ import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.commands.DebugCommands;
 import catgirlclaude.slayersim.commands.ItemCommands;
+import catgirlclaude.slayersim.commands.MobCommands;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.mobs.MobSpawnerManager;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.world.WarpManager;
+import catgirlclaude.slayersim.world.WorldImportManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -34,7 +38,12 @@ public class Slayersim implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             DebugCommands.register(dispatcher);
             ItemCommands.register(dispatcher);
+            WarpManager.registerCommands(dispatcher);
+            MobCommands.register(dispatcher);
         });
+
+        ServerLifecycleEvents.SERVER_STARTING.register(WorldImportManager::onServerStarting);
+        ServerLifecycleEvents.SERVER_STARTED.register(WorldImportManager::onServerStarted);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.getPlayer();
@@ -62,6 +71,7 @@ public class Slayersim implements ModInitializer {
                 StatBlock stats = StatPipeline.getStats(player);
                 PlayerVitals.tick(player, stats);
             }
+            MobSpawnerManager.tick(server);
             DamageEngine.tickFerocityQueue(server);
             DamageNumbers.tick(server);
         });
@@ -76,6 +86,7 @@ public class Slayersim implements ModInitializer {
             PlayerBuffManager.clearAll();
             AbilityDispatcher.clearAll();
             MobHealthManager.clear();
+            MobSpawnerManager.clearRuntime();
             DamageNumbers.clearAll();
             DamageEngine.clearFerocityQueue();
         });
