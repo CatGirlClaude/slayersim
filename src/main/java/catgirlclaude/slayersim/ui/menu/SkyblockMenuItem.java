@@ -59,8 +59,8 @@ public final class SkyblockMenuItem {
                 ChatFormatting.GREEN,
                 List.of(
                         MenuIcons.plain("View all of your SkyBlock progress,", ChatFormatting.GRAY),
-                        MenuIcons.plain("including your Skills, Slayers, Pets,", ChatFormatting.GRAY),
-                        MenuIcons.plain("Warps, and Sandbox Catalog!", ChatFormatting.GRAY),
+                        MenuIcons.plain("including your Skills, Collections,", ChatFormatting.GRAY),
+                        MenuIcons.plain("Recipes, and more!", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )

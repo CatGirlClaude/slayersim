@@ -81,8 +81,8 @@ public final class EquipmentGui {
         }
 
         // Column 5: Stats summary & Wardrobe link
-        gui.setSlot(1, 5, MenuIcons.button(
-                Items.PLAYER_HEAD,
+        gui.setSlot(1, 5, MenuIcons.playerHead(
+                player,
                 "Equipped Stats Overview",
                 ChatFormatting.GREEN,
                 List.of(

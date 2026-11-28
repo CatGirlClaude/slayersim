@@ -5,10 +5,17 @@ import catgirlclaude.slayersim.data.LoadoutStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
+import catgirlclaude.slayersim.ui.menu.BagsGui;
 import catgirlclaude.slayersim.ui.menu.EquipmentGui;
 import catgirlclaude.slayersim.ui.menu.LoadoutGui;
+import catgirlclaude.slayersim.ui.menu.MaddoxGui;
+import catgirlclaude.slayersim.ui.menu.PetsGui;
+import catgirlclaude.slayersim.ui.menu.SandboxCatalogGui;
+import catgirlclaude.slayersim.ui.menu.SettingsGui;
+import catgirlclaude.slayersim.ui.menu.SkillsGui;
 import catgirlclaude.slayersim.ui.menu.StatsTuningGui;
 import catgirlclaude.slayersim.ui.menu.WardrobeGui;
+import catgirlclaude.slayersim.ui.menu.WarpGui;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -60,6 +67,33 @@ public final class LoadoutCommands {
         dispatcher.register(Commands.literal("tuning")
                 .executes(ctx -> openTuning(ctx.getSource())));
 
+        dispatcher.register(Commands.literal("pets")
+                .executes(ctx -> openPets(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("skills")
+                .executes(ctx -> openSkills(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("bags")
+                .executes(ctx -> openBags(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("fasttravel")
+                .executes(ctx -> openFastTravel(ctx.getSource())));
+        dispatcher.register(Commands.literal("ft")
+                .executes(ctx -> openFastTravel(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("settings")
+                .executes(ctx -> openSettings(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("maddox")
+                .executes(ctx -> openMaddox(ctx.getSource())));
+        dispatcher.register(Commands.literal("slayer")
+                .executes(ctx -> openMaddox(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("catalog")
+                .executes(ctx -> openCatalog(ctx.getSource())));
+        dispatcher.register(Commands.literal("sandbox")
+                .executes(ctx -> openCatalog(ctx.getSource())));
+
         dispatcher.register(Commands.literal("loadout")
                 .executes(ctx -> openLoadouts(ctx.getSource()))
                 .then(Commands.literal("list")
@@ -95,6 +129,41 @@ public final class LoadoutCommands {
 
     private static int openTuning(CommandSourceStack source) throws CommandSyntaxException {
         StatsTuningGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openPets(CommandSourceStack source) throws CommandSyntaxException {
+        PetsGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openSkills(CommandSourceStack source) throws CommandSyntaxException {
+        SkillsGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openBags(CommandSourceStack source) throws CommandSyntaxException {
+        BagsGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openFastTravel(CommandSourceStack source) throws CommandSyntaxException {
+        WarpGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openSettings(CommandSourceStack source) throws CommandSyntaxException {
+        SettingsGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openMaddox(CommandSourceStack source) throws CommandSyntaxException {
+        MaddoxGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openCatalog(CommandSourceStack source) throws CommandSyntaxException {
+        SandboxCatalogGui.open(source.getPlayerOrException());
         return 1;
     }
 
