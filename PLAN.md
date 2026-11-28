@@ -105,9 +105,9 @@ catgirlclaude.slayersim/
 ## 2. Implementation Plan (Phases / Milestones)
 
 ### Phase 0: Skeleton Polish & Technical Foundations
-- [ ] Verify `./gradlew build` succeeds on the initial skeleton (`MC 26.1`, `Fabric 0.20.1`, `Java 25`).
-- [ ] Build the zero-dependency `ServerGui` wrapper (over `ChestMenu` / `SimpleContainer`, item theft protection, left/right/shift click handling) and `SkyblockIcons` with `Skyblock Font` glyph mappings.
-- [ ] Configure JUnit 5 unit testing infrastructure in `testImplementation` for the `stats` and `combat` modules.
+- [x] Verify `./gradlew build` succeeds on the initial skeleton (`MC 26.1`, `Fabric 0.20.1`, `Java 25`).
+- [x] Build the zero-dependency `ServerGui` wrapper (over `ChestMenu` / `SimpleContainer`, item theft protection, left/right/shift click handling) and `SkyblockIcons` with `Skyblock Font` glyph mappings.
+- [x] Configure JUnit 5 unit testing infrastructure in `testImplementation` for the `stats` and `combat` modules.
 - [ ] Fill out metadata in `fabric.mod.json` (description, author, preserve `"environment": "*"`), and remove `ExampleMixin` once real mixins are introduced.
 
 ### Phase 1: Player Profile, Stats, and Combat Core

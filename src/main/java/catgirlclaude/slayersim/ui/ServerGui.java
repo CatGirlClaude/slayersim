@@ -1,0 +1,205 @@
+package catgirlclaude.slayersim.ui;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Zero-dependency server-side chest GUI wrapper over vanilla {@link ChestMenu}.
+ *
+ * <p>Prevents item extraction, insertion, shift-clicking, number-key swapping, and
+ * drag-splitting across both GUI slots and the player's inventory while open.</p>
+ */
+public class ServerGui {
+
+    public static final int COLUMNS = 9;
+
+    public enum ClickAction {
+        LEFT,
+        RIGHT,
+        SHIFT_LEFT,
+        SHIFT_RIGHT,
+        MIDDLE,
+        DROP,
+        OTHER
+    }
+
+    @FunctionalInterface
+    public interface ClickHandler {
+        void onClick(ServerPlayer player, int slot, ClickAction action);
+    }
+
+    private final int rows;
+    private final Component title;
+    private final SimpleContainer container;
+    private final Map<Integer, ClickHandler> handlers = new HashMap<>();
+    private final MenuType<ChestMenu> menuType;
+
+    public ServerGui(int rows, Component title) {
+        if (rows < 1 || rows > 6) {
+            throw new IllegalArgumentException("Chest GUI rows must be between 1 and 6, got " + rows);
+        }
+        this.rows = rows;
+        this.title = Objects.requireNonNull(title, "title");
+        this.container = new SimpleContainer(rows * COLUMNS);
+        this.menuType = menuTypeForRows(rows);
+    }
+
+    public static MenuType<ChestMenu> menuTypeForRows(int rows) {
+        return switch (rows) {
+            case 1 -> MenuType.GENERIC_9x1;
+            case 2 -> MenuType.GENERIC_9x2;
+            case 3 -> MenuType.GENERIC_9x3;
+            case 4 -> MenuType.GENERIC_9x4;
+            case 5 -> MenuType.GENERIC_9x5;
+            case 6 -> MenuType.GENERIC_9x6;
+            default -> throw new IllegalArgumentException("Invalid row count: " + rows);
+        };
+    }
+
+    public int getRows() {
+        return rows;
+    }
+
+    public int getSize() {
+        return rows * COLUMNS;
+    }
+
+    public ServerGui setSlot(int slot, ItemStack stack) {
+        return setSlot(slot, stack, null);
+    }
+
+    public ServerGui setSlot(int slot, ItemStack stack, ClickHandler handler) {
+        checkSlotBounds(slot);
+        container.setItem(slot, stack == null ? ItemStack.EMPTY : stack.copy());
+        if (handler != null) {
+            handlers.put(slot, handler);
+        } else {
+            handlers.remove(slot);
+        }
+        return this;
+    }
+
+    public ServerGui setSlot(int row, int column, ItemStack stack, ClickHandler handler) {
+        if (row < 0 || row >= rows || column < 0 || column >= COLUMNS) {
+            throw new IndexOutOfBoundsException("Invalid grid coordinate (" + row + ", " + column + ") for " + rows + "x9 GUI");
+        }
+        return setSlot(row * COLUMNS + column, stack, handler);
+    }
+
+    public ServerGui fillEmpty(ItemStack filler) {
+        ItemStack copy = filler == null ? ItemStack.EMPTY : filler;
+        for (int i = 0; i < getSize(); i++) {
+            if (container.getItem(i).isEmpty()) {
+                container.setItem(i, copy.copy());
+            }
+        }
+        return this;
+    }
+
+    public ServerGui fillBorder(ItemStack border) {
+        ItemStack copy = border == null ? ItemStack.EMPTY : border;
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < COLUMNS; c++) {
+                if (r == 0 || r == rows - 1 || c == 0 || c == COLUMNS - 1) {
+                    int slot = r * COLUMNS + c;
+                    if (container.getItem(slot).isEmpty()) {
+                        container.setItem(slot, copy.copy());
+                    }
+                }
+            }
+        }
+        return this;
+    }
+
+    public ServerGui clear() {
+        container.clearContent();
+        handlers.clear();
+        return this;
+    }
+
+    public void open(ServerPlayer player) {
+        player.openMenu(new SimpleMenuProvider(
+                (containerId, playerInventory, p) -> new ReadOnlyChestMenu(containerId, playerInventory),
+                title
+        ));
+    }
+
+    public static ItemStack glassPaneFiller() {
+        ItemStack pane = new ItemStack(Items.BLACK_STAINED_GLASS_PANE);
+        pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        return pane;
+    }
+
+    private void checkSlotBounds(int slot) {
+        if (slot < 0 || slot >= getSize()) {
+            throw new IndexOutOfBoundsException("Slot " + slot + " out of bounds [0, " + getSize() + ")");
+        }
+    }
+
+    private ClickAction resolveAction(int button, ContainerInput input) {
+        return switch (input) {
+            case PICKUP -> button == 1 ? ClickAction.RIGHT : ClickAction.LEFT;
+            case QUICK_MOVE -> button == 1 ? ClickAction.SHIFT_RIGHT : ClickAction.SHIFT_LEFT;
+            case CLONE -> ClickAction.MIDDLE;
+            case THROW -> ClickAction.DROP;
+            default -> ClickAction.OTHER;
+        };
+    }
+
+    private final class ReadOnlyChestMenu extends ChestMenu {
+
+        private ReadOnlyChestMenu(int containerId, Inventory playerInventory) {
+            super(ServerGui.this.menuType, containerId, playerInventory, ServerGui.this.container, ServerGui.this.rows);
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+            return false;
+        }
+
+        @Override
+        public boolean canDragTo(Slot slot) {
+            return false;
+        }
+
+        @Override
+        public void clicked(int slotId, int button, ContainerInput input, Player player) {
+            if (!(player instanceof ServerPlayer serverPlayer)) {
+                return;
+            }
+            if (slotId >= 0 && slotId < ServerGui.this.getSize()) {
+                ClickHandler handler = handlers.get(slotId);
+                if (handler != null) {
+                    handler.onClick(serverPlayer, slotId, resolveAction(button, input));
+                }
+            }
+            setCarried(ItemStack.EMPTY);
+            sendAllDataToRemote();
+        }
+    }
+}
