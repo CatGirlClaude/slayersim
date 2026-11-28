@@ -34,26 +34,46 @@ import java.util.function.Consumer;
 public final class MenuIcons {
 
     public static final String TEX_CHOCOLATE_RABBIT = "9a815398e7da89b1bc08f646cafc8e7b813da0be0eec0cce6d3eff5207801026";
-    public static final String TEX_SKYBLOCK_LEVEL = "2e2cc42015e6678f8fd49ccc01fbf787f1ba2c32bcf559a015332fc5db50";
-    public static final String TEX_BAGS = "961a918c0c49ba8d053e522cb91abc74689367b4d8aa06bfc1ba9154730985ff";
+    public static final String TEX_SKYBLOCK_LEVEL = "3255327dd8e90afad681a19231665bea2bd06065a09d77ac1408837f9e0b242";
+    public static final String TEX_BAGS = "1a11a7f11bcd5784903c5201d08261c4df8379109d6e611c1cd3ededf031afed";
     public static final String TEX_PERSONAL_BANK = "e36e94f6c34a35465fce4a90f2e25976389eb9709a12273574ff70fd4daa6852";
-    public static final String TEX_GLOBE = "438cf3f8e54afc3b3f91d20a49f324dca1486007fe545399055524c17941f4dc";
-    public static final String TEX_POTION_BAG = "9f8b82427b260d0a61e6483fc3b2c35a585851e08a9a9df372548b4168cc817c";
-    public static final String TEX_QUIVER = "4cb3acdc11ca747bf710e59f4c8e9b3d949fdd364c6869831ca878f0763d1787";
+    public static final String TEX_FAST_TRAVEL = "35f4b40cef9e017cd4112d26b62557f8c1d5b189da2e99534222bc8cec7d9196";
+    public static final String TEX_GLOBE = TEX_FAST_TRAVEL;
+    public static final String TEX_POTION_BAG = "2fc626b3a12d099c44da04b5f15c95f2e360e0789bccecf842ef09c72b93d842";
+    public static final String TEX_QUIVER = "44e1843df8f91a7033e4c810f10b003e07ade5100079ac44df74a4e46a489447";
     public static final String TEX_FISHING_BAG = "eb8e297df6b8dffcf135dba84ec792d420ad8ecb458d144288572a84603b1631";
     public static final String TEX_SACK_OF_SACKS = "80a077e248d142772ea800864f8c578b9d36885b29daf836b64a706882b6ec10";
 
-    // Verified NEU-REPO Mojang texture hashes
+    // Verified reference/guis/ & NEU-REPO Mojang texture hashes
     public static final String TEX_TRICK_OR_TREAT_BAG = "140cc900e59791c8a87bcb4fc312c534384278ae9bb1486abe871430a7b333de";
     public static final String TEX_RECOMBOBULATOR = "57ccd36dc8f72adcb1f8c8e61ee82cd96ead140cf2a16a1366be9b5a8e3cc3fc";
-    public static final String TEX_PET_ENDERMAN = "9f31c9b5a2bfe7443645b4e7e8ea408b04d554a9200b00afd574ce924b555ecb";
+    public static final String TEX_DUNGEONEERING = "9b56895b9659896ad647f58599238af532d46db9c1b0389b8bbeb70999dab33d";
+    public static final String TEX_SLAYER_ICON = "738c687dd8887c509d55865ebb62ab6087ef743e9425cd5dc6b4c7b93b747ff2";
+    public static final String TEX_AUTOPET = "c316a8b96cb9aeea5140dd936c6ebb964efcbfd71ae217d9f70888efb14e7c0";
+    public static final String TEX_LEARN_POWER = "71e1f6162db42245639609f728a4e134ed7bd7de3c15a7792d219a6e2a9db";
+    public static final String TEX_CRIT_DAMAGE = "d44c1edf86db0023de6aa81e9bb65aec6003641db917add654d8ac6decddb370";
+    public static final String TEX_CRIT_CHANCE = "30a5bc72f376faf865f3e017d93303384ebfbded4cdf2a6491a2617fbe31f625";
+    public static final String TEX_TUNING_T1 = "23cee6681755ce2612bd7a0b25a4ae6a93bd299763263373a69d8528f6ce124d";
+    public static final String TEX_TUNING_T2 = "42d9b28bb735825d1e0a5d439e0b8247b3455476806660a1b38bc834a208eab";
+    public static final String TEX_TUNING_T3 = "afada40fa45322e4b52a20094a692b6013ecd5999328b2c86d7b06bfeeb65506";
+    public static final String TEX_TUNING_T4 = "f79f9b3d83b26ccf233b6e3c14d69f6b1b74e8bd4d1db49ddc29898d15787ac";
+    public static final String TEX_LOCKED_SLOT = "e9deec3ce870eb98a80937ea97134c0e337cd545d51c4eb80929ef4bba5438fe";
+    public static final String TEX_HOTF = "5ef539b165125cfa46b06ffb9659e7cf89084bbd3ede1b314edc8f443343d61c";
+    public static final String TEX_HOTM = "86f06eaa3004aeed09b3d5b45d976de584e691c0e9cade133635de93d23b9edb";
+    public static final String TEX_PERSONAL_SETTINGS = "ff07ce87dc711f5ebbf047765d76d79e93f716adf8aed69ff3e3876158b7552b";
+    public static final String TEX_HUB = "d7cc6687423d0570d556ac53e0676cb563bbdd9717cd8269bdebed6f6d4e7bf8";
+    public static final String TEX_THE_END = "1cab25554cc4fb74518073f0a96c59905c014e5cf638420e46f3ec47f1cfae68";
+    public static final String TEX_CRIMSON_ISLE = "64457b2d7acf522d1912f0d6c6139440ba9d333a6bf61a2e9440e7fb3788939e";
+    public static final String TEX_DRAGONS_NEST = "ecf1b3540fd2f603ccf42677c8e8cae7cffb0e1ae23c61c522298ec44d312dcc";
+    public static final String TEX_VOID_SEPULTURE = "eb07594e2df273921a77c101d0bfdfa1115abed5b9b2029eb496ceba9bdbb4b3";
+    public static final String TEX_PET_ENDERMAN = "8fff41e1afc597b14f77b8e44e2a134dabe161a1526ade80e6290f2df331dc11";
     public static final String TEX_PET_ENDER_DRAGON = "aec3ff563290b13ff3bcc36898af7eaa988b6cc18dc254147f58374afe9b21b9";
     public static final String TEX_PET_GOLDEN_DRAGON = "2e9f9b1fc014166cb46a093e5349b2bf6edd201b680d62e48dbf3af9b0459116";
     public static final String TEX_PET_BLAZE = "b78ef2e4cf2c41a2d14bfde9caff10219f5b1bf5b35a49eb51c6467882cb5f0";
     public static final String TEX_PET_SUBZERO_WISP = "7a0eb37e58c942eca4d33ab44e26eb1910c783788510b0a53b6f4d18881e237e";
     public static final String TEX_PET_BLACK_CAT = "8282b5a9bbe2cd3223724023cd4f6ad413f5bb9e0edef81700b8afc3072d04a5";
 
-    private static final int PROGRESS_BAR_DASHES = 20;
+    private static final int PROGRESS_BAR_SPACES = 25;
 
     private MenuIcons() {
     }
@@ -67,6 +87,10 @@ public final class MenuIcons {
     }
 
     public static ItemStack button(Item item, Component customName, List<Component> lore, boolean glint) {
+        return button(item, 1, customName, lore, glint);
+    }
+
+    public static ItemStack button(Item item, int count, Component customName, List<Component> lore, boolean glint) {
         ItemStack stack = new ItemStack(item);
         stack.set(DataComponents.CUSTOM_NAME, customName);
         if (lore != null && !lore.isEmpty()) {
@@ -80,6 +104,16 @@ public final class MenuIcons {
         if (glint) {
             stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         }
+        int clamped = Math.clamp(count, 1, 99);
+        if (clamped > 64) {
+            stack.set(DataComponents.MAX_STACK_SIZE, 99);
+        }
+        stack.setCount(clamped);
+        return stack;
+    }
+
+    public static ItemStack enchantGlint(ItemStack stack) {
+        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         return stack;
     }
 
@@ -173,17 +207,41 @@ public final class MenuIcons {
     }
 
     public static Component progressBar(double percent, Component trailing) {
+        return skyblockBar(percent, PROGRESS_BAR_SPACES, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE, trailing);
+    }
+
+    public static Component skyblockBar(
+            double percent,
+            int totalSpaces,
+            ChatFormatting filledColor,
+            ChatFormatting emptyColor,
+            Component trailing
+    ) {
         double clamped = Math.clamp(percent, 0.0, 100.0);
-        int filled = (int) Math.round((clamped / 100.0) * PROGRESS_BAR_DASHES);
-        int empty = PROGRESS_BAR_DASHES - filled;
-        MutableComponent bar = line(
-                text("-".repeat(filled), ChatFormatting.DARK_GREEN),
-                text("-".repeat(empty), ChatFormatting.WHITE)
-        );
+        int filled = (int) Math.round((clamped / 100.0) * totalSpaces);
+        int empty = Math.max(0, totalSpaces - filled);
+        MutableComponent bar = Component.empty().setStyle(Style.EMPTY.withItalic(false));
+        if (filled > 0) {
+            bar.append(Component.literal(" ".repeat(filled))
+                    .setStyle(Style.EMPTY.withItalic(false).withBold(true).withStrikethrough(true).withColor(filledColor)));
+        }
+        if (empty > 0) {
+            bar.append(Component.literal(" ".repeat(empty))
+                    .setStyle(Style.EMPTY.withItalic(false).withBold(true).withStrikethrough(true).withColor(emptyColor)));
+        }
         if (trailing != null) {
             bar.append(text(" ", ChatFormatting.GRAY)).append(trailing);
         }
         return bar;
+    }
+
+    public static ItemStack closeButton() {
+        return button(Items.BARRIER, "Close", ChatFormatting.RED, List.of());
+    }
+
+    public static ItemStack backButton(String destination) {
+        return button(Items.ARROW, "Go Back", ChatFormatting.GREEN,
+                List.of(plain("To " + destination, ChatFormatting.GRAY)));
     }
 
     public static ChatFormatting skyblockLevelColor(int level) {

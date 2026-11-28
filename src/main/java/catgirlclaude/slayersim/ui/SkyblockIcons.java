@@ -59,6 +59,12 @@ public final class SkyblockIcons {
     public static final String COMBAT_SKILL = String.valueOf(Pua.SKILL_COMBAT);
     public static final String SLAYER_SKILL = SKULL;
 
+    public static final String ANIMAL = String.valueOf(Pua.MOB_ANIMAL);
+    public static final String ARTHROPOD = String.valueOf(Pua.MOB_ARTHROPOD);
+    public static final String ENDER = String.valueOf(Pua.MOB_ENDER);
+    public static final String INFERNAL = String.valueOf(Pua.MOB_INFERNAL);
+    public static final String UNDEAD = String.valueOf(Pua.MOB_UNDEAD);
+
     /**
      * Vanilla-safe legacy Unicode equivalents for environments without the Skyblock Font resource pack.
      */
@@ -158,6 +164,11 @@ public final class SkyblockIcons {
         public static final char MOB_RANGE_START = '\uE070';
         public static final char MOB_RANGE_END = '\uE087';
 
+        public static final char MOB_ANIMAL = '\uE071';
+        public static final char MOB_ARTHROPOD = '\uE074';
         public static final char STAT_TRACKING = '\uE077';
+        public static final char MOB_ENDER = '\uE078';
+        public static final char MOB_INFERNAL = '\uE07C';
+        public static final char MOB_UNDEAD = '\uE084';
     }
 }

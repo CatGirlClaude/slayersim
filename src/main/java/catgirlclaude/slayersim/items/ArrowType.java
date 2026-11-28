@@ -54,6 +54,22 @@ public enum ArrowType {
                     line(txt("You will lose ", ChatFormatting.GRAY), txt("10%", ChatFormatting.RED), txt(" of your ", ChatFormatting.GRAY), txt(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED), txt(" if", ChatFormatting.GRAY)),
                     line(txt("you are in the explosion.", ChatFormatting.GRAY))
             )),
+    GLUE("glue_arrow", "Glue Arrow", Rarity.RARE, 15.0, 0.0, 20_000.0,
+            "Prevents victims from walking for 1.5s when hit.",
+            "Stuck in goo",
+            List.of(
+                    line(txt("Prevents victims from walking for", ChatFormatting.GRAY)),
+                    line(txt("1.5s ", ChatFormatting.DARK_GREEN), txt("when hit.", ChatFormatting.GRAY)),
+                    line(txt("6s cooldown per victim", ChatFormatting.DARK_GRAY))
+            )),
+    NANSORB("nansorb_arrow", "Nansorb Arrow", Rarity.RARE, 5.0, 0.0, 35_000.0,
+            "Piercing hits deal +7.5% more damage per target.",
+            "Skewer",
+            List.of(
+                    line(txt("Hits through ", ChatFormatting.GRAY), txt("Piercing ", ChatFormatting.BLUE), txt("deal ", ChatFormatting.GRAY), txt("+7.5%", ChatFormatting.RED)),
+                    line(txt("damage than the previous one, up to", ChatFormatting.GRAY)),
+                    line(txt("5 ", ChatFormatting.YELLOW), txt("victims.", ChatFormatting.GRAY))
+            )),
     MAGMA("magma_arrow", "Magma Arrow", Rarity.EPIC, 40.0, 10.0, 50_000.0,
             "+40 Damage & +10% Crit Chance when shot.", null, List.of());
 

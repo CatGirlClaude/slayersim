@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -13,10 +14,13 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 
@@ -190,9 +194,16 @@ public class ServerGui {
         ));
     }
 
+    public static final TooltipDisplay HIDDEN_TOOLTIP = new TooltipDisplay(true, new LinkedHashSet<>());
+
     public static ItemStack glassPaneFiller() {
-        ItemStack pane = new ItemStack(Items.BLACK_STAINED_GLASS_PANE);
-        pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        return hiddenTooltipPane(Items.BLACK_STAINED_GLASS_PANE);
+    }
+
+    public static ItemStack hiddenTooltipPane(Item item) {
+        ItemStack pane = new ItemStack(item);
+        pane.set(DataComponents.CUSTOM_NAME, Component.literal("").setStyle(Style.EMPTY.withItalic(false)));
+        pane.set(DataComponents.TOOLTIP_DISPLAY, HIDDEN_TOOLTIP);
         return pane;
     }
 

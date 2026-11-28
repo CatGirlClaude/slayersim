@@ -21,13 +21,17 @@ public final class AccessoryBag {
             Codec.STRING.listOf().optionalFieldOf("accessories", List.of()).forGetter(AccessoryBag::getAccessoryIds),
             Codec.INT.optionalFieldOf("sandbox_mp_override").forGetter(AccessoryBag::getSandboxMagicalPowerOverride),
             Codec.STRING.optionalFieldOf("power_stone", "hurtful").forGetter(AccessoryBag::getSelectedPowerStone),
-            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("tuning_points", Map.of()).forGetter(AccessoryBag::getTuningPoints)
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("tuning_points", Map.of()).forGetter(AccessoryBag::getTuningPoints),
+            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.INT))
+                    .optionalFieldOf("tuning_templates", Map.of())
+                    .forGetter(AccessoryBag::getTuningTemplates)
     ).apply(instance, AccessoryBag::new));
 
     private final List<String> accessoryIds;
     private Optional<Integer> sandboxMagicalPowerOverride;
     private String selectedPowerStone;
     private final Map<String, Integer> tuningPoints;
+    private final Map<String, Map<String, Integer>> tuningTemplates;
 
     public AccessoryBag(
             List<String> accessoryIds,
@@ -35,14 +39,32 @@ public final class AccessoryBag {
             String selectedPowerStone,
             Map<String, Integer> tuningPoints
     ) {
+        this(accessoryIds, sandboxMagicalPowerOverride, selectedPowerStone, tuningPoints, Map.of());
+    }
+
+    public AccessoryBag(
+            List<String> accessoryIds,
+            Optional<Integer> sandboxMagicalPowerOverride,
+            String selectedPowerStone,
+            Map<String, Integer> tuningPoints,
+            Map<String, Map<String, Integer>> tuningTemplates
+    ) {
         this.accessoryIds = new ArrayList<>(accessoryIds);
         this.sandboxMagicalPowerOverride = sandboxMagicalPowerOverride == null ? Optional.empty() : sandboxMagicalPowerOverride;
         this.selectedPowerStone = selectedPowerStone == null ? "none" : selectedPowerStone;
         this.tuningPoints = new LinkedHashMap<>(tuningPoints);
+        this.tuningTemplates = new LinkedHashMap<>();
+        if (tuningTemplates != null) {
+            tuningTemplates.forEach((slotKey, map) -> {
+                if (map != null) {
+                    this.tuningTemplates.put(slotKey, new LinkedHashMap<>(map));
+                }
+            });
+        }
     }
 
     public static AccessoryBag empty() {
-        return new AccessoryBag(List.of(), Optional.empty(), "hurtful", Map.of());
+        return new AccessoryBag(List.of(), Optional.empty(), "hurtful", Map.of(), Map.of());
     }
 
     public List<String> getAccessoryIds() {
@@ -121,5 +143,28 @@ public final class AccessoryBag {
         if (replacement != null) {
             replacement.forEach(this::setTuningPoints);
         }
+    }
+
+    public Map<String, Map<String, Integer>> getTuningTemplates() {
+        Map<String, Map<String, Integer>> copy = new LinkedHashMap<>();
+        tuningTemplates.forEach((k, v) -> copy.put(k, Collections.unmodifiableMap(v)));
+        return Collections.unmodifiableMap(copy);
+    }
+
+    public Map<String, Integer> getTuningTemplate(int templateIndex) {
+        Map<String, Integer> found = tuningTemplates.get(Integer.toString(templateIndex));
+        return found == null ? Map.of() : Collections.unmodifiableMap(found);
+    }
+
+    public void saveTuningTemplate(int templateIndex, Map<String, Integer> points) {
+        Map<String, Integer> copy = new LinkedHashMap<>();
+        if (points != null) {
+            points.forEach((k, v) -> {
+                if (v != null && v > 0) {
+                    copy.put(k, v);
+                }
+            });
+        }
+        tuningTemplates.put(Integer.toString(templateIndex), copy);
     }
 }

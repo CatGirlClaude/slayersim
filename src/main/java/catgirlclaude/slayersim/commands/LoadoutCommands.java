@@ -56,6 +56,8 @@ public final class LoadoutCommands {
                 .executes(ctx -> openEquipment(ctx.getSource())));
         dispatcher.register(Commands.literal("eq")
                 .executes(ctx -> openEquipment(ctx.getSource())));
+        dispatcher.register(Commands.literal("stats")
+                .executes(ctx -> openEquipment(ctx.getSource())));
 
         dispatcher.register(Commands.literal("maxwell")
                 .executes(ctx -> openMaxwell(ctx.getSource())));
@@ -63,6 +65,8 @@ public final class LoadoutCommands {
                 .executes(ctx -> openMaxwell(ctx.getSource())));
         dispatcher.register(Commands.literal("mp")
                 .executes(ctx -> openMaxwell(ctx.getSource())));
+        dispatcher.register(Commands.literal("accessorybag")
+                .executes(ctx -> openAccessoryBag(ctx.getSource())));
 
         dispatcher.register(Commands.literal("tuning")
                 .executes(ctx -> openTuning(ctx.getSource())));
@@ -83,6 +87,8 @@ public final class LoadoutCommands {
 
         dispatcher.register(Commands.literal("settings")
                 .executes(ctx -> openSettings(ctx.getSource())));
+        dispatcher.register(Commands.literal("viewsettings")
+                .executes(ctx -> openSettings(ctx.getSource())));
 
         dispatcher.register(Commands.literal("maddox")
                 .executes(ctx -> openMaddox(ctx.getSource())));
@@ -93,6 +99,9 @@ public final class LoadoutCommands {
                 .executes(ctx -> openCatalog(ctx.getSource())));
         dispatcher.register(Commands.literal("sandbox")
                 .executes(ctx -> openCatalog(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("loadouts")
+                .executes(ctx -> openLoadouts(ctx.getSource())));
 
         dispatcher.register(Commands.literal("loadout")
                 .executes(ctx -> openLoadouts(ctx.getSource()))
@@ -124,6 +133,11 @@ public final class LoadoutCommands {
 
     private static int openMaxwell(CommandSourceStack source) throws CommandSyntaxException {
         AccessoryBagGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openAccessoryBag(CommandSourceStack source) throws CommandSyntaxException {
+        AccessoryBagGui.openBag(source.getPlayerOrException(), 0);
         return 1;
     }
 
