@@ -215,7 +215,7 @@ catgirlclaude.slayersim/
   - All remaining slots filled with black stained glass panes.
 - [x] **`/help` command**: Add `/help` displaying the full list of SlayerSim commands with brief descriptions.
 - [ ] **Correct Hub spawn location**: Move the Hub spawn point in `IslandRegistry` / `WarpManager` to the authentic location in front of the Community Center, facing the Private Island portal.
-- [ ] **Easy NPC system**: Add a lightweight server-side NPC framework (entity/display + skin/nametag + right-click interaction callbacks) for placing interactive SkyBlock NPCs across islands.
+- [x] **Easy NPC system**: Add a lightweight server-side NPC framework (entity/display + skin/nametag + right-click interaction callbacks) for placing interactive SkyBlock NPCs across islands.
 - [x] **Classic Armor Stand nametag style for damage splashes**: Keep using `Display.TextDisplay` in `DamageNumbers`, but configure its rendering properties (background, shadow/see-through, billboarding, scale) so damage splashes look like classic Minecraft armor stand nametags.
 - [ ] **Optional client-side layer, revamped title screen & dedicated SkyBlock world**:
   - Add a non-vital `client/` module (`catgirlclaude.slayersim.client`, `client` entrypoint in `fabric.mod.json`) that is never a backbone for core gameplay.
@@ -223,8 +223,8 @@ catgirlclaude.slayersim/
   - Scope SlayerSim to **one persistent dedicated SkyBlock world** rather than injecting SkyBlock into every singleplayer world.
   - On first entry into SkyBlock, spawn the player on **Private Island** (`slayersim:private_island`) with a welcome message; on subsequent entries, spawn the player at the **spawn point of whichever island they last left on**.
 - [ ] **Detailed console logging system**: Add structured, configurable console logging for player and server actions (warps, GUI/menu actions, item equips/abilities, combat events, profile saves/loads, Slayer/mob lifecycle) with clean category prefixes and verbosity controls.
-- [ ] **The Hex (`/hex`)**: Implement Hypixel SkyBlock's Hex upgrade GUI (reforges, enchantments, HPB/FPB, Recombobulator, Art of War, gemstones, etc.) as a core upgrading interface, plus a command toggle (e.g., free-Hex / sandbox-Hex mode) that lets players apply upgrades without needing to own the upgrade items.
-- [ ] **Centauri Sandbox NPC/GUI (1:1 main game separation)**: Consolidate sandbox controls (item spawning, Combat/Slayer XP, Magical Power presets, coins, toggles) into a dedicated **Centauri** NPC & GUI modeled after Alpha Hypixel Network so the main SkyBlock menus and gameplay remain 1:1 with live Hypixel SkyBlock.
+- [x] **The Hex (`/hex`)**: Implement Hypixel SkyBlock's Hex upgrade GUI (reforges, enchantments, HPB/FPB, Recombobulator, Art of War, gemstones, etc.) as a core upgrading interface, plus a command toggle (e.g., free-Hex / sandbox-Hex mode) that lets players apply upgrades without needing to own the upgrade items.
+- [x] **Centauri Sandbox NPC/GUI (1:1 main game separation)**: Consolidate sandbox controls (item spawning, Combat/Slayer XP, Magical Power presets, coins, toggles) into a dedicated **Centauri** NPC & GUI modeled after Alpha Hypixel Network so the main SkyBlock menus and gameplay remain 1:1 with live Hypixel SkyBlock.
 - [ ] **Static website wiki**: Build a detailed static HTML/CSS/JS documentation wiki (no PHP/backend server required — opens directly in a browser or deploys cleanly to GitHub Pages) covering SlayerSim's mechanics, items, commands, stats/formulas, islands, NPCs, and Slayers.
 
 ---

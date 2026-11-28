@@ -22,7 +22,8 @@ public final class SkyblockProfile {
             EquipmentStorage.CODEC.optionalFieldOf("equipment", EquipmentStorage.empty()).forGetter(SkyblockProfile::getEquipmentStorage),
             LoadoutStorage.CODEC.optionalFieldOf("loadouts", LoadoutStorage.empty()).forGetter(SkyblockProfile::getLoadoutStorage),
             Codec.BOOL.optionalFieldOf("sandbox_mode", true).forGetter(SkyblockProfile::isSandboxMode),
-            Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat)
+            Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat),
+            Codec.BOOL.optionalFieldOf("free_hex", true).forGetter(SkyblockProfile::isFreeHexMode)
     ).apply(instance, SkyblockProfile::new));
 
     private double combatXp;
@@ -35,6 +36,7 @@ public final class SkyblockProfile {
     private final LoadoutStorage loadoutStorage;
     private boolean sandboxMode;
     private boolean verboseCombat;
+    private boolean freeHexMode;
     private transient Runnable dirtyCallback;
 
     public SkyblockProfile(
@@ -47,7 +49,8 @@ public final class SkyblockProfile {
             EquipmentStorage equipmentStorage,
             LoadoutStorage loadoutStorage,
             boolean sandboxMode,
-            boolean verboseCombat
+            boolean verboseCombat,
+            boolean freeHexMode
     ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.slayerXp = new EnumMap<>(SlayerType.class);
@@ -62,6 +65,7 @@ public final class SkyblockProfile {
         this.loadoutStorage = loadoutStorage == null ? LoadoutStorage.empty() : loadoutStorage;
         this.sandboxMode = sandboxMode;
         this.verboseCombat = verboseCombat;
+        this.freeHexMode = freeHexMode;
     }
 
     public static SkyblockProfile createDefault() {
@@ -75,7 +79,8 @@ public final class SkyblockProfile {
                 EquipmentStorage.empty(),
                 LoadoutStorage.empty(),
                 true,
-                false
+                false,
+                true
         );
     }
 
@@ -183,6 +188,15 @@ public final class SkyblockProfile {
 
     public void setVerboseCombat(boolean verboseCombat) {
         this.verboseCombat = verboseCombat;
+        markDirty();
+    }
+
+    public boolean isFreeHexMode() {
+        return freeHexMode;
+    }
+
+    public void setFreeHexMode(boolean freeHexMode) {
+        this.freeHexMode = freeHexMode;
         markDirty();
     }
 }

@@ -29,13 +29,13 @@ public final class HelpCommand {
                 section("SkyBlock Menus",
                         "/sb, /sbmenu - Open SkyBlock Menu | /skills, /bags, /pets, /settings"),
                 section("Gear & Stats GUIs",
-                        "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /fasttravel (/ft), /maddox (/slayer), /catalog (/sandbox)"),
+                        "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /fasttravel (/ft), /maddox (/slayer), /hex, /centauri, /catalog"),
                 section("Warps & Islands",
                         "/warp <loc>, /warps, /warp set <loc> | Direct: /hub, /is, /end, /drag, /sepulture, /crimson, /smoldering, /scarleton"),
                 section("Items & Upgrades",
-                        "/item list | give <id> | reforge <id> | enchant <id> <lvl> | hpb <0-15> | recomb | aow | gem <slot> <type> <qual> | max"),
-                section("Loadouts",
-                        "/loadout [list | save <name> | load <name> | delete <name>]"),
+                        "/hex [free [on|off]] | /item list | give <id> | reforge | enchant | hpb | recomb | aow | gem | max"),
+                section("Loadouts & NPCs",
+                        "/loadout [list|save|load|delete <name>] | /npc [list|tp <id>|respawn]"),
                 section("Mobs & Debug",
                         "/mob spawn <type>, /mob zones | /slayersim stats | verbose | combat <0-60>")
         );

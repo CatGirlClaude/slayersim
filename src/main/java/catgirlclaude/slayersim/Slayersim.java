@@ -8,11 +8,13 @@ import catgirlclaude.slayersim.commands.HelpCommand;
 import catgirlclaude.slayersim.commands.ItemCommands;
 import catgirlclaude.slayersim.commands.LoadoutCommands;
 import catgirlclaude.slayersim.commands.MobCommands;
+import catgirlclaude.slayersim.commands.NpcAndHexCommands;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
+import catgirlclaude.slayersim.npc.NpcManager;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -43,6 +45,8 @@ public class Slayersim implements ModInitializer {
         ItemRegistry.registerDefaults();
         SkyblockMenuItem.register();
         AbilityDispatcher.register();
+        NpcManager.registerDefaults();
+        NpcManager.registerEvents();
 
         WarpManager.registerIslandChangeListener((player, island) -> {
             ScoreboardManager.updatePlayer(player);
@@ -56,6 +60,7 @@ public class Slayersim implements ModInitializer {
             LoadoutCommands.register(dispatcher);
             WarpManager.registerCommands(dispatcher);
             MobCommands.register(dispatcher);
+            NpcAndHexCommands.register(dispatcher);
         });
 
         ServerLifecycleEvents.SERVER_STARTING.register(WorldImportManager::onServerStarting);
@@ -103,9 +108,14 @@ public class Slayersim implements ModInitializer {
                 }
             }
             MobSpawnerManager.tick(server);
+            NpcManager.tick(server);
             DamageEngine.tickFerocityQueue(server);
             DamageNumbers.tick(server);
         });
+
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
+                NpcManager.onEntityLoad(entity)
+        );
 
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
                 MobHealthManager.remove(entity.getUUID())
@@ -121,6 +131,7 @@ public class Slayersim implements ModInitializer {
             TabListManager.clearAll();
             MobHealthManager.clear();
             MobSpawnerManager.clearRuntime();
+            NpcManager.clearRuntime(server);
             DamageNumbers.clearAll();
             DamageEngine.clearFerocityQueue();
         });

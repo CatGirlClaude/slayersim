@@ -91,5 +91,8 @@ class UiFormattingTest {
         assertTrue(combined.contains("/loadout"));
         assertTrue(combined.contains("/mob"));
         assertTrue(combined.contains("/slayersim"));
+        assertTrue(combined.contains("/hex"));
+        assertTrue(combined.contains("/centauri"));
+        assertTrue(combined.contains("/npc"));
     }
 }

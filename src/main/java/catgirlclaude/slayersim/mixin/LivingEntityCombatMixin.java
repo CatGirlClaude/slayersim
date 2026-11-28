@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.mixin;
 
 import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.PlayerDeathHandler;
+import catgirlclaude.slayersim.npc.NpcManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -33,6 +34,10 @@ public abstract class LivingEntityCombatMixin {
         }
 
         LivingEntity self = (LivingEntity) (Object) this;
+        if (NpcManager.isNpc(self)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (self instanceof ServerPlayer targetPlayer) {
             if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) {
                 PlayerDeathHandler.handleDeath(targetPlayer, null);

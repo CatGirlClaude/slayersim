@@ -3,7 +3,6 @@ package catgirlclaude.slayersim.ui.menu;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
-import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -75,17 +74,9 @@ public final class SkillsGui {
                         MenuIcons.plain(String.format(Locale.ROOT, "Warrior Bonus: +%.0f%% Mob Damage", dmgBonus), ChatFormatting.GRAY),
                         MenuIcons.plain(String.format(Locale.ROOT, "Crit Chance Bonus: +%.1f%%", critBonus), ChatFormatting.BLUE),
                         Component.empty(),
-                        MenuIcons.plain("Left-click: +5 Combat Levels (Sandbox)", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-click: Set Combat 60", ChatFormatting.GOLD)
+                        MenuIcons.plain("Adjust Combat XP via Centauri (/centauri).", ChatFormatting.DARK_GRAY)
                 )
-        ), (p, slot, action) -> {
-            int nextLevel = action == ServerGui.ClickAction.RIGHT
-                    ? CombatXpManager.MAX_LEVEL
-                    : Math.min(CombatXpManager.MAX_LEVEL, combatLevel + 5);
-            profile.setCombatXp(CombatXpManager.getXpForLevel(nextLevel));
-            StatPipeline.invalidate(p.getUUID());
-            open(p);
-        });
+        ));
 
         setPlaceholderSkill(gui, 22, Items.JUNGLE_SAPLING, "Foraging", "Cut trees and forage for other plants to earn Foraging XP!");
         setPlaceholderSkill(gui, 23, Items.FISHING_ROD, "Fishing", "Visit your local pond to fish and earn Fishing XP!");

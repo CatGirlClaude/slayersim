@@ -68,11 +68,7 @@ public final class MenuIcons {
 
     public static ItemStack texturedHead(String textureHash, int count, String title, ChatFormatting titleColor, List<Component> lore) {
         ItemStack stack = button(Items.PLAYER_HEAD, title, titleColor, lore);
-        ImmutableMultimap.Builder<String, Property> builder = ImmutableMultimap.builder();
-        builder.put("textures", new Property("textures", encodeSkinTextureBase64(textureHash)));
-        UUID uuid = UUID.nameUUIDFromBytes(("slayersim:head:" + textureHash).getBytes(StandardCharsets.UTF_8));
-        GameProfile profile = new GameProfile(uuid, "", new PropertyMap(builder.build()));
-        stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+        stack.set(DataComponents.PROFILE, buildTexturedProfile(textureHash));
 
         int clamped = Math.clamp(count, 1, 99);
         if (clamped > 64) {
@@ -80,6 +76,14 @@ public final class MenuIcons {
         }
         stack.setCount(clamped);
         return stack;
+    }
+
+    public static ResolvableProfile buildTexturedProfile(String textureHash) {
+        ImmutableMultimap.Builder<String, Property> builder = ImmutableMultimap.builder();
+        builder.put("textures", new Property("textures", encodeSkinTextureBase64(textureHash)));
+        UUID uuid = UUID.nameUUIDFromBytes(("slayersim:head:" + textureHash).getBytes(StandardCharsets.UTF_8));
+        GameProfile profile = new GameProfile(uuid, "", new PropertyMap(builder.build()));
+        return ResolvableProfile.createResolved(profile);
     }
 
     public static String encodeSkinTextureBase64(String textureHash) {
