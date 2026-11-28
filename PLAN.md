@@ -172,7 +172,18 @@ catgirlclaude.slayersim/
   - *Blaze*: Crimson Armor (Dominus stacks + swipe), Warden Helmet, Firedust / Kindlebane / Pyrochaos Dagger and Twilight / Mawdredge / Deathripper Dagger (right-click attunement swap + passives + Burning Vengeance), SOS / Alert Flare, Wisp's Ice-Flavored Water / Gabagool/Chili buffs (optional).
   - *Shared / Utility*: Hyperion (Wither Impact: teleport + explosion + shield + heal), Aspect of the End / Aspect of the Void (Instant Transmission + Etherwarp), Wand of Atonement, Florid Zombie Sword, Mana Flux / Overflux / Plasmaflux Power Orb, Ragnarock Axe, Gyrokinetic Wand, Ice Spray Wand, Wither Cloak Sword, Maddox Batphone, Equipment (Molten, Implosion Belt, Rift Necklace, Vanquished Ghast Cloak, David's Cloak / Glowstone Gauntlet).
 
-### Phase 6: Enderman Slayer — Voidgloom Seraph (Tiers I–IV)
+### Phase 6: Balance, Integration, End-to-End Testing, and Polish
+- [ ] Verify full singleplayer gameplay on provided worlds (tick performance, effect smoothness, no memory/entity leaks on dimension switches).
+- [ ] Debug/verbose mode (modeled after `/verbose` from `strad-dev/m7`): breakdown of stat and damage calculations to verify accuracy against Hypixel SkyBlock Wiki.
+- [ ] Test all warp commands, world save/load, Slayers, and UI menus.
+
+---
+
+## Side Tracks (Optional / Parallel Slayer Modules)
+
+> Slayers are treated as modular side tracks that can be developed alongside or independently of the core simulator roadmap rather than blocking the main phases.
+
+### Side Track A: Enderman Slayer — Voidgloom Seraph (Tiers I–IV)
 - [ ] **Slayer loop (`SlayerQuestManager`)**: start quest via Maddox / Batphone -> collect Combat XP from Endermen -> miniboss spawn chance (Voidling Devotee, Voidling Radical, Voidcrazed Maniac) -> boss spawn with animation and sound -> 3-minute timer -> drops with Magic Find & RNG Meter -> Slayer XP and level 1–9 unlocks.
 - [ ] **Voidgloom Seraph mechanics** (every figure verified against `hypixelskyblock.minecraft.wiki`):
   - **Malevolent Hitshield** (99%, 66%, 33% HP): tier-dependent hit counter, blocks normal damage, escalating boss DPS while active; accounts for souls / shortbows / ferocity per wiki.
@@ -182,7 +193,7 @@ catgirlclaude.slayersim/
   - **Nukekubi Fixations** (T3–T4): floating heads dealing escalating DPS; destroyed by looking directly at each head briefly.
 - [ ] **Voidgloom Drops**: Null Sphere, Twilight Arrow Poison, Endersnake Rune / Hazmat Enderman / Pocket Espresso Machine, Handy Blood Chalice, Exceedingly Rare Ender Artifact Upgrader, Void Conqueror Enderman Skin, Enchanted Book (Ender Slayer VII / Mana Steal), **Judgement Core**, **Null Atom / Null Ovoid** (crafting).
 
-### Phase 7: Blaze Slayer — Inferno Demonlord (Tiers I–IV)
+### Side Track B: Blaze Slayer — Inferno Demonlord (Tiers I–IV)
 - [ ] **Slayer loop**: start quest -> Combat XP from Blazes / Crimson Isle mobs -> minibosses (Flare Demon, Kindleheart Demon, Burningsoul Demon) -> boss spawn -> drops with Magic Find & RNG Meter -> Slayer XP (levels 1–9).
 - [ ] **Inferno Demonlord mechanics** (every figure verified against `hypixelskyblock.minecraft.wiki`):
   - **Immolate**: passive True Damage aura (scaled by boss HP phase and tier).
@@ -190,11 +201,6 @@ catgirlclaude.slayersim/
   - **Demonsplit** (T2–T4, at HP thresholds e.g. 66%/33% per wiki): splits into **Quazii** (Spirit/Crystal, rotating "ROFLcopter" beam dealing True Damage and healing Quazii) and **Typhoeus** (Ashen/Auric).
   - **Fire Pillar** (T3–T4): fires an orb forming a 4-block pillar; requires 8 left-click hits within 7 seconds (Wisp Pet synergy), otherwise causes an instant lethal explosion.
 - [ ] **Inferno Demonlord Drops**: Derelict Ashe, Lavatears Rune, Mana Disintegrator, Scorched Books, Archfiend Dice, High Class Archfiend Dice, Wilson's Engineering Plans, Subzero Inverter, Duplex/Fire Aspect/Smoldering/Inferno/Habanero Tactics, etc.
-
-### Phase 8: Balance, Integration, End-to-End Testing, and Polish
-- [ ] Verify full singleplayer gameplay on provided worlds (tick performance, effect smoothness, no memory/entity leaks on dimension switches).
-- [ ] Debug/verbose mode (modeled after `/verbose` from `strad-dev/m7`): breakdown of stat and damage calculations to verify accuracy against Hypixel SkyBlock Wiki.
-- [ ] Test all warp commands, world save/load, all tiers of both Slayers, and UI menus.
 
 ### User Todo Backlog (Non-Prioritized — After Core Phases)
 - [ ] **In-place GUI updates**: Refactor `ServerGui` and menu click handlers so changing a single item/value (e.g., updating Sandbox Combat XP) updates slots in-place via `SimpleContainer` / `AbstractContainerMenu` sync instead of opening a new `ChestMenu` (preserving mouse cursor position).
@@ -206,6 +212,10 @@ catgirlclaude.slayersim/
   - Row 3: Slot 29 Bag Head (Bags — Accessory Bag, etc.), Slot 30 Bone (Pets), Slot 31 Crafting Table (Crafting Table), Slot 32 Barrel (Loadouts), Slot 33 Bank Bag Head (Bank)
   - Row 5: Slot 47 Globe Head (Private Island), Slot 48 Name Tag (Profile Switching), Slot 49 Barrier (Close), Slot 50 Redstone Torch (Settings), Slot 51 Cookie (Booster Cookie)
   - All remaining slots filled with black stained glass panes.
+- [ ] **`/help` command**: Add `/help` displaying the full list of SlayerSim commands with brief descriptions.
+- [ ] **Correct Hub spawn location**: Move the Hub spawn point in `IslandRegistry` / `WarpManager` to the authentic location in front of the Community Center, facing the Private Island portal.
+- [ ] **Easy NPC system**: Add a lightweight server-side NPC framework (entity/display + skin/nametag + right-click interaction callbacks) for placing interactive SkyBlock NPCs across islands.
+- [ ] **Classic Armor Stand nametag style for damage splashes**: Keep using `Display.TextDisplay` in `DamageNumbers`, but configure its rendering properties (background, shadow/see-through, billboarding, scale) so damage splashes look like classic Minecraft armor stand nametags.
 
 ---
 
