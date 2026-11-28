@@ -1,0 +1,56 @@
+package catgirlclaude.slayersim.mixin;
+
+import catgirlclaude.slayersim.combat.DamageEngine;
+import catgirlclaude.slayersim.combat.PlayerDeathHandler;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Intercepts vanilla {@link LivingEntity#hurtServer} and routes combat through
+ * {@link DamageEngine} so SkyBlock stats, Defense, True Defense, Attack Speed i-frames,
+ * and Ferocity govern all damage.
+ */
+@Mixin(LivingEntity.class)
+public abstract class LivingEntityCombatMixin {
+
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void slayersim$interceptHurtServer(
+            ServerLevel level,
+            DamageSource source,
+            float amount,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        if (DamageEngine.isBypassingMixin() || source.is(DamageTypes.GENERIC_KILL)) {
+            return;
+        }
+
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self instanceof ServerPlayer targetPlayer) {
+            if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) {
+                PlayerDeathHandler.handleDeath(targetPlayer, null);
+                cir.setReturnValue(true);
+                return;
+            }
+            if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                return;
+            }
+            boolean trueDamage = source.is(DamageTypeTags.BYPASSES_ARMOR);
+            DamageEngine.handleIncomingPlayerDamage(targetPlayer, source, amount, trueDamage);
+            cir.setReturnValue(true);
+            return;
+        }
+
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            boolean hitLanded = DamageEngine.handleVanillaMeleeAttack(attacker, self, amount);
+            cir.setReturnValue(hitLanded);
+        }
+    }
+}

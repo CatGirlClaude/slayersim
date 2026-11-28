@@ -1,30 +1,70 @@
 package catgirlclaude.slayersim;
 
+import catgirlclaude.slayersim.combat.DamageEngine;
+import catgirlclaude.slayersim.combat.DamageNumbers;
+import catgirlclaude.slayersim.combat.MobHealthManager;
+import catgirlclaude.slayersim.commands.DebugCommands;
+import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.stats.StatPipeline;
 import net.fabricmc.api.ModInitializer;
-
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
-
+import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class Slayersim implements ModInitializer {
-	public static final String MOD_ID = "slayersim";
+    public static final String MOD_ID = "slayersim";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	// This logger is used to write text to the console and the log file.
-	// It is considered best practice to use your mod id as the logger's name.
-	// That way, it's clear which mod wrote info, warnings, and errors.
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    @Override
+    public void onInitialize() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                DebugCommands.register(dispatcher)
+        );
 
-	@Override
-	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            StatBlock stats = StatPipeline.getStats(player);
+            PlayerVitals.getOrCreate(player, stats);
+        });
 
-		LOGGER.info("Hello Fabric world!");
-	}
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            StatPipeline.invalidate(player.getUUID());
+            PlayerVitals.remove(player.getUUID());
+        });
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
-	}
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                StatBlock stats = StatPipeline.getStats(player);
+                PlayerVitals.tick(player, stats);
+            }
+            DamageEngine.tickFerocityQueue(server);
+            DamageNumbers.tick(server);
+        });
+
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                MobHealthManager.remove(entity.getUUID())
+        );
+
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            StatPipeline.clearCache();
+            PlayerVitals.clearAll();
+            MobHealthManager.clear();
+            DamageNumbers.clearAll();
+            DamageEngine.clearFerocityQueue();
+        });
+
+        LOGGER.info("SlayerSim initialized (server-side combat & stats core active).");
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
 }

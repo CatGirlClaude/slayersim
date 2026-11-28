@@ -1,0 +1,395 @@
+package catgirlclaude.slayersim.combat;
+
+import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.stats.StatPipeline;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.DoubleSupplier;
+
+/**
+ * Single combat calculation and execution gate for SlayerSim.
+ *
+ * <p>All formulas match modern Hypixel SkyBlock (no legacy {@code Strength / 5} term).</p>
+ */
+public final class DamageEngine {
+
+    private static final ThreadLocal<Boolean> BYPASS_MIXIN = ThreadLocal.withInitial(() -> false);
+    private static final List<QueuedFerocityHit> FEROCITY_QUEUE = new LinkedList<>();
+
+    private record QueuedFerocityHit(
+            UUID attackerId,
+            UUID targetId,
+            ServerLevel level,
+            DamageContext context,
+            long executeAtTick
+    ) {
+    }
+
+    private DamageEngine() {
+    }
+
+    public static boolean isBypassingMixin() {
+        return Boolean.TRUE.equals(BYPASS_MIXIN.get());
+    }
+
+    public static void withMixinBypass(Runnable action) {
+        boolean previous = isBypassingMixin();
+        BYPASS_MIXIN.set(true);
+        try {
+            action.run();
+        } finally {
+            BYPASS_MIXIN.set(previous);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Pure wiki-verified formulas (deterministic, unit-tested)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Modern Hypixel SkyBlock Melee / Bow damage formula:
+     * {@code (5 + WeaponDamage) * (1 + Strength / 100) * (isCrit ? (1 + CritDamage / 100) : 1) * (1 + Additive% / 100) * Multiplicative}.
+     */
+    public static double calculateMeleeOrBowDamage(
+            double weaponDamage,
+            double strength,
+            double critDamage,
+            boolean isCrit,
+            double additiveBonusPercent,
+            double multiplicativeMultiplier
+    ) {
+        double base = 5.0 + Math.max(0.0, weaponDamage);
+        double strMult = 1.0 + Math.max(0.0, strength) / 100.0;
+        double critMult = isCrit ? (1.0 + Math.max(0.0, critDamage) / 100.0) : 1.0;
+        double additiveMult = 1.0 + additiveBonusPercent / 100.0;
+        return Math.max(0.0, base * strMult * critMult * additiveMult * multiplicativeMultiplier);
+    }
+
+    /**
+     * Hypixel SkyBlock Magic Ability damage formula:
+     * {@code BaseAbilityDamage * (1 + (Intelligence / 100) * AbilityScaling) * (1 + AbilityDamageStat / 100) * (1 + Additive% / 100) * Multiplicative}.
+     */
+    public static double calculateAbilityDamage(
+            double baseAbilityDamage,
+            double intelligence,
+            double abilityScaling,
+            double abilityDamageStat,
+            double additiveBonusPercent,
+            double multiplicativeMultiplier
+    ) {
+        double intMult = 1.0 + (Math.max(0.0, intelligence) / 100.0) * Math.max(0.0, abilityScaling);
+        double adMult = 1.0 + Math.max(0.0, abilityDamageStat) / 100.0;
+        double additiveMult = 1.0 + additiveBonusPercent / 100.0;
+        return Math.max(0.0, baseAbilityDamage * intMult * adMult * additiveMult * multiplicativeMultiplier);
+    }
+
+    public static double computeDefenseReduction(double defense) {
+        double d = Math.max(0.0, defense);
+        return d / (d + 100.0);
+    }
+
+    public static double mitigateByDefense(double damage, double defense) {
+        return Math.max(0.0, damage) * (100.0 / (Math.max(0.0, defense) + 100.0));
+    }
+
+    public static double mitigateByTrueDefense(double damage, double trueDefense) {
+        return Math.max(0.0, damage) * (100.0 / (Math.max(0.0, trueDefense) + 100.0));
+    }
+
+    /**
+     * Ferocity extra strike roll: 1 guaranteed extra hit per 100 Ferocity,
+     * plus remainder % chance for +1 hit (natural cap 500 Ferocity -> 5 extra hits).
+     */
+    public static int rollFerocityExtraHits(double ferocity, DoubleSupplier random01) {
+        double clamped = Math.clamp(ferocity, 0.0, 500.0);
+        int guaranteed = (int) (clamped / 100.0);
+        double remainderPercent = clamped % 100.0;
+        if (remainderPercent > 0.0 && random01.getAsDouble() * 100.0 < remainderPercent) {
+            return guaranteed + 1;
+        }
+        return guaranteed;
+    }
+
+    /**
+     * Invulnerability ticks granted to a mob after a hit based on Bonus Attack Speed:
+     * 10 ticks at 0 AS down to 5 ticks at 82–100 AS.
+     */
+    public static int computeInvulnerabilityTicks(double bonusAttackSpeed) {
+        double clamped = Math.clamp(bonusAttackSpeed, -50.0, 100.0);
+        return Math.max(1, (int) Math.round(10.0 / (1.0 + clamped / 100.0)));
+    }
+
+    public static DamageResult evaluate(
+            StatBlock attackerStats,
+            DamageContext ctx,
+            DoubleSupplier critRoll01,
+            DoubleSupplier ferocityRoll01
+    ) {
+        boolean isCrit = ctx.canCrit() && (critRoll01.getAsDouble() * 100.0 < attackerStats.get(Stat.CRIT_CHANCE));
+
+        double raw = switch (ctx.type()) {
+            case MELEE, BOW, FEROCITY -> calculateMeleeOrBowDamage(
+                    ctx.baseDamage(),
+                    attackerStats.get(Stat.STRENGTH),
+                    attackerStats.get(Stat.CRIT_DAMAGE),
+                    isCrit,
+                    ctx.additiveBonusPercent(),
+                    ctx.multiplicativeMultiplier()
+            );
+            case ABILITY -> calculateAbilityDamage(
+                    ctx.baseDamage(),
+                    attackerStats.get(Stat.INTELLIGENCE),
+                    ctx.abilityScaling(),
+                    attackerStats.get(Stat.ABILITY_DAMAGE),
+                    ctx.additiveBonusPercent(),
+                    ctx.multiplicativeMultiplier()
+            );
+            case TRUE_DAMAGE -> Math.max(0.0, ctx.baseDamage());
+        };
+
+        double mitigated;
+        double reduction;
+        if (ctx.type() == DamageType.TRUE_DAMAGE) {
+            reduction = computeDefenseReduction(ctx.targetTrueDefense());
+            mitigated = mitigateByTrueDefense(raw, ctx.targetTrueDefense());
+        } else {
+            reduction = computeDefenseReduction(ctx.targetDefense());
+            mitigated = mitigateByDefense(raw, ctx.targetDefense());
+        }
+
+        int extraHits = ctx.allowFerocity()
+                ? rollFerocityExtraHits(attackerStats.get(Stat.FEROCITY), ferocityRoll01)
+                : 0;
+
+        String breakdown = String.format(
+                Locale.ROOT,
+                "[%s] base=%.1f str=%.0f cd=%.0f crit=%s add=%.0f%% mult=%.2fx -> raw=%.1f, dr=%.1f%% -> final=%.1f (fero=%d)",
+                ctx.type(),
+                ctx.baseDamage(),
+                attackerStats.get(Stat.STRENGTH),
+                attackerStats.get(Stat.CRIT_DAMAGE),
+                isCrit,
+                ctx.additiveBonusPercent(),
+                ctx.multiplicativeMultiplier(),
+                raw,
+                reduction * 100.0,
+                mitigated,
+                extraHits
+        );
+
+        return new DamageResult(ctx.type(), raw, mitigated, isCrit, extraHits, reduction, breakdown);
+    }
+
+    // -------------------------------------------------------------------------
+    // Live Server Combat Gate
+    // -------------------------------------------------------------------------
+
+    /**
+     * Handles a player melee hit intercepted from vanilla {@code LivingEntity.hurtServer}.
+     */
+    public static boolean handleVanillaMeleeAttack(
+            ServerPlayer attacker,
+            LivingEntity target,
+            float vanillaAmount
+    ) {
+        if (!(target.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        MobHealthManager.SkyblockMobState mobState = MobHealthManager.getOrCreateDefault(target);
+        long now = level.getServer().getTickCount();
+        if (now < mobState.getInvulnerableUntilTick()) {
+            return false;
+        }
+
+        SkyblockProfile profile = ProfileManager.getProfile(attacker);
+        StatBlock stats = StatPipeline.getStats(attacker);
+        int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
+
+        // Phase 2 custom items will contribute Stat.DAMAGE directly; until then fall back to vanilla hit damage.
+        double weaponDamage = stats.get(Stat.DAMAGE) > 0.0
+                ? stats.get(Stat.DAMAGE)
+                : Math.max(0.0, vanillaAmount);
+
+        DamageContext ctx = DamageContext.melee(
+                weaponDamage,
+                CombatXpManager.getCombatDamageBonusPercent(combatLevel),
+                1.0,
+                mobState.getDefense()
+        );
+
+        mobState.setInvulnerableUntilTick(now + computeInvulnerabilityTicks(stats.get(Stat.BONUS_ATTACK_SPEED)));
+        return applyPlayerHitToMob(attacker, target, level, stats, profile, mobState, ctx);
+    }
+
+    public static boolean applyPlayerHitToMob(
+            ServerPlayer attacker,
+            LivingEntity target,
+            ServerLevel level,
+            StatBlock stats,
+            SkyblockProfile profile,
+            MobHealthManager.SkyblockMobState mobState,
+            DamageContext ctx
+    ) {
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        DamageResult result = evaluate(stats, ctx, rng::nextDouble, rng::nextDouble);
+
+        DamageNumbers.spawn(target, result);
+        broadcastHurtAnimation(level, target);
+
+        if (profile.isVerboseCombat()) {
+            attacker.sendSystemMessage(Component.literal(result.breakdown()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        boolean killed = MobHealthManager.applyDamage(target, result.finalDamage());
+        if (killed) {
+            withMixinBypass(() -> MobHealthManager.finishKill(target, level));
+            CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
+            return true;
+        }
+
+        if (result.ferocityExtraHits() > 0) {
+            long baseTick = level.getServer().getTickCount();
+            DamageContext feroCtx = new DamageContext(
+                    DamageType.FEROCITY,
+                    ctx.baseDamage(),
+                    0.0,
+                    ctx.additiveBonusPercent(),
+                    ctx.multiplicativeMultiplier(),
+                    ctx.canCrit(),
+                    false,
+                    ctx.targetDefense(),
+                    ctx.targetTrueDefense()
+            );
+            for (int i = 1; i <= result.ferocityExtraHits(); i++) {
+                FEROCITY_QUEUE.add(new QueuedFerocityHit(
+                        attacker.getUUID(),
+                        target.getUUID(),
+                        level,
+                        feroCtx,
+                        baseTick + i * 5L
+                ));
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Handles incoming damage targeting a player, mitigating with Defense or True Defense.
+     */
+    public static void handleIncomingPlayerDamage(
+            ServerPlayer target,
+            DamageSource source,
+            float vanillaAmount,
+            boolean isTrueDamage
+    ) {
+        if (!(target.level() instanceof ServerLevel level)) {
+            return;
+        }
+        double rawDamage = Math.max(0.0, vanillaAmount * 5.0);
+        Entity attacker = source.getEntity();
+        if (attacker instanceof LivingEntity livingAttacker) {
+            MobHealthManager.SkyblockMobState mobState = MobHealthManager.getState(livingAttacker.getUUID());
+            if (mobState != null) {
+                rawDamage = mobState.getAttackDamage();
+            }
+        }
+        handleMobAttackPlayer(attacker, target, level, rawDamage, isTrueDamage);
+    }
+
+    public static void handleMobAttackPlayer(
+            Entity attacker,
+            ServerPlayer target,
+            ServerLevel level,
+            double rawDamage,
+            boolean isTrueDamage
+    ) {
+        StatBlock stats = StatPipeline.getStats(target);
+        double mitigated = isTrueDamage
+                ? mitigateByTrueDefense(rawDamage, stats.get(Stat.TRUE_DEFENSE))
+                : mitigateByDefense(rawDamage, stats.get(Stat.DEFENSE));
+
+        PlayerVitals.State vitals = PlayerVitals.getOrCreate(target, stats);
+        boolean lethal = vitals.applyDamage(mitigated);
+        broadcastHurtAnimation(level, target);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 1.0f);
+
+        if (lethal) {
+            PlayerDeathHandler.handleDeath(target, attacker);
+        }
+    }
+
+    public static void tickFerocityQueue(MinecraftServer server) {
+        if (FEROCITY_QUEUE.isEmpty()) {
+            return;
+        }
+        long now = server.getTickCount();
+        Iterator<QueuedFerocityHit> it = FEROCITY_QUEUE.iterator();
+        while (it.hasNext()) {
+            QueuedFerocityHit hit = it.next();
+            if (now < hit.executeAtTick()) {
+                continue;
+            }
+            it.remove();
+
+            ServerPlayer attacker = server.getPlayerList().getPlayer(hit.attackerId());
+            Entity targetEntity = hit.level().getEntity(hit.targetId());
+            if (attacker == null || !(targetEntity instanceof LivingEntity target) || !target.isAlive()) {
+                continue;
+            }
+            MobHealthManager.SkyblockMobState mobState = MobHealthManager.getState(target.getUUID());
+            if (mobState == null || mobState.getCurrentHealth() <= 0.0) {
+                continue;
+            }
+
+            StatBlock stats = StatPipeline.getStats(attacker);
+            SkyblockProfile profile = ProfileManager.getProfile(attacker);
+            hit.level().sendParticles(
+                    ParticleTypes.SWEEP_ATTACK,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                    1, 0.2, 0.2, 0.2, 0.0
+            );
+            hit.level().playSound(
+                    null,
+                    target.getX(), target.getY(), target.getZ(),
+                    SoundEvents.PLAYER_ATTACK_CRIT,
+                    SoundSource.PLAYERS,
+                    0.7f, 1.35f
+            );
+            applyPlayerHitToMob(attacker, target, hit.level(), stats, profile, mobState, hit.context());
+        }
+    }
+
+    public static void clearFerocityQueue() {
+        FEROCITY_QUEUE.clear();
+    }
+
+    private static void broadcastHurtAnimation(ServerLevel level, LivingEntity entity) {
+        ClientboundHurtAnimationPacket packet = new ClientboundHurtAnimationPacket(entity);
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(entity) <= 4096.0) {
+                viewer.connection.send(packet);
+            }
+        }
+    }
+}
