@@ -108,21 +108,21 @@ catgirlclaude.slayersim/
 - [x] Verify `./gradlew build` succeeds on the initial skeleton (`MC 26.1`, `Fabric 0.20.1`, `Java 25`).
 - [x] Build the zero-dependency `ServerGui` wrapper (over `ChestMenu` / `SimpleContainer`, item theft protection, left/right/shift click handling) and `SkyblockIcons` with `Skyblock Font` glyph mappings.
 - [x] Configure JUnit 5 unit testing infrastructure in `testImplementation` for the `stats` and `combat` modules.
-- [ ] Fill out metadata in `fabric.mod.json` (description, author, preserve `"environment": "*"`), and remove `ExampleMixin` once real mixins are introduced.
+- [x] Fill out metadata in `fabric.mod.json` (description, author, preserve `"environment": "*"`), and remove `ExampleMixin` once real mixins are introduced.
 
 ### Phase 1: Player Profile, Stats, and Combat Core
-- [ ] **Profile persistence (`data/`)**: save and load `SkyblockProfile` per world (Combat XP/Level, Slayer XP/Levels, Purse, Accessory Bag, Equipment, Pets, active settings) using Codecs.
-- [ ] **Stats system (`stats/`)**:
+- [x] **Profile persistence (`data/`)**: save and load `SkyblockProfile` per world (Combat XP/Level, Slayer XP/Levels, Purse, Accessory Bag, Equipment, Pets, active settings) using Codecs.
+- [x] **Stats system (`stats/`)**:
   - `Stat` enum: `HEALTH`, `DEFENSE`, `TRUE_DEFENSE`, `STRENGTH`, `CRIT_CHANCE`, `CRIT_DAMAGE`, `BONUS_ATTACK_SPEED`, `FEROCITY`, `INTELLIGENCE`, `ABILITY_DAMAGE`, `SPEED`, `HEALTH_REGEN`, `VITALITY`, `MENDING`, `MAGIC_FIND`, `COMBAT_WISDOM`, `DAMAGE`, `SOULFLOW`.
   - `StatBlock` + `StatPipeline` separating: flat base sources -> additive % -> multiplicative %.
   - `PlayerVitals`: ticking regeneration loop for HP (scaled by **Vitality**), Mana, Overflow Mana, and Soulflow; syncing vanilla heart display (visually stepped 20–40 HP) and movement speed (`Speed`).
-- [ ] **Damage engine (`combat/`)**:
+- [x] **Damage engine (`combat/`)**:
   - Formulas verified against `hypixelskyblock.minecraft.wiki` for: Melee, Bow/Shortbow, Magic Ability, True Damage, Ferocity (multi-strike), Crit roll (Crit Chance -> Crit Damage), Defense reduction (`Def / (Def + 100)`), and True Defense reduction (`TrueDef / (TrueDef + 100)`).
   - `MobHealthManager`: tracks true SkyBlock HP, Defense, overhead nameplate (`[LvXX] Mob Name 12.5k/15k❤`).
   - `DamageNumbers`: colored `TextDisplay` floating damage numbers and crit formatting.
   - `CombatXpManager`: Combat XP award on kills (with Combat Wisdom) and Combat level stat bonuses.
   - `PlayerDeathHandler`: intercept lethal damage -> SkyBlock death keeping inventory, respawn at island spawn point, cancel active boss.
-- [ ] **Unit tests**: verify damage formulas, Defense/Vitality scaling, and stat pipeline aggregation.
+- [x] **Unit tests**: verify damage formulas, Defense/Vitality scaling, and stat pipeline aggregation.
 
 ### Phase 2: Item System, Enchantments, Reforges, and Upgrades
 - [ ] **Item framework (`items/`)** inspired by `strad-dev/m7`:

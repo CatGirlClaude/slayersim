@@ -1,0 +1,88 @@
+package catgirlclaude.slayersim.combat;
+
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DamageEngineTest {
+
+    @Test
+    void meleeFormulaMatchesModernSkyblockWithoutLegacyStrengthFifth() {
+        // (5 + 200) * (1 + 300/100) * (1 + 250/100) * (1 + 100/100) * 1.5
+        // = 205 * 4.0 * 3.5 * 2.0 * 1.5 = 8610.0
+        double dmg = DamageEngine.calculateMeleeOrBowDamage(200.0, 300.0, 250.0, true, 100.0, 1.5);
+        assertEquals(8610.0, dmg, 1e-6);
+
+        // Non-crit drops Crit Damage factor
+        double nonCrit = DamageEngine.calculateMeleeOrBowDamage(200.0, 300.0, 250.0, false, 100.0, 1.5);
+        assertEquals(2460.0, nonCrit, 1e-6);
+    }
+
+    @Test
+    void abilityDamageScalesWithIntelligenceAndAbilityDamageStat() {
+        // 10000 * (1 + (2000/100)*0.3) * (1 + 50/100) * (1 + 100/100) * 1.0
+        // = 10000 * 7.0 * 1.5 * 2.0 = 210,000.0
+        double dmg = DamageEngine.calculateAbilityDamage(10_000.0, 2_000.0, 0.3, 50.0, 100.0, 1.0);
+        assertEquals(210_000.0, dmg, 1e-6);
+    }
+
+    @Test
+    void defenseAndTrueDefenseMitigationCurvesMatchWiki() {
+        assertEquals(0.5, DamageEngine.computeDefenseReduction(100.0), 1e-6);
+        assertEquals(500.0, DamageEngine.mitigateByDefense(1000.0, 100.0), 1e-6);
+        assertEquals(200.0, DamageEngine.mitigateByDefense(1000.0, 400.0), 1e-6);
+
+        // True damage ignores normal Defense and only uses True Defense
+        StatBlock dummyAttacker = StatBlock.basePlayerStats();
+        DamageContext trueCtx = new DamageContext(
+                DamageType.TRUE_DAMAGE, 1000.0, 0.0, 0.0, 1.0, false, false, 9999.0, 100.0
+        );
+        DamageResult res = DamageEngine.evaluate(dummyAttacker, trueCtx, () -> 0.0, () -> 0.0);
+        assertFalse(res.critical());
+        assertEquals(500.0, res.finalDamage(), 1e-6);
+    }
+
+    @Test
+    void ferocityRollsGuaranteedAndRemainderWithCap500() {
+        assertEquals(0, DamageEngine.rollFerocityExtraHits(0.0, () -> 0.0));
+        assertEquals(1, DamageEngine.rollFerocityExtraHits(50.0, () -> 0.1));
+        assertEquals(0, DamageEngine.rollFerocityExtraHits(50.0, () -> 0.9));
+        assertEquals(2, DamageEngine.rollFerocityExtraHits(260.0, () -> 0.7));
+        assertEquals(3, DamageEngine.rollFerocityExtraHits(260.0, () -> 0.5));
+        assertEquals(5, DamageEngine.rollFerocityExtraHits(999.0, () -> 0.0));
+    }
+
+    @Test
+    void bonusAttackSpeedProducesAccurateInvulnerabilityTicks() {
+        assertEquals(11, DamageEngine.computeInvulnerabilityTicks(-5.0));
+        assertEquals(10, DamageEngine.computeInvulnerabilityTicks(0.0));
+        assertEquals(10, DamageEngine.computeInvulnerabilityTicks(5.0));
+        assertEquals(9, DamageEngine.computeInvulnerabilityTicks(17.0));
+        assertEquals(8, DamageEngine.computeInvulnerabilityTicks(33.0));
+        assertEquals(7, DamageEngine.computeInvulnerabilityTicks(53.0));
+        assertEquals(6, DamageEngine.computeInvulnerabilityTicks(81.0));
+        assertEquals(5, DamageEngine.computeInvulnerabilityTicks(82.0));
+        assertEquals(5, DamageEngine.computeInvulnerabilityTicks(100.0));
+    }
+
+    @Test
+    void evaluateCombinesCritFerocityAndDefenseMitigation() {
+        StatBlock attacker = StatBlock.builder()
+                .set(Stat.STRENGTH, 100.0)
+                .set(Stat.CRIT_CHANCE, 100.0)
+                .set(Stat.CRIT_DAMAGE, 100.0)
+                .set(Stat.FEROCITY, 100.0)
+                .build();
+        DamageContext ctx = DamageContext.melee(95.0, 0.0, 1.0, 100.0);
+        // raw = (5 + 95) * 2 * 2 = 400, mitigated by 100 def = 200
+        DamageResult res = DamageEngine.evaluate(attacker, ctx, () -> 0.5, () -> 0.5);
+        assertTrue(res.critical());
+        assertEquals(400.0, res.rawDamage(), 1e-6);
+        assertEquals(200.0, res.finalDamage(), 1e-6);
+        assertEquals(1, res.ferocityExtraHits());
+    }
+}
