@@ -3,9 +3,11 @@ package catgirlclaude.slayersim.ui;
 /**
  * Centralized registry of Hypixel SkyBlock glyphs and icons.
  *
- * <p>Uses {@code Skyblock Font} Private Use Area (PUA) glyphs ({@code U+E000}–{@code U+E087})
- * by default across HUDs, Scoreboards, Tab Lists, Menus, and Lore. Standard vanilla Unicode
- * equivalents are retained under {@link Unicode} for fallback or comparison.</p>
+ * <p>Maps stat, skill, and icon constants directly to the exact Private Use Area (PUA)
+ * codepoints in the official {@code Skyblock Font} resource pack
+ * ({@code stats.png} {@code U+E000}–{@code U+E02D}, {@code skills.png} {@code U+E050}–{@code U+E05B},
+ * {@code mobs.png} {@code U+E070}–{@code U+E087}) and standard Hypixel Unicode symbols
+ * ({@code ☯} Wisdom, {@code ⸎} Soulflow, {@code ☠} Slayer).</p>
  */
 public final class SkyblockIcons {
 
@@ -13,7 +15,7 @@ public final class SkyblockIcons {
     }
 
     // -------------------------------------------------------------------------
-    // Default Skyblock Font PUA glyphs (with standard symbols where applicable)
+    // Official Skyblock Font PUA glyphs & Hypixel Unicode symbols
     // -------------------------------------------------------------------------
 
     public static final String HEALTH = String.valueOf(Pua.STAT_HEALTH);
@@ -31,9 +33,10 @@ public final class SkyblockIcons {
     public static final String VITALITY = String.valueOf(Pua.STAT_VITALITY);
     public static final String MENDING = String.valueOf(Pua.STAT_MENDING);
     public static final String MAGIC_FIND = String.valueOf(Pua.STAT_MAGIC_FIND);
-    public static final String WISDOM = String.valueOf(Pua.STAT_COMBAT_WISDOM);
-    public static final String DAMAGE = String.valueOf(Pua.STAT_STRENGTH);
-    public static final String SOULFLOW = String.valueOf(Pua.STAT_SOULFLOW);
+    public static final String OVERFLOW_MANA = String.valueOf(Pua.STAT_OVERFLOW_MANA);
+    public static final String WISDOM = Unicode.WISDOM;
+    public static final String DAMAGE = String.valueOf(Pua.STAT_DAMAGE);
+    public static final String SOULFLOW = Unicode.SOULFLOW;
     public static final String SWING_RANGE = String.valueOf(Pua.STAT_SWING_RANGE);
     public static final String PET_LUCK = String.valueOf(Pua.STAT_PET_LUCK);
     public static final String HEAT_RESISTANCE = String.valueOf(Pua.STAT_HEAT_RESISTANCE);
@@ -43,10 +46,7 @@ public final class SkyblockIcons {
     public static final String FEAR = String.valueOf(Pua.STAT_FEAR);
     public static final String TRACKING = String.valueOf(Pua.STAT_TRACKING);
 
-    public static final String COMBAT_SKILL = String.valueOf(Pua.SKILL_COMBAT);
-    public static final String SLAYER_SKILL = String.valueOf(Pua.SKILL_SLAYER);
-
-    public static final String OVERFLOW_MANA = "\u02AC";   // ʬ
+    public static final String OVERFLOW_FALLBACK = Unicode.OVERFLOW_MANA;
     public static final String TRUE_DAMAGE = "\u2737";     // ✷
     public static final String FRAGMENTED = "\u269A";      // ⚚
     public static final String CRIT_STAR = "\u2727";       // ✧
@@ -56,44 +56,48 @@ public final class SkyblockIcons {
     public static final String COIN = "\u26C0";            // ⛀
     public static final String LOCATION = "\u23E3";        // ⏣
 
+    public static final String COMBAT_SKILL = String.valueOf(Pua.SKILL_COMBAT);
+    public static final String SLAYER_SKILL = SKULL;
+
     /**
-     * Vanilla-safe Unicode equivalents for environments without the Skyblock Font resource pack.
+     * Vanilla-safe legacy Unicode equivalents for environments without the Skyblock Font resource pack.
      */
     public static final class Unicode {
         private Unicode() {
         }
 
-        public static final String HEALTH = "\u2764";          // ❤
-        public static final String DEFENSE = "\u2748";         // ❈
-        public static final String TRUE_DEFENSE = "\u2742";    // ❂
-        public static final String STRENGTH = "\u2741";        // ❁
-        public static final String CRIT_CHANCE = "\u2623";     // ☣
-        public static final String CRIT_DAMAGE = "\u2620";     // ☠
-        public static final String ATTACK_SPEED = "\u2694";    // ⚔
-        public static final String FEROCITY = "\u2AFD";        // ⫽
-        public static final String INTELLIGENCE = "\u270E";    // ✎
-        public static final String ABILITY_DAMAGE = "\u0E51";  // ๑
-        public static final String SPEED = "\u2726";           // ✦
-        public static final String HEALTH_REGEN = "\u2763";    // ❣
-        public static final String VITALITY = "\u2668";        // ♨
-        public static final String MENDING = "\u2604";         // ☄
-        public static final String MAGIC_FIND = "\u272F";      // ✯
-        public static final String WISDOM = "\u262F";          // ☯
-        public static final String DAMAGE = "\u2741";          // ❁
-        public static final String SOULFLOW = "\u2E3B";        // ⸻
-        public static final String SWING_RANGE = "\u24C8";     // Ⓢ
-        public static final String PET_LUCK = "\u2663";        // ♣
-        public static final String HEAT_RESISTANCE = "\u2668"; // ♨
-        public static final String COLD_RESISTANCE = "\u2744"; // ❄
-        public static final String RESPIRATION = "\u26B6";     // ⚶
-        public static final String PRESSURE_RESISTANCE = "\u274D"; // ❍
-        public static final String FEAR = "\u2620";            // ☠
-        public static final String TRACKING = "\u2743";        // ❃
+        public static final String HEALTH = "\u2764";               // ❤
+        public static final String DEFENSE = "\u2748";              // ❈
+        public static final String TRUE_DEFENSE = "\u2742";         // ❂
+        public static final String STRENGTH = "\u2741";             // ❁
+        public static final String CRIT_CHANCE = "\u2623";          // ☣
+        public static final String CRIT_DAMAGE = "\u2620";          // ☠
+        public static final String ATTACK_SPEED = "\u2694";         // ⚔
+        public static final String FEROCITY = "\u2AFD";             // ⫽
+        public static final String INTELLIGENCE = "\u270E";         // ✎
+        public static final String ABILITY_DAMAGE = "\u0E51";       // ๑
+        public static final String SPEED = "\u2726";                // ✦
+        public static final String HEALTH_REGEN = "\u2763";         // ❣
+        public static final String VITALITY = "\u2668";             // ♨
+        public static final String MENDING = "\u2604";              // ☄
+        public static final String MAGIC_FIND = "\u272F";           // ✯
+        public static final String WISDOM = "\u262F";               // ☯
+        public static final String DAMAGE = "\u2741";               // ❁
+        public static final String SOULFLOW = "\u2E0E";             // ⸎
+        public static final String OVERFLOW_MANA = "\u02AC";        // ʬ
+        public static final String SWING_RANGE = "\u24C8";          // Ⓢ
+        public static final String PET_LUCK = "\u2663";             // ♣
+        public static final String HEAT_RESISTANCE = "\u2668";      // ♨
+        public static final String COLD_RESISTANCE = "\u2744";      // ❄
+        public static final String RESPIRATION = "\u26B6";          // ⚶
+        public static final String PRESSURE_RESISTANCE = "\u274D";  // ❍
+        public static final String FEAR = "\u2620";                 // ☠
+        public static final String TRACKING = "\u2743";             // ❃
     }
 
     /**
-     * Private Use Area (PUA) glyphs mapped by the {@code Skyblock Font} resource pack
-     * ({@code assets/minecraft/font/default.json}).
+     * Verified Private Use Area (PUA) glyphs mapped by the official {@code Skyblock Font}
+     * resource pack ({@code assets/minecraft/font/default.json}).
      */
     public static final class Pua {
 
@@ -104,45 +108,47 @@ public final class SkyblockIcons {
         public static final char STAT_RANGE_START = '\uE000';
         public static final char STAT_RANGE_END = '\uE02D';
 
-        public static final char STAT_HEALTH = '\uE000';
-        public static final char STAT_DEFENSE = '\uE001';
-        public static final char STAT_STRENGTH = '\uE002';
-        public static final char STAT_SPEED = '\uE003';
-        public static final char STAT_CRIT_CHANCE = '\uE004';
-        public static final char STAT_CRIT_DAMAGE = '\uE005';
-        public static final char STAT_INTELLIGENCE = '\uE006';
-        public static final char STAT_ATTACK_SPEED = '\uE007';
-        public static final char STAT_ABILITY_DAMAGE = '\uE008';
-        public static final char STAT_FEROCITY = '\uE009';
-        public static final char STAT_MAGIC_FIND = '\uE00A';
-        public static final char STAT_TRUE_DEFENSE = '\uE00B';
-        public static final char STAT_HEALTH_REGEN = '\uE00C';
-        public static final char STAT_VITALITY = '\uE00D';
-        public static final char STAT_MENDING = '\uE00E';
-        public static final char STAT_COMBAT_WISDOM = '\uE00F';
-        public static final char STAT_SOULFLOW = '\uE010';
-        public static final char STAT_SWING_RANGE = '\uE011';
-        public static final char STAT_PET_LUCK = '\uE012';
-        public static final char STAT_HEAT_RESISTANCE = '\uE013';
-        public static final char STAT_COLD_RESISTANCE = '\uE014';
-        public static final char STAT_RESPIRATION = '\uE015';
-        public static final char STAT_PRESSURE_RESISTANCE = '\uE016';
-        public static final char STAT_FEAR = '\uE017';
-        public static final char STAT_TRACKING = '\uE018';
+        public static final char STAT_ATTACK_SPEED = '\uE001';
+        public static final char STAT_ABILITY_DAMAGE = '\uE002';
+        public static final char STAT_INTELLIGENCE = '\uE003';
+        public static final char STAT_COLD_RESISTANCE = '\uE006';
+        public static final char STAT_CRIT_DAMAGE = '\uE007';
+        public static final char STAT_DEFENSE = '\uE008';
+        public static final char STAT_FEAR = '\uE00A';
+        public static final char STAT_FEROCITY = '\uE00B';
+        public static final char STAT_STRENGTH = '\uE00D';
+        public static final char STAT_HEALTH = '\uE010';
+        public static final char STAT_HEALTH_REGEN = '\uE011';
+        public static final char STAT_HEAT_RESISTANCE = '\uE012';
+        public static final char STAT_PET_LUCK = '\uE013';
+        public static final char STAT_MENDING = '\uE014';
+        public static final char STAT_OVERFLOW_MANA = '\uE017';
+        public static final char STAT_MAGIC_FIND = '\uE01A';
+        public static final char STAT_PRESSURE_RESISTANCE = '\uE01B';
+        public static final char STAT_RESPIRATION = '\uE01D';
+        public static final char STAT_SPEED = '\uE022';
+        public static final char STAT_SWING_RANGE = '\uE024';
+        public static final char STAT_TRUE_DEFENSE = '\uE027';
+        public static final char STAT_VITALITY = '\uE028';
+        public static final char STAT_CRIT_CHANCE = '\uE02C';
 
         // skills.png: U+E050 - U+E05B
         public static final char SKILL_RANGE_START = '\uE050';
         public static final char SKILL_RANGE_END = '\uE05B';
 
+        public static final char STAT_DAMAGE = '\uE050';
         public static final char SKILL_COMBAT = '\uE050';
-        public static final char SKILL_MINING = '\uE051';
-        public static final char SKILL_FARMING = '\uE052';
-        public static final char SKILL_FORAGING = '\uE053';
-        public static final char SKILL_FISHING = '\uE054';
+        public static final char SKILL_FARMING = '\uE051';
+        public static final char SKILL_FISHING = '\uE052';
+        public static final char SKILL_MINING = '\uE053';
+        public static final char SKILL_FORAGING = '\uE054';
         public static final char SKILL_ENCHANTING = '\uE055';
         public static final char SKILL_ALCHEMY = '\uE056';
-        public static final char SKILL_TAMING = '\uE057';
-        public static final char SKILL_SLAYER = '\uE058';
+        public static final char SKILL_CARPENTRY = '\uE057';
+        public static final char SKILL_RUNECRAFTING = '\uE058';
+        public static final char SKILL_TAMING = '\uE059';
+        public static final char SKILL_SOCIAL = '\uE05A';
+        public static final char SKILL_HUNTING = '\uE05B';
 
         // icons.png: U+E060 - U+E068
         public static final char ICON_RANGE_START = '\uE060';
@@ -151,5 +157,7 @@ public final class SkyblockIcons {
         // mobs.png: U+E070 - U+E087
         public static final char MOB_RANGE_START = '\uE070';
         public static final char MOB_RANGE_END = '\uE087';
+
+        public static final char STAT_TRACKING = '\uE077';
     }
 }

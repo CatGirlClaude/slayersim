@@ -11,15 +11,35 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SkyblockIconsTest {
 
     @Test
-    void defaultStatIconsUseSkyblockFontPuaGlyphs() {
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_HEALTH), SkyblockIcons.HEALTH);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_DEFENSE), SkyblockIcons.DEFENSE);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_STRENGTH), SkyblockIcons.STRENGTH);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_SOULFLOW), SkyblockIcons.SOULFLOW);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_SWING_RANGE), SkyblockIcons.SWING_RANGE);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_PET_LUCK), SkyblockIcons.PET_LUCK);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_COLD_RESISTANCE), SkyblockIcons.COLD_RESISTANCE);
-        assertEquals(String.valueOf(SkyblockIcons.Pua.STAT_TRACKING), SkyblockIcons.TRACKING);
+    void defaultStatIconsMatchOfficialHypixelSkyblockResourcePack() {
+        assertEquals("\uE010", SkyblockIcons.HEALTH);
+        assertEquals("\uE008", SkyblockIcons.DEFENSE);
+        assertEquals("\uE027", SkyblockIcons.TRUE_DEFENSE);
+        assertEquals("\uE00D", SkyblockIcons.STRENGTH);
+        assertEquals("\uE02C", SkyblockIcons.CRIT_CHANCE);
+        assertEquals("\uE007", SkyblockIcons.CRIT_DAMAGE);
+        assertEquals("\uE001", SkyblockIcons.ATTACK_SPEED);
+        assertEquals("\uE00B", SkyblockIcons.FEROCITY);
+        assertEquals("\uE003", SkyblockIcons.INTELLIGENCE);
+        assertEquals("\uE002", SkyblockIcons.ABILITY_DAMAGE);
+        assertEquals("\uE022", SkyblockIcons.SPEED);
+        assertEquals("\uE011", SkyblockIcons.HEALTH_REGEN);
+        assertEquals("\uE028", SkyblockIcons.VITALITY);
+        assertEquals("\uE014", SkyblockIcons.MENDING);
+        assertEquals("\uE01A", SkyblockIcons.MAGIC_FIND);
+        assertEquals("\uE017", SkyblockIcons.OVERFLOW_MANA);
+        assertEquals("\uE024", SkyblockIcons.SWING_RANGE);
+        assertEquals("\uE013", SkyblockIcons.PET_LUCK);
+        assertEquals("\uE012", SkyblockIcons.HEAT_RESISTANCE);
+        assertEquals("\uE006", SkyblockIcons.COLD_RESISTANCE);
+        assertEquals("\uE01D", SkyblockIcons.RESPIRATION);
+        assertEquals("\uE01B", SkyblockIcons.PRESSURE_RESISTANCE);
+        assertEquals("\uE00A", SkyblockIcons.FEAR);
+        assertEquals("\uE077", SkyblockIcons.TRACKING);
+        assertEquals("\uE050", SkyblockIcons.DAMAGE);
+
+        assertEquals("\u262F", SkyblockIcons.WISDOM);
+        assertEquals("\u2E0E", SkyblockIcons.SOULFLOW);
     }
 
     @Test
@@ -32,10 +52,12 @@ class SkyblockIconsTest {
         assertFalse(SkyblockIcons.Unicode.COLD_RESISTANCE.isEmpty());
         assertTrue(SkyblockIcons.Pua.STAT_HEALTH >= SkyblockIcons.Pua.STAT_RANGE_START
                 && SkyblockIcons.Pua.STAT_HEALTH <= SkyblockIcons.Pua.STAT_RANGE_END);
-        assertTrue(SkyblockIcons.Pua.STAT_TRACKING >= SkyblockIcons.Pua.STAT_RANGE_START
-                && SkyblockIcons.Pua.STAT_TRACKING <= SkyblockIcons.Pua.STAT_RANGE_END);
+        assertTrue(SkyblockIcons.Pua.STAT_CRIT_CHANCE >= SkyblockIcons.Pua.STAT_RANGE_START
+                && SkyblockIcons.Pua.STAT_CRIT_CHANCE <= SkyblockIcons.Pua.STAT_RANGE_END);
         assertTrue(SkyblockIcons.Pua.SKILL_COMBAT >= SkyblockIcons.Pua.SKILL_RANGE_START
                 && SkyblockIcons.Pua.SKILL_COMBAT <= SkyblockIcons.Pua.SKILL_RANGE_END);
+        assertTrue(SkyblockIcons.Pua.STAT_TRACKING >= SkyblockIcons.Pua.MOB_RANGE_START
+                && SkyblockIcons.Pua.STAT_TRACKING <= SkyblockIcons.Pua.MOB_RANGE_END);
     }
 
     @Test

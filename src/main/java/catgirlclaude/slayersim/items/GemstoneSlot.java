@@ -1,5 +1,7 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+
 /**
  * Definition and runtime state of a single Gemstone slot on an item.
  */
@@ -9,16 +11,16 @@ public record GemstoneSlot(
         GemstoneQuality quality
 ) {
     public enum GemstoneSlotType {
-        COMBAT("Combat", "⚔"),
-        OFFENSIVE("Offensive", "⚔"),
-        DEFENSIVE("Defensive", "❈"),
-        UNIVERSAL("Universal", "❂"),
-        JASPER("Jasper", "❁"),
-        RUBY("Ruby", "❤"),
-        SAPPHIRE("Sapphire", "✎"),
-        ONYX("Onyx", "☠"),
-        OPAL("Opal", "❂"),
-        AMETHYST("Amethyst", "❈");
+        COMBAT("Combat", SkyblockIcons.Unicode.ATTACK_SPEED),
+        OFFENSIVE("Offensive", SkyblockIcons.Unicode.ATTACK_SPEED),
+        DEFENSIVE("Defensive", SkyblockIcons.DEFENSE),
+        UNIVERSAL("Universal", SkyblockIcons.Unicode.TRUE_DEFENSE),
+        JASPER("Jasper", SkyblockIcons.STRENGTH),
+        RUBY("Ruby", SkyblockIcons.HEALTH),
+        SAPPHIRE("Sapphire", SkyblockIcons.INTELLIGENCE),
+        ONYX("Onyx", SkyblockIcons.CRIT_DAMAGE),
+        OPAL("Opal", SkyblockIcons.TRUE_DEFENSE),
+        AMETHYST("Amethyst", SkyblockIcons.DEFENSE);
 
         private final String displayName;
         private final String symbol;
