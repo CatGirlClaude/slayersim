@@ -97,6 +97,11 @@ public final class PlayerVitals {
         return STATES.computeIfAbsent(player.getUUID(), id -> State.full(stats));
     }
 
+    public static boolean isInvulnerable(ServerPlayer player, long currentTick) {
+        State state = STATES.get(player.getUUID());
+        return state != null && state.isInvulnerable(currentTick);
+    }
+
     public static void remove(UUID playerId) {
         STATES.remove(playerId);
     }
@@ -165,6 +170,7 @@ public final class PlayerVitals {
         private double overflowMana;
         private double healMultiplier = 1.0;
         private int tickCounter = 0;
+        private long invulnerableUntilTick = 0L;
 
         private State(double currentHealth, double currentMana) {
             this.currentHealth = currentHealth;
@@ -208,6 +214,20 @@ public final class PlayerVitals {
 
         public void setHealMultiplier(double healMultiplier) {
             this.healMultiplier = Math.max(0.0, healMultiplier);
+        }
+
+        public long getInvulnerableUntilTick() {
+            return invulnerableUntilTick;
+        }
+
+        public void grantInvulnerability(long currentTick, long durationTicks) {
+            if (durationTicks > 0L) {
+                this.invulnerableUntilTick = Math.max(this.invulnerableUntilTick, currentTick + durationTicks);
+            }
+        }
+
+        public boolean isInvulnerable(long currentTick) {
+            return currentTick < this.invulnerableUntilTick;
         }
 
         public void clampToMax(double maxHp, double maxMana) {

@@ -49,8 +49,8 @@ public abstract class LivingEntityCombatMixin {
                 return;
             }
             boolean trueDamage = source.is(DamageTypeTags.BYPASSES_ARMOR);
-            DamageEngine.handleIncomingPlayerDamage(targetPlayer, source, amount, trueDamage);
-            cir.setReturnValue(true);
+            boolean applied = DamageEngine.handleIncomingPlayerDamage(targetPlayer, source, amount, trueDamage);
+            cir.setReturnValue(applied);
             return;
         }
 

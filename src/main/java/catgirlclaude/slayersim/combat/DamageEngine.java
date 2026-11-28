@@ -504,14 +504,14 @@ public final class DamageEngine {
     /**
      * Handles incoming damage targeting a player, mitigating with Defense or True Defense.
      */
-    public static void handleIncomingPlayerDamage(
+    public static boolean handleIncomingPlayerDamage(
             ServerPlayer target,
             DamageSource source,
             float vanillaAmount,
             boolean isTrueDamage
     ) {
         if (!(target.level() instanceof ServerLevel level)) {
-            return;
+            return false;
         }
         double rawDamage = Math.max(0.0, vanillaAmount * 5.0);
         Entity attacker = source.getEntity();
@@ -521,16 +521,20 @@ public final class DamageEngine {
                 rawDamage = mobState.getAttackDamage();
             }
         }
-        handleMobAttackPlayer(attacker, target, level, rawDamage, isTrueDamage);
+        return handleMobAttackPlayer(attacker, target, level, rawDamage, isTrueDamage);
     }
 
-    public static void handleMobAttackPlayer(
+    public static boolean handleMobAttackPlayer(
             Entity attacker,
             ServerPlayer target,
             ServerLevel level,
             double rawDamage,
             boolean isTrueDamage
     ) {
+        long now = level.getServer().getTickCount();
+        if (PlayerVitals.isInvulnerable(target, now)) {
+            return false;
+        }
         StatBlock stats = StatPipeline.getStats(target);
         double mitigated = isTrueDamage
                 ? mitigateByTrueDefense(rawDamage, stats.get(Stat.TRUE_DEFENSE))
@@ -544,6 +548,7 @@ public final class DamageEngine {
         if (lethal) {
             PlayerDeathHandler.handleDeath(target, attacker);
         }
+        return true;
     }
 
     public static void tickFerocityQueue(MinecraftServer server) {

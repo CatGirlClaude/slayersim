@@ -56,4 +56,26 @@ class PlayerVitalsTest {
         assertFalse(state.consumeMana(200.0));
         assertEquals(150.0, state.getOverflowMana(), 1e-6);
     }
+
+    @Test
+    void invulnerabilityRespectsTickBoundariesAndSurvivesResetToFull() {
+        StatBlock stats = StatBlock.basePlayerStats();
+        PlayerVitals.State state = PlayerVitals.State.full(stats);
+
+        assertFalse(state.isInvulnerable(0L));
+        state.grantInvulnerability(100L, 60L);
+        assertEquals(160L, state.getInvulnerableUntilTick());
+
+        assertTrue(state.isInvulnerable(100L));
+        assertTrue(state.isInvulnerable(159L));
+        assertFalse(state.isInvulnerable(160L));
+
+        state.resetToFull(stats);
+        assertTrue(state.isInvulnerable(120L));
+
+        // Shorter window must not shorten an existing longer window
+        state.grantInvulnerability(110L, 20L);
+        assertEquals(160L, state.getInvulnerableUntilTick());
+        assertTrue(state.isInvulnerable(150L));
+    }
 }
