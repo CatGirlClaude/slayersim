@@ -225,12 +225,13 @@ public final class ItemLoreBuilder {
         // Rarity footer
         Rarity effective = def.effectiveRarity();
         String footerText = effective.getDisplayName() + " " + item.getCategory().getDisplayName();
-        Style boldRarity = Style.EMPTY.withItalic(false).withColor(effective.getColor()).withBold(true);
+        Style boldRarity = Style.EMPTY.withItalic(false).withColor(effective.getColor()).withBold(true).withObfuscated(false);
         if (data.recombobulated()) {
-            Style obf = Style.EMPTY.withItalic(false).withColor(effective.getColor()).withBold(true).withObfuscated(true);
-            lines.add(Component.literal("a ").setStyle(obf)
-                    .append(Component.literal(footerText).setStyle(boldRarity))
-                    .append(Component.literal(" a").setStyle(obf)));
+            Style obf = boldRarity.withObfuscated(true);
+            lines.add(Component.empty().setStyle(boldRarity)
+                    .append(Component.literal("a").setStyle(obf))
+                    .append(Component.literal(" " + footerText + " ").setStyle(boldRarity))
+                    .append(Component.literal("a").setStyle(obf)));
         } else {
             lines.add(Component.literal(footerText).setStyle(boldRarity));
         }
