@@ -15,12 +15,12 @@ public record GemstoneSlot(
         OFFENSIVE("Offensive", SkyblockIcons.Unicode.ATTACK_SPEED),
         DEFENSIVE("Defensive", SkyblockIcons.DEFENSE),
         UNIVERSAL("Universal", SkyblockIcons.Unicode.TRUE_DEFENSE),
-        JASPER("Jasper", SkyblockIcons.STRENGTH),
         RUBY("Ruby", SkyblockIcons.HEALTH),
         SAPPHIRE("Sapphire", SkyblockIcons.INTELLIGENCE),
+        AMETHYST("Amethyst", SkyblockIcons.DEFENSE),
+        JASPER("Jasper", SkyblockIcons.STRENGTH),
         ONYX("Onyx", SkyblockIcons.CRIT_DAMAGE),
-        OPAL("Opal", SkyblockIcons.TRUE_DEFENSE),
-        AMETHYST("Amethyst", SkyblockIcons.DEFENSE);
+        OPAL("Opal", SkyblockIcons.TRUE_DEFENSE);
 
         private final String displayName;
         private final String symbol;

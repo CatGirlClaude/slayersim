@@ -42,10 +42,8 @@ public enum Rarity {
             case RARE -> EPIC;
             case EPIC -> LEGENDARY;
             case LEGENDARY -> MYTHIC;
-            case MYTHIC -> DIVINE;
-            case DIVINE -> DIVINE;
-            case SPECIAL -> VERY_SPECIAL;
-            case VERY_SPECIAL -> VERY_SPECIAL;
+            case MYTHIC, DIVINE -> DIVINE;
+            case SPECIAL, VERY_SPECIAL -> VERY_SPECIAL;
         };
     }
 
