@@ -59,10 +59,22 @@ public final class WardrobeGui {
                 // Locked page 3 slots matching 418_3_3_armor_sets.md
                 List<Component> lockedLore = List.of(
                         MenuIcons.plain("Unlock more slots from:", ChatFormatting.GRAY),
-                        MenuIcons.plain("▶ Account Upgrades - 8 Slots", ChatFormatting.GREEN),
+                        MenuIcons.line(
+                                MenuIcons.text("▶ ", ChatFormatting.DARK_GRAY),
+                                MenuIcons.text("Account Upgrades ", ChatFormatting.GREEN),
+                                MenuIcons.text("- ", ChatFormatting.DARK_GRAY),
+                                MenuIcons.text("8 Slots", ChatFormatting.GOLD)
+                        ),
                         Component.empty(),
-                        MenuIcons.plain("Unlock more slots from Elizabeth at", ChatFormatting.RED),
-                        MenuIcons.plain("the Community Center", ChatFormatting.RED)
+                        MenuIcons.line(
+                                MenuIcons.text("Unlock more slots from ", ChatFormatting.RED),
+                                MenuIcons.text("Elizabeth ", ChatFormatting.LIGHT_PURPLE),
+                                MenuIcons.text("at", ChatFormatting.RED)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("the ", ChatFormatting.RED),
+                                MenuIcons.text("Community Center", ChatFormatting.AQUA)
+                        )
                 );
                 for (int pieceIdx = 0; pieceIdx < EquipmentStorage.ARMOR_PIECES; pieceIdx++) {
                     gui.setSlot(pieceIdx, col, MenuIcons.button(
@@ -74,9 +86,12 @@ public final class WardrobeGui {
                 }
                 gui.setSlot(4, col, MenuIcons.button(
                         Items.RED_DYE,
-                        "Slot " + slotNum + ": Locked",
-                        ChatFormatting.RED,
-                        lockedLore
+                        MenuIcons.line(
+                                MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
+                                MenuIcons.text(" Locked", ChatFormatting.RED)
+                        ),
+                        lockedLore,
+                        false
                 ));
                 continue;
             }
@@ -87,17 +102,29 @@ public final class WardrobeGui {
             for (int pieceIdx = 0; pieceIdx < EquipmentStorage.ARMOR_PIECES; pieceIdx++) {
                 ItemStack stored = storage.getWardrobePiece(wardrobeSlot, pieceIdx);
                 if (stored.isEmpty()) {
-                    String lowerPiece = PIECE_NAMES[pieceIdx].toLowerCase(Locale.ROOT);
+                    List<Component> emptyPaneLore = switch (pieceIdx) {
+                        case 0 -> List.of(
+                                MenuIcons.plain("Place a helmet here to add it to this", ChatFormatting.GRAY),
+                                MenuIcons.plain("set.", ChatFormatting.GRAY)
+                        );
+                        case 1 -> List.of(
+                                MenuIcons.plain("Place a chestplate here to add it to", ChatFormatting.GRAY),
+                                MenuIcons.plain("this set.", ChatFormatting.GRAY)
+                        );
+                        case 2 -> List.of(
+                                MenuIcons.plain("Place a pair of leggings here to add", ChatFormatting.GRAY),
+                                MenuIcons.plain("it to this set.", ChatFormatting.GRAY)
+                        );
+                        default -> List.of(
+                                MenuIcons.plain("Place a pair of boots here to add it", ChatFormatting.GRAY),
+                                MenuIcons.plain("to this set.", ChatFormatting.GRAY)
+                        );
+                    };
                     gui.setSlot(pieceIdx, col, MenuIcons.button(
                             COLUMN_PANES[col],
                             "Slot " + slotNum + " " + PIECE_NAMES[pieceIdx],
-                            ChatFormatting.GRAY,
-                            List.of(
-                                    MenuIcons.plain("Place a " + lowerPiece + " here to add it", ChatFormatting.GRAY),
-                                    MenuIcons.plain("to the armor set.", ChatFormatting.GRAY),
-                                    Component.empty(),
-                                    MenuIcons.plain("Click a " + lowerPiece + " in your inventory!", ChatFormatting.YELLOW)
-                            )
+                            ChatFormatting.GREEN,
+                            emptyPaneLore
                     ));
                 } else {
                     final int targetPiece = pieceIdx;
@@ -125,7 +152,7 @@ public final class WardrobeGui {
             if (isEquipped) {
                 dye = Items.LIME_DYE;
                 title = MenuIcons.line(
-                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.GRAY),
+                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                         MenuIcons.text(" Equipped", ChatFormatting.GREEN)
                 );
                 lore = List.of(
@@ -136,7 +163,7 @@ public final class WardrobeGui {
             } else if (!empty) {
                 dye = Items.GRAY_DYE;
                 title = MenuIcons.line(
-                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.GRAY),
+                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                         MenuIcons.text(" Ready", ChatFormatting.GREEN)
                 );
                 lore = List.of(
@@ -147,7 +174,7 @@ public final class WardrobeGui {
             } else {
                 dye = Items.GRAY_DYE;
                 title = MenuIcons.line(
-                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.GRAY),
+                        MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                         MenuIcons.text(" Empty", ChatFormatting.DARK_GRAY)
                 );
                 lore = List.of(

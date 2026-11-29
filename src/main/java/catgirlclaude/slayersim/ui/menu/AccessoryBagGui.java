@@ -10,6 +10,7 @@ import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.TuningStat;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -72,29 +73,36 @@ public final class AccessoryBagGui {
         for (int i = 0; i < DISPLAYED_POWERS.size() && i < POWER_SLOTS.length; i++) {
             PowerStone stone = DISPLAYED_POWERS.get(i);
             boolean selected = stone == activeStone;
-            StatBlock preview = stone.computeStats(mp);
+            StatBlock preview = stone.computeScaledBaseStats(mp);
 
             List<Component> lore = new ArrayList<>();
-            boolean starter = "Starter Power".equalsIgnoreCase(stone.getStoneName());
+            lore.add(MenuIcons.plain(stone.getTierSubtitle(), ChatFormatting.DARK_GRAY));
+            lore.add(Component.empty());
             if (stone == PowerStone.NONE) {
-                lore.add(MenuIcons.plain("Clear your active Power Stone.", ChatFormatting.GRAY));
+                lore.add(MenuIcons.plain("Decline to use any power, as using", ChatFormatting.GRAY));
+                lore.add(MenuIcons.plain("one is too OP and you don't abuse", ChatFormatting.GRAY));
+                lore.add(MenuIcons.plain("OP things.", ChatFormatting.GRAY));
             } else {
-                lore.add(MenuIcons.plain(starter ? "Starter Power" : "Power Stone", ChatFormatting.DARK_GRAY));
-                lore.add(Component.empty());
                 lore.add(MenuIcons.plain("Stats:", ChatFormatting.GRAY));
                 appendStatBlockLore(lore, preview);
                 if (stone.getUniqueBonusDescription() != null) {
                     lore.add(Component.empty());
                     lore.add(MenuIcons.plain("Unique Power Bonus:", ChatFormatting.GRAY));
-                    lore.add(MenuIcons.plain(stone.getUniqueBonusDescription(), ChatFormatting.GOLD));
+                    appendStatBlockLore(lore, stone.getUniqueBonus());
                 }
                 lore.add(Component.empty());
                 lore.add(MenuIcons.kv("You have", String.format(Locale.ROOT, "%,d Accessory Power", mp), ChatFormatting.GOLD));
             }
             lore.add(Component.empty());
-            lore.add(selected
-                    ? MenuIcons.plain("Power is selected!", ChatFormatting.GREEN)
-                    : MenuIcons.plain("Click to select power!", ChatFormatting.YELLOW));
+            if (stone == PowerStone.NONE) {
+                lore.add(selected
+                        ? MenuIcons.plain("Power is selected!", ChatFormatting.GREEN)
+                        : MenuIcons.plain("Click to select NO power!", ChatFormatting.YELLOW));
+            } else {
+                lore.add(selected
+                        ? MenuIcons.plain("Power is selected!", ChatFormatting.GREEN)
+                        : MenuIcons.plain("Click to select power!", ChatFormatting.YELLOW));
+            }
 
             Item item = selected ? Items.LIME_STAINED_GLASS_PANE : iconForPower(stone);
             ItemStack powerButton = MenuIcons.button(
@@ -138,10 +146,13 @@ public final class AccessoryBagGui {
         List<Component> breakdownLore = new ArrayList<>();
         breakdownLore.add(MenuIcons.plain("From your bag", ChatFormatting.DARK_GRAY));
         breakdownLore.add(Component.empty());
-        breakdownLore.add(MenuIcons.kv("Stored Accessories", Integer.toString(bag.getAccessoryIds().size()), ChatFormatting.GOLD));
-        if (bag.getSandboxMagicalPowerOverride().isPresent()) {
-            breakdownLore.add(MenuIcons.kv("Sandbox MP Override", String.format(Locale.ROOT, "%,d AP", bag.getSandboxMagicalPowerOverride().get()), ChatFormatting.LIGHT_PURPLE));
-        }
+        breakdownLore.add(breakdownRow("22 AP", 0, ChatFormatting.LIGHT_PURPLE, 0));
+        breakdownLore.add(breakdownRow("16 AP", 0, ChatFormatting.GOLD, 0));
+        breakdownLore.add(breakdownRow("12 AP", 0, ChatFormatting.DARK_PURPLE, 0));
+        breakdownLore.add(breakdownRow("8 AP", 0, ChatFormatting.BLUE, 0));
+        breakdownLore.add(breakdownRow("5 AP", 0, ChatFormatting.GREEN, 0));
+        breakdownLore.add(breakdownRow("3 AP", 0, ChatFormatting.WHITE, 0));
+        breakdownLore.add(MenuIcons.kv("Enrichments", "+0 Tuning Points", ChatFormatting.YELLOW));
         breakdownLore.add(Component.empty());
         breakdownLore.add(MenuIcons.kv("Total", String.format(Locale.ROOT, "%,d Accessory Power", mp), ChatFormatting.GOLD));
         gui.setSlot(48, MenuIcons.button(
@@ -158,24 +169,54 @@ public final class AccessoryBagGui {
                 "Learn Power From Stones",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Combine 9x identical Power Stones", ChatFormatting.GRAY),
-                        MenuIcons.plain("that you may find across SkyBlock to", ChatFormatting.GRAY),
-                        MenuIcons.plain("permanently unlock their power.", ChatFormatting.GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("Combine ", ChatFormatting.GRAY),
+                                MenuIcons.text("9x ", ChatFormatting.GREEN),
+                                MenuIcons.text("identical ", ChatFormatting.GRAY),
+                                MenuIcons.text("Power Stones", ChatFormatting.BLUE)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("that you may find across ", ChatFormatting.GRAY),
+                                MenuIcons.text("SkyBlock ", ChatFormatting.GREEN),
+                                MenuIcons.text("to", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("permanently unlock their ", ChatFormatting.GRAY),
+                                MenuIcons.text("power", ChatFormatting.GREEN),
+                                MenuIcons.text(".", ChatFormatting.GRAY)
+                        ),
                         Component.empty(),
-                        MenuIcons.plain("All powers are unlocked in Sandbox!", ChatFormatting.GREEN)
+                        MenuIcons.plain("Click to combine stones!", ChatFormatting.YELLOW)
                 )
         ));
 
         List<Component> tuningLore = new ArrayList<>();
         tuningLore.add(MenuIcons.plain("Optimize your build to your liking by using", ChatFormatting.GRAY));
-        tuningLore.add(MenuIcons.plain("Tuning Points.", ChatFormatting.GRAY));
+        tuningLore.add(MenuIcons.line(
+                MenuIcons.text("Tuning Points", ChatFormatting.YELLOW),
+                MenuIcons.text(".", ChatFormatting.GRAY)
+        ));
         tuningLore.add(Component.empty());
-        tuningLore.add(MenuIcons.plain("Gain +1 Tuning Point for every:", ChatFormatting.GRAY));
-        tuningLore.add(MenuIcons.plain("• 10 Accessory Power", ChatFormatting.GOLD));
-        tuningLore.add(MenuIcons.plain("• 1 Accessory Enrichment", ChatFormatting.YELLOW));
+        tuningLore.add(MenuIcons.line(
+                MenuIcons.text("Gain ", ChatFormatting.GRAY),
+                MenuIcons.text("+1 Tuning Point ", ChatFormatting.YELLOW),
+                MenuIcons.text("for every:", ChatFormatting.GRAY)
+        ));
+        tuningLore.add(MenuIcons.line(
+                MenuIcons.text(SkyblockIcons.BULLET_DOT + " ", ChatFormatting.DARK_GRAY),
+                MenuIcons.text("10 Accessory Power", ChatFormatting.GOLD)
+        ));
+        tuningLore.add(MenuIcons.line(
+                MenuIcons.text(SkyblockIcons.BULLET_DOT + " ", ChatFormatting.DARK_GRAY),
+                MenuIcons.text("1 Accessory Enrichment", ChatFormatting.YELLOW)
+        ));
         tuningLore.add(Component.empty());
         tuningLore.add(MenuIcons.kv("Your Tuning Points", Integer.toString(maxTuning), ChatFormatting.YELLOW));
-        tuningLore.add(MenuIcons.kv("Unassigned Points", Integer.toString(remaining), remaining > 0 ? ChatFormatting.RED : ChatFormatting.GREEN));
+        tuningLore.add(MenuIcons.kv(
+                "Unassigned Points",
+                remaining > 0 ? remaining + "!!!" : "0",
+                remaining > 0 ? ChatFormatting.RED : ChatFormatting.GREEN
+        ));
         tuningLore.add(Component.empty());
         tuningLore.add(MenuIcons.plain("Your tuning:", ChatFormatting.GRAY));
         boolean anyTuning = false;
@@ -244,9 +285,52 @@ public final class AccessoryBagGui {
                 ChatFormatting.GREEN,
                 List.of(
                         MenuIcons.plain("You can expand your Accessory Bag", ChatFormatting.GRAY),
-                        MenuIcons.plain("via Redstone Collection or Jacobus!", ChatFormatting.GRAY),
+                        MenuIcons.plain("by doing any of the following:", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.kv("Stored Accessories", Integer.toString(ids.size()), ChatFormatting.GOLD)
+                        MenuIcons.line(
+                                MenuIcons.text(" " + SkyblockIcons.BULLET_DOT + " ", ChatFormatting.DARK_GRAY),
+                                MenuIcons.text("Increasing your ", ChatFormatting.GRAY),
+                                MenuIcons.text("Redstone Collection", ChatFormatting.AQUA),
+                                MenuIcons.text(".", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text(" " + SkyblockIcons.BULLET_DOT + " ", ChatFormatting.DARK_GRAY),
+                                MenuIcons.text("Purchasing slots for ", ChatFormatting.GRAY),
+                                MenuIcons.text("Coins ", ChatFormatting.GOLD),
+                                MenuIcons.text("from", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("  ", ChatFormatting.GRAY),
+                                MenuIcons.text("Jacobus ", ChatFormatting.GOLD),
+                                MenuIcons.text("in the ", ChatFormatting.GRAY),
+                                MenuIcons.text("Combat Settlement ", ChatFormatting.RED),
+                                MenuIcons.text("in", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("  the ", ChatFormatting.GRAY),
+                                MenuIcons.text("Hub", ChatFormatting.AQUA),
+                                MenuIcons.text(".", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text(" " + SkyblockIcons.BULLET_DOT + " ", ChatFormatting.DARK_GRAY),
+                                MenuIcons.text("Unlocking slots from ", ChatFormatting.GRAY),
+                                MenuIcons.text("Elizabeth ", ChatFormatting.LIGHT_PURPLE),
+                                MenuIcons.text("in the", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.line(
+                                MenuIcons.text("  ", ChatFormatting.GRAY),
+                                MenuIcons.text("Community Center ", ChatFormatting.AQUA),
+                                MenuIcons.text("in the ", ChatFormatting.GRAY),
+                                MenuIcons.text("Hub", ChatFormatting.AQUA),
+                                MenuIcons.text(".", ChatFormatting.GRAY)
+                        ),
+                        Component.empty(),
+                        MenuIcons.line(
+                                MenuIcons.text("Current Accessory Bag Slots: ", ChatFormatting.GRAY),
+                                MenuIcons.text(Integer.toString(ids.size()), ChatFormatting.GOLD),
+                                MenuIcons.text("/", ChatFormatting.GRAY),
+                                MenuIcons.text("130", ChatFormatting.RED)
+                        )
                 )
         ));
         MenuIcons.addNavigationRow(gui, 5, "Your Bags", BagsGui::open);
@@ -257,7 +341,7 @@ public final class AccessoryBagGui {
                 List.of(
                         MenuIcons.plain("Find accessories by name!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Use /maxwell to manage Powers!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Click to search!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> open(p));
         gui.setSlot(51, MenuIcons.button(
@@ -266,9 +350,15 @@ public final class AccessoryBagGui {
                 ChatFormatting.GREEN,
                 List.of(
                         Component.empty(),
-                        MenuIcons.plain("▶ Rarity", ChatFormatting.AQUA),
+                        MenuIcons.plain(SkyblockIcons.PLAY_TRIANGLE + " Rarity", ChatFormatting.AQUA),
                         MenuIcons.plain("  Game Stage", ChatFormatting.GRAY),
-                        MenuIcons.plain("  Alphabetical", ChatFormatting.GRAY)
+                        MenuIcons.plain("  Alphabetical", ChatFormatting.GRAY),
+                        MenuIcons.plain("  Upgrades First", ChatFormatting.GRAY),
+                        MenuIcons.plain("  Missing First", ChatFormatting.GRAY),
+                        MenuIcons.plain("  Configurable First", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to switch sort!", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-Click to go backwards!", ChatFormatting.AQUA)
                 )
         ));
         if (page + 1 < totalPages) {
@@ -277,6 +367,16 @@ public final class AccessoryBagGui {
         }
 
         gui.open(player);
+    }
+
+    private static Component breakdownRow(String apLabel, int count, ChatFormatting countColor, int totalAp) {
+        return MenuIcons.line(
+                MenuIcons.text(apLabel + " ", ChatFormatting.GOLD),
+                MenuIcons.text("x ", ChatFormatting.GRAY),
+                MenuIcons.text(count + " Accs. ", countColor),
+                MenuIcons.text("= ", ChatFormatting.GRAY),
+                MenuIcons.text(totalAp + " AP", ChatFormatting.GOLD)
+        );
     }
 
     public static void appendStatBlockLore(List<Component> lore, StatBlock stats) {

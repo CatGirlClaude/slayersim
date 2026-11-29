@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -147,23 +148,28 @@ public final class PetsGui {
         gui.fillBorder(ServerGui.glassPaneFiller());
 
         // Row 0: Slot 4 Pets, Slot 7 Exp Sharing, Slot 8 +28 Pet Slots
-        Component selectedLine = activePet
-                .map(pet -> MenuIcons.kv("Selected pet", displayName(pet.petTypeId()), rarityColor(pet.rarity())))
-                .orElseGet(() -> MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
+        List<Component> headerLore = new ArrayList<>();
+        headerLore.add(MenuIcons.plain("View and manage all of your Pets.", ChatFormatting.GRAY));
+        headerLore.add(Component.empty());
+        headerLore.add(MenuIcons.plain("Level up your pets faster by gaining", ChatFormatting.GRAY));
+        headerLore.add(MenuIcons.plain("XP in their favorite skill!", ChatFormatting.GRAY));
+        headerLore.add(Component.empty());
+        if (activePet.isPresent()) {
+            PetStorage.PetRecord pet = activePet.get();
+            headerLore.add(MenuIcons.kv("Selected pet", displayName(pet.petTypeId()), rarityColor(pet.rarity())));
+            headerLore.add(Component.empty());
+            headerLore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
+        } else {
+            headerLore.add(MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
+        }
+        headerLore.add(Component.empty());
+        headerLore.add(MenuIcons.plain("Also accessible via /pets.", ChatFormatting.DARK_GRAY));
+
         gui.setSlot(4, MenuIcons.button(
                 Items.BONE,
                 "Pets",
                 ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("View and manage all of your", ChatFormatting.GRAY),
-                        MenuIcons.plain("Pets.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Level up your pets faster by", ChatFormatting.GRAY),
-                        MenuIcons.plain("gaining xp in their favorite", ChatFormatting.GRAY),
-                        MenuIcons.plain("skill!", ChatFormatting.GRAY),
-                        Component.empty(),
-                        selectedLine
-                )
+                headerLore
         ));
 
         gui.setSlot(7, MenuIcons.button(
@@ -171,8 +177,14 @@ public final class PetsGui {
                 "Exp Sharing",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain("Share Skill XP with your", ChatFormatting.GRAY),
-                        MenuIcons.plain("other unlocked pets!", ChatFormatting.GRAY)
+                        MenuIcons.line(
+                                MenuIcons.text("Let your pets gain ", ChatFormatting.GRAY),
+                                MenuIcons.text("Pet Exp ", ChatFormatting.GREEN),
+                                MenuIcons.text("without", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.plain("them being actively deployed!", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
         ));
 
@@ -180,7 +192,14 @@ public final class PetsGui {
                 Items.DIAMOND,
                 MenuIcons.text("+28 Pet Slots", ChatFormatting.GREEN),
                 List.of(
-                        MenuIcons.plain("Maximum pets per page: 28", ChatFormatting.GRAY)
+                        MenuIcons.plain("Unlock a new page of pets.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Current Max Pets", Integer.toString(Math.max(28, sorted.size())), ChatFormatting.GREEN),
+                        Component.empty(),
+                        MenuIcons.plain("Cost", ChatFormatting.GRAY),
+                        MenuIcons.plain("5,000 Bits", ChatFormatting.AQUA),
+                        Component.empty(),
+                        MenuIcons.plain("Click to purchase!", ChatFormatting.YELLOW)
                 ),
                 true
         ));
@@ -208,14 +227,13 @@ public final class PetsGui {
                     List.of(
                             MenuIcons.plain("Combat Pet", ChatFormatting.DARK_GRAY),
                             Component.empty(),
-                            MenuIcons.plain("Pet perks & stats scale", ChatFormatting.GRAY),
-                            MenuIcons.plain("in Combat.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.bold(rarity + " PET", color),
+                            MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA),
                             Component.empty(),
                             active
                                     ? MenuIcons.plain("Click to despawn!", ChatFormatting.RED)
-                                    : MenuIcons.plain("Left-click to summon!", ChatFormatting.YELLOW)
+                                    : MenuIcons.plain("Left-click to summon!", ChatFormatting.YELLOW),
+                            MenuIcons.plain("Shift Left-click to toggle as favorite!", ChatFormatting.YELLOW),
+                            MenuIcons.plain("Right-click to convert to an item!", ChatFormatting.YELLOW)
                     ),
                     active
             ), (p, slot, action) -> {
@@ -236,18 +254,42 @@ public final class PetsGui {
                 "Autopet",
                 ChatFormatting.RED,
                 List.of(
-                        MenuIcons.plain("Define custom rules to automatically", ChatFormatting.GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("Define custom ", ChatFormatting.GRAY),
+                                MenuIcons.text("rules ", ChatFormatting.RED),
+                                MenuIcons.text("to automatically", ChatFormatting.GRAY)
+                        ),
                         MenuIcons.plain("equip your pets.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.kv("Rules used", "0/8", ChatFormatting.RED)
+                        MenuIcons.kv("Rules used", "0/8", ChatFormatting.RED),
+                        Component.empty(),
+                        MenuIcons.plain("Click to setup autopet!", ChatFormatting.YELLOW)
                 )
         ));
 
         int petScore = computePetScore(storage);
         List<Component> scoreLore = new ArrayList<>();
-        scoreLore.add(MenuIcons.plain("Pet Score is calculated based on", ChatFormatting.GRAY));
-        scoreLore.add(MenuIcons.plain("how many unique pets you have and", ChatFormatting.GRAY));
-        scoreLore.add(MenuIcons.plain("their rarity.", ChatFormatting.GRAY));
+        scoreLore.add(MenuIcons.line(
+                MenuIcons.text("Pet Score ", ChatFormatting.LIGHT_PURPLE),
+                MenuIcons.text("is calculated based on", ChatFormatting.GRAY)
+        ));
+        scoreLore.add(MenuIcons.line(
+                MenuIcons.text("how many ", ChatFormatting.GRAY),
+                MenuIcons.text("unique ", ChatFormatting.GREEN),
+                MenuIcons.text("pets you have and", ChatFormatting.GRAY)
+        ));
+        scoreLore.add(MenuIcons.line(
+                MenuIcons.text("their ", ChatFormatting.GRAY),
+                MenuIcons.text("rarity", ChatFormatting.GOLD),
+                MenuIcons.text(".", ChatFormatting.GRAY)
+        ));
+        scoreLore.add(Component.empty());
+        scoreLore.add(MenuIcons.plain("SPECIAL and VERY SPECIAL Pets do", ChatFormatting.DARK_GRAY));
+        scoreLore.add(MenuIcons.plain("not contribute towards your Pet", ChatFormatting.DARK_GRAY));
+        scoreLore.add(MenuIcons.plain("Score.", ChatFormatting.DARK_GRAY));
+        scoreLore.add(Component.empty());
+        scoreLore.add(MenuIcons.plain("You gain an additional score for", ChatFormatting.GRAY));
+        scoreLore.add(MenuIcons.plain("each max level pet you have!", ChatFormatting.GRAY));
         scoreLore.add(Component.empty());
         int activeMilestone = -1;
         for (int i = 0; i < PET_SCORE_THRESHOLDS.length; i++) {
@@ -285,7 +327,11 @@ public final class PetsGui {
                 Items.OAK_SIGN,
                 "Search",
                 ChatFormatting.GREEN,
-                List.of(MenuIcons.plain("Find pets by name!", ChatFormatting.GRAY))
+                List.of(
+                        MenuIcons.plain("Find pets by name!", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to search!", ChatFormatting.YELLOW)
+                )
         ));
 
         gui.setSlot(51, MenuIcons.button(
@@ -294,9 +340,14 @@ public final class PetsGui {
                 ChatFormatting.GREEN,
                 List.of(
                         Component.empty(),
-                        MenuIcons.plain("▶ Show all pets", ChatFormatting.DARK_AQUA),
+                        MenuIcons.plain(SkyblockIcons.PLAY_TRIANGLE + " Show all pets", ChatFormatting.DARK_AQUA),
                         MenuIcons.plain("  Hide all pets", ChatFormatting.GRAY),
-                        MenuIcons.plain("  Only your pet", ChatFormatting.GRAY)
+                        MenuIcons.plain("  Only your pet", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Pet name tags", "Disabled", ChatFormatting.RED),
+                        Component.empty(),
+                        MenuIcons.plain("Right-click to toggle name tags!", ChatFormatting.AQUA),
+                        MenuIcons.plain("Left-click to switch visibility!", ChatFormatting.YELLOW)
                 )
         ));
 
@@ -304,11 +355,12 @@ public final class PetsGui {
         sortLore.add(Component.empty());
         for (int i = 0; i < SORT_LABELS.length; i++) {
             sortLore.add(i == sortIdx
-                    ? MenuIcons.plain("▶ " + SORT_LABELS[i], ChatFormatting.AQUA)
+                    ? MenuIcons.plain(SkyblockIcons.PLAY_TRIANGLE + " " + SORT_LABELS[i], ChatFormatting.AQUA)
                     : MenuIcons.plain("  " + SORT_LABELS[i], ChatFormatting.GRAY));
         }
         sortLore.add(Component.empty());
         sortLore.add(MenuIcons.plain("Click to switch sort!", ChatFormatting.YELLOW));
+        sortLore.add(MenuIcons.plain("Right-Click to go backwards!", ChatFormatting.AQUA));
         gui.setSlot(52, MenuIcons.button(
                 Items.HOPPER,
                 "Sort",

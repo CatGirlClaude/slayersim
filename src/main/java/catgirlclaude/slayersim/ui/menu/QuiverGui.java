@@ -49,12 +49,6 @@ public final class QuiverGui {
 
                 List<Component> lore = new ArrayList<>();
                 appendArrowStatAndPassiveLore(lore, type);
-                lore.add(Component.empty());
-                if (isSelected) {
-                    lore.add(MenuIcons.plain(SkyblockIcons.CHECK + " Selected Arrow", ChatFormatting.GREEN));
-                } else {
-                    lore.add(MenuIcons.plain("Click to select arrow!", ChatFormatting.YELLOW));
-                }
 
                 Item arrowItem = type == ArrowType.MAGMA ? Items.SPECTRAL_ARROW : Items.ARROW;
                 ItemStack arrowButton = MenuIcons.button(
