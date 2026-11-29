@@ -26,6 +26,35 @@ public final class CalamityBackgroundState {
         ASH
     }
 
+    public enum HubLandmarkType {
+        WIZARD_TOWER,
+        VILLAGE_CENTER,
+        COLOSSEUM,
+        FARM_WINDMILL_CARNIVAL,
+        MUSEUM_RUINS
+    }
+
+    public record FloatingEndIsland(
+            float worldX,
+            float normY,
+            int width,
+            int thickness,
+            float bobPhase,
+            boolean hasChorus
+    ) {}
+
+    public record EndPillar(
+            float worldX,
+            int width,
+            int heightPx,
+            float crystalPhase
+    ) {}
+
+    public record HubLandmark(
+            float worldX,
+            HubLandmarkType type
+    ) {}
+
     public record Star(
             float normX,
             float normY,
@@ -99,6 +128,9 @@ public final class CalamityBackgroundState {
     private final List<Star> stars;
     private final List<Cloud> clouds;
     private final List<EmberParticle> particles;
+    private final List<FloatingEndIsland> floatingEndIslands;
+    private final List<EndPillar> endPillars;
+    private final List<HubLandmark> hubLandmarks;
 
     public CalamityBackgroundState() {
         Random rng = new Random(FIXED_SEED);
@@ -138,6 +170,40 @@ public final class CalamityBackgroundState {
             particleList.add(createParticle(rng, ParticleKind.ASH));
         }
         this.particles = Collections.unmodifiableList(particleList);
+
+        List<FloatingEndIsland> islands = new ArrayList<>(7);
+        float[] islandNormYs = { 0.24f, 0.36f, 0.28f, 0.44f, 0.22f, 0.39f, 0.31f };
+        int[] islandWidths = { 56, 74, 48, 86, 52, 68, 62 };
+        int[] islandThickness = { 16, 22, 14, 24, 15, 20, 18 };
+        for (int i = 0; i < 7; i++) {
+            float worldX = (i * (TERRAIN_CYCLE / 7.0f)) + 75.0f + rng.nextFloat() * 90.0f;
+            islands.add(new FloatingEndIsland(
+                    wrapCycle(worldX),
+                    islandNormYs[i],
+                    islandWidths[i],
+                    islandThickness[i],
+                    rng.nextFloat() * TWO_PI,
+                    i % 2 == 0
+            ));
+        }
+        this.floatingEndIslands = Collections.unmodifiableList(islands);
+
+        List<EndPillar> pillars = new ArrayList<>(8);
+        int[] pillarWidths = { 16, 20, 14, 22, 18, 14, 20, 16 };
+        int[] pillarHeights = { 58, 82, 46, 92, 68, 52, 76, 62 };
+        for (int i = 0; i < 8; i++) {
+            float worldX = wrapCycle((i * (TERRAIN_CYCLE / 8.0f)) + 45.0f + rng.nextFloat() * 70.0f);
+            pillars.add(new EndPillar(worldX, pillarWidths[i], pillarHeights[i], rng.nextFloat() * TWO_PI));
+        }
+        this.endPillars = Collections.unmodifiableList(pillars);
+
+        this.hubLandmarks = List.of(
+                new HubLandmark(200.0f, HubLandmarkType.WIZARD_TOWER),
+                new HubLandmark(610.0f, HubLandmarkType.VILLAGE_CENTER),
+                new HubLandmark(1020.0f, HubLandmarkType.COLOSSEUM),
+                new HubLandmark(1430.0f, HubLandmarkType.FARM_WINDMILL_CARNIVAL),
+                new HubLandmark(1820.0f, HubLandmarkType.MUSEUM_RUINS)
+        );
     }
 
     private static EmberParticle createParticle(Random rng, ParticleKind kind) {
@@ -326,6 +392,76 @@ public final class CalamityBackgroundState {
     }
 
     /**
+     * Samples smooth, rounded rolling mountain and hill height in {@code [0.0, 1.0]}
+     * strictly periodic over {@link #TERRAIN_CYCLE} for Hub and Aquatic horizons.
+     */
+    public float sampleRollingHillHeight(float worldX, int layer) {
+        float wrappedX = wrapCycle(worldX);
+        float u = (wrappedX / TERRAIN_CYCLE) * TWO_PI;
+
+        return switch (layer) {
+            case 0 -> {
+                // Majestic alpine Hub Mountain / distant coastal islands
+                float h = 0.42f + 0.24f * (float) Math.sin(u * 2.0f + 0.3f)
+                        + 0.16f * (float) Math.sin(u * 3.0f - 0.8f)
+                        + 0.10f * (float) Math.sin(u * 6.0f + 1.4f)
+                        + 0.05f * (float) Math.cos(u * 11.0f + 0.2f);
+                yield clamp(h, 0.0f, 1.0f);
+            }
+            case 1 -> {
+                // Gentle rolling Village plains and foothills
+                float h = 0.45f + 0.22f * (float) Math.sin(u * 3.0f + 1.1f)
+                        + 0.14f * (float) Math.cos(u * 5.0f + 0.4f)
+                        + 0.07f * (float) Math.sin(u * 9.0f - 0.7f);
+                yield clamp(h, 0.0f, 1.0f);
+            }
+            default -> {
+                // Foreground Hub forest banks / cove shore
+                float h = 0.42f + 0.22f * (float) Math.sin(u * 4.0f + 2.0f)
+                        + 0.15f * (float) Math.cos(u * 7.0f - 0.5f)
+                        + 0.08f * (float) Math.sin(u * 13.0f + 1.2f);
+                yield clamp(h, 0.0f, 1.0f);
+            }
+        };
+    }
+
+    /**
+     * Samples terraced Dragon's Nest rim and shattered End plateau height in {@code [0.0, 1.0]}
+     * strictly periodic over {@link #TERRAIN_CYCLE}.
+     */
+    public float sampleEndRidgeHeight(float worldX, int layer) {
+        float wrappedX = wrapCycle(worldX);
+        float u = (wrappedX / TERRAIN_CYCLE) * TWO_PI;
+
+        return switch (layer) {
+            case 0 -> {
+                // Wide, flat-topped Dragon's Nest amphitheater endstone rim
+                float wave = 0.48f + 0.28f * (float) Math.sin(u * 2.0f + 0.6f)
+                        + 0.14f * (float) Math.cos(u * 5.0f - 0.4f)
+                        + 0.06f * (float) Math.sin(u * 9.0f + 1.8f);
+                float terraced = Math.round(clamp(wave, 0.0f, 1.0f) * 8.0f) / 8.0f;
+                yield clamp(terraced * 0.85f + 0.10f, 0.0f, 1.0f);
+            }
+            case 1 -> {
+                // Stepped obsidian Void Sepulture plateau
+                float raw = 0.44f + 0.24f * (float) Math.sin(u * 4.0f + 1.5f)
+                        + 0.16f * (float) Math.cos(u * 7.0f + 0.2f)
+                        + 0.10f * ridge(u * 11.0f + 0.9f, 1.5f);
+                float stepped = Math.round(clamp(raw, 0.0f, 1.0f) * 6.0f) / 6.0f;
+                yield clamp(stepped, 0.0f, 1.0f);
+            }
+            default -> {
+                // Shattered foreground void cliffs
+                float raw = 0.36f * ridge(u * 6.0f + 1.1f, 1.8f)
+                        + 0.28f * ridge(u * 13.0f + 2.4f, 1.9f)
+                        + 0.20f * (0.5f + 0.5f * (float) Math.sin(u * 3.0f - 0.6f))
+                        + 0.10f * ridge(u * 27.0f + 0.5f, 1.6f);
+                yield clamp(raw, 0.0f, 1.0f);
+            }
+        };
+    }
+
+    /**
      * Periodic [0, 1] magma fissure intensity for glowing cracks along the foreground cliffs.
      */
     public float sampleMagmaFissure(float worldX) {
@@ -399,5 +535,17 @@ public final class CalamityBackgroundState {
 
     public List<EmberParticle> getParticles() {
         return particles;
+    }
+
+    public List<FloatingEndIsland> getFloatingEndIslands() {
+        return floatingEndIslands;
+    }
+
+    public List<EndPillar> getEndPillars() {
+        return endPillars;
+    }
+
+    public List<HubLandmark> getHubLandmarks() {
+        return hubLandmarks;
     }
 }

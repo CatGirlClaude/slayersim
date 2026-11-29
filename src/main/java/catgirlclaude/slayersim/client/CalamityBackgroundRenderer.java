@@ -7,14 +7,15 @@ import catgirlclaude.slayersim.client.CalamityBackgroundState.Star;
 import catgirlclaude.slayersim.client.MenuTheme.Palette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import java.util.function.IntConsumer;
+
 /**
- * Renders an animated Terraria Calamity-inspired main menu background driven by a {@link MenuTheme}:
- * multi-band sky, celestial orb/eclipse, backlit clouds, three seamless parallax crag/spire silhouettes,
- * glowing motes/embers, and drifting ash.
+ * Dispatches animated pixel-art main menu scenes per {@link MenuTheme} and provides
+ * shared sky, starfield, celestial orb, cloud, particle, and periodic placement primitives.
  */
 public final class CalamityBackgroundRenderer {
 
-    private static final int PIXEL_STEP = 2;
+    static final int PIXEL_STEP = 2;
 
     private final CalamityBackgroundState state;
     private long lastFrameNanos;
@@ -49,21 +50,15 @@ public final class CalamityBackgroundRenderer {
         float px = this.state.getMouseParallaxX();
         float py = this.state.getMouseParallaxY();
 
-        renderSky(guiGraphics, width, height, time, p);
-        renderStars(guiGraphics, width, height, time, px, py, p);
-        renderCelestialOrb(guiGraphics, width, height, time, px, py, activeTheme.celestialOffsetCore(), p);
-        renderCloudLayer(guiGraphics, width, height, px, py, false, p);
-        renderFarMountains(guiGraphics, width, height, time, px, py, p);
-        renderCloudLayer(guiGraphics, width, height, px, py, true, p);
-        renderMidCragsAndSpires(guiGraphics, width, height, time, px, py, p);
-        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.MIDGROUND_SPARK, p);
-        renderForegroundCliffs(guiGraphics, width, height, time, px, py, p);
-        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.ASH, p);
-        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.FOREGROUND_EMBER, p);
-        renderVignette(guiGraphics, width, height, p);
+        switch (activeTheme) {
+            case AQUATIC -> AquaticSceneRenderer.render(guiGraphics, this.state, width, height, time, px, py, p);
+            case END -> EndSceneRenderer.render(guiGraphics, this.state, width, height, time, px, py, p);
+            case HUB -> HubSceneRenderer.render(guiGraphics, this.state, width, height, time, px, py, p);
+            case CRIMSON, VANILLA -> CrimsonSceneRenderer.render(guiGraphics, this.state, width, height, time, px, py, p);
+        }
     }
 
-    private void renderSky(GuiGraphicsExtractor g, int width, int height, float time, Palette p) {
+    static void drawSky(GuiGraphicsExtractor g, int width, int height, float time, Palette p) {
         float horizonPulse = 0.5f + 0.5f * (float) Math.sin(time * 0.85f);
         int horizonColor = CalamityBackgroundState.lerpArgb(p.horizonA(), p.horizonB(), horizonPulse);
 
@@ -79,8 +74,17 @@ public final class CalamityBackgroundRenderer {
         g.fillGradient(0, y4, width, height, horizonColor, p.chasmBottom());
     }
 
-    private void renderStars(GuiGraphicsExtractor g, int width, int height, float time, float px, float py, Palette p) {
-        for (Star star : this.state.getStars()) {
+    static void drawStars(
+            GuiGraphicsExtractor g,
+            CalamityBackgroundState state,
+            int width,
+            int height,
+            float time,
+            float px,
+            float py,
+            Palette p
+    ) {
+        for (Star star : state.getStars()) {
             int sx = (int) (star.normX() * width - px * 2.5f);
             int sy = (int) (star.normY() * height - py * 1.5f);
             if (sx < 0 || sx >= width || sy < 0 || sy >= height) {
@@ -98,7 +102,7 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderCelestialOrb(
+    static void drawCelestialOrb(
             GuiGraphicsExtractor g,
             int width,
             int height,
@@ -127,7 +131,7 @@ public final class CalamityBackgroundRenderer {
         drawPixelCircle(g, coreCx, coreCy, snap((int) (r * 0.90f)), p.orbCoreArgb());
     }
 
-    private void drawPixelCircle(GuiGraphicsExtractor g, int cx, int cy, int radius, int color) {
+    static void drawPixelCircle(GuiGraphicsExtractor g, int cx, int cy, int radius, int color) {
         if (radius <= 0) {
             return;
         }
@@ -144,8 +148,9 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderCloudLayer(
+    static void drawCloudLayer(
             GuiGraphicsExtractor g,
+            CalamityBackgroundState state,
             int width,
             int height,
             float px,
@@ -158,7 +163,7 @@ public final class CalamityBackgroundRenderer {
         int bodyColor = nearLayer ? p.nearCloudBody() : p.farCloudBody();
         int rimColor = nearLayer ? p.nearCloudRim() : p.farCloudRim();
 
-        for (Cloud cloud : this.state.getClouds()) {
+        for (Cloud cloud : state.getClouds()) {
             if (cloud.nearLayer != nearLayer) {
                 continue;
             }
@@ -188,106 +193,9 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderFarMountains(
+    static void drawParticles(
             GuiGraphicsExtractor g,
-            int width,
-            int height,
-            float time,
-            float px,
-            float py,
-            Palette p
-    ) {
-        float scrollOffset = time * 6.0f + px * 8.0f;
-        int baseY = (int) (height * 0.62f - py * 3.0f);
-        int amp = Math.max(28, (int) (height * 0.30f));
-
-        for (int x = 0; x < width; x += PIXEL_STEP) {
-            float h = this.state.sampleTerrainHeight(x + scrollOffset, 0);
-            int topY = snap(baseY - (int) (h * amp));
-            if (topY < height) {
-                g.fill(x, topY, x + PIXEL_STEP, height, p.farMountainFill());
-                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, p.farMountainRim());
-            }
-        }
-
-        int mistTop = (int) (height * 0.50f);
-        g.fillGradient(0, mistTop, width, height, p.farMistTop(), p.farMistBottom());
-    }
-
-    private void renderMidCragsAndSpires(
-            GuiGraphicsExtractor g,
-            int width,
-            int height,
-            float time,
-            float px,
-            float py,
-            Palette p
-    ) {
-        float scrollOffset = time * 15.0f + px * 18.0f;
-        int baseY = (int) (height * 0.74f - py * 5.0f);
-        int amp = Math.max(26, (int) (height * 0.24f));
-        float flicker = 0.65f + 0.35f * (float) Math.sin(time * 4.2f);
-        int ruinGlow = CalamityBackgroundState.withAlpha(p.ruinGlowRgb(), Math.round(185 * flicker));
-
-        for (int x = 0; x < width; x += PIXEL_STEP) {
-            float worldX = x + scrollOffset;
-            float h = this.state.sampleTerrainHeight(worldX, 1);
-            int topY = snap(baseY - (int) (h * amp));
-            if (topY < height) {
-                g.fill(x, topY, x + PIXEL_STEP, height, p.midCragFill());
-                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, p.midCragRim());
-
-                for (int slit = 1; slit <= 3; slit++) {
-                    if (this.state.hasRuinEmberWindow(worldX, slit)) {
-                        int wy = topY + 10 + slit * 8;
-                        if (wy + 4 < height) {
-                            g.fill(x, wy, x + PIXEL_STEP, wy + 4, ruinGlow);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private void renderForegroundCliffs(
-            GuiGraphicsExtractor g,
-            int width,
-            int height,
-            float time,
-            float px,
-            float py,
-            Palette p
-    ) {
-        float scrollOffset = time * 30.0f + px * 32.0f;
-        int baseY = (int) (height * 0.87f - py * 8.0f);
-        int amp = Math.max(20, (int) (height * 0.16f));
-        float magmaPulse = 0.65f + 0.35f * (float) Math.sin(time * 2.4f);
-
-        for (int x = 0; x < width; x += PIXEL_STEP) {
-            float worldX = x + scrollOffset;
-            float h = this.state.sampleTerrainHeight(worldX, 2);
-            int topY = snap(baseY - (int) (h * amp));
-            if (topY < height) {
-                g.fill(x, topY, x + PIXEL_STEP, height, p.nearCliffFill());
-                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, p.nearCliffRim());
-
-                float fissure = this.state.sampleMagmaFissure(worldX);
-                if (fissure > 0.32f) {
-                    int crackTop = Math.max(topY + 6, height - Math.round((fissure - 0.25f) * 26.0f));
-                    if (crackTop < height) {
-                        int crackColor = CalamityBackgroundState.withAlpha(p.fissureRgb(), Math.round(180 * magmaPulse));
-                        g.fill(x, crackTop, x + PIXEL_STEP, height, crackColor);
-                        if (fissure > 0.65f && crackTop + 3 < height) {
-                            g.fill(x, crackTop + 2, x + PIXEL_STEP, height, p.fissureCoreArgb());
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private void renderParticles(
-            GuiGraphicsExtractor g,
+            CalamityBackgroundState state,
             int width,
             int height,
             float time,
@@ -302,7 +210,7 @@ public final class CalamityBackgroundRenderer {
             case FOREGROUND_EMBER -> 38.0f;
         };
 
-        for (EmberParticle particle : this.state.getParticles()) {
+        for (EmberParticle particle : state.getParticles()) {
             if (particle.kind != targetKind) {
                 continue;
             }
@@ -337,12 +245,22 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderVignette(GuiGraphicsExtractor g, int width, int height, Palette p) {
+    static void drawVignette(GuiGraphicsExtractor g, int width, int height, Palette p) {
         int topBand = Math.max(16, (int) (height * 0.12f));
         g.fillGradient(0, 0, width, topBand, p.vignetteTop(), p.vignetteTop() & 0x00FFFFFF);
     }
 
-    private static int snap(int value) {
+    static void forEachPeriodicX(float worldX, float scrollOffset, int width, int margin, IntConsumer drawer) {
+        float cycle = CalamityBackgroundState.TERRAIN_CYCLE;
+        float rel = (((worldX - scrollOffset) % cycle) + cycle) % cycle;
+        for (float sx = rel - cycle; sx <= width + margin; sx += cycle) {
+            if (sx >= -margin) {
+                drawer.accept(snap((int) sx));
+            }
+        }
+    }
+
+    static int snap(int value) {
         return (value / PIXEL_STEP) * PIXEL_STEP;
     }
 }
