@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.mixin.ClientboundPlayerInfoUpdatePacketAccessor;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.MagicalPower;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.PowerStone;
 import catgirlclaude.slayersim.stats.Stat;
@@ -15,9 +16,13 @@ import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.world.IslandId;
 import catgirlclaude.slayersim.world.IslandRegistry;
+import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundTabListPacket;
@@ -44,6 +49,24 @@ public final class TabListManager {
     public static final int ROWS = 20;
     public static final int TOTAL_SLOTS = COLUMNS * ROWS;
 
+    /**
+     * Mojang-signed solid #606060 gray skin (face 100% solid RGB(96,96,96), transparent hat layer)
+     * matching Hypixel's blank gray tab list avatars. The Mojang signature is required because MC 26.1
+     * enforces {@code requireSecure = true} for all non-local player entries.
+     */
+    public static final String EMPTY_GRAY_SKIN_VALUE =
+            "ewogICJ0aW1lc3RhbXAiIDogMTY5NjEyNTkzNzM4NSwKICAicHJvZmlsZUlkIiA6ICIzOTg5OGFiODFmMjU0NmQxOGIyY2ExMTE1MDRkZGU1MCIsCiAgInByb2ZpbGVOYW1lIiA6ICI4YjJjYTExMTUwNGRkZTUwIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2E4Zjc0MDE4MjkyYjE0ZjMxM2QwZTI1MzY3ZGRhZjMwM2FmYTZjZTg1YTcxNGRmMTgyNWJjMjdlYWE0YWMzYWUiLAogICAgICAibWV0YWRhdGEiIDogewogICAgICAgICJtb2RlbCIgOiAic2xpbSIKICAgICAgfQogICAgfQogIH0KfQ==";
+    public static final String EMPTY_GRAY_SKIN_SIGNATURE =
+            "wFFiqzZxopdLgu8cHAF0+EnHeFudEMyo6EI1LpMvLtmL5gvFtMcD8MqqtQkT+a6FAf5rJVfkh1WH5UPtzZGgl7g0gUGlkR6bKFc6vF0K+w0wD2WsuzsMMFoxnHfbMnc27H9NOwIJa/zhPcGMbvJ5r2JlbutXayhrV+eMZkzB5QoUZmTSgEgzL3eCUe1N6cns0ocZaHDo/oftgjsJ3/fgygNuFyP5bpwnP0yKquFqmh4aF/gCgIpPshhOxwXo9BX87DKOKe3jFjj7EkkJSlVGXip8KEHAyj95JbP0tiX5jhPOGi1cGjsypn6DZWcEAX7JUbQb7cWZRrouGS+bClxUQSH6J8+/jCAfwXUrZqOEmV07qU4he/meck88OK83I+WwxG1oGNxL9dqINf4CnD8mBP13W+dj06o/GQ5TpR18vA6VJGWyuYrgvTT4VA5ZlJ4gacuHxrFwHuEOnD1p+5Pyz5UlGoYpC9tPNaaIljgGmrVVQL3UmcbKXFM5CZjM6FY4RY9bP5ssNv2gEJ+dLydJ9E7lIc5nJXVJgWB3R8ywFKPrPuEoC9PAQLeN4YBgPUVEvhc25XO+bSK3/7id0F+8TdCypiqIo6BLFdAVXN+Ny5jHsc478FO7SyHIP4ur1JNh/ZcNv+IIS5ZX3/CCAw5IQy6/SWimQQvE47v7HCLBQr8=";
+
+    private static final PropertyMap EMPTY_GRAY_PROPERTIES = new PropertyMap(
+            ImmutableMultimap.of("textures", new Property("textures", EMPTY_GRAY_SKIN_VALUE, EMPTY_GRAY_SKIN_SIGNATURE))
+    );
+
+    private static final Component HEADER = Component.empty()
+            .append(Component.literal("SLAYERSIM\n").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
+            .append(Component.literal("Hypixel SkyBlock Combat Simulator").withStyle(ChatFormatting.GRAY));
+
     private static final UUID[] SLOT_UUIDS = new UUID[TOTAL_SLOTS];
     private static final GameProfile[] SLOT_PROFILES = new GameProfile[TOTAL_SLOTS];
     private static final List<UUID> SLOT_UUID_LIST;
@@ -53,15 +76,20 @@ public final class TabListManager {
         for (int i = 0; i < TOTAL_SLOTS; i++) {
             UUID uuid = slotUuid(i);
             SLOT_UUIDS[i] = uuid;
-            SLOT_PROFILES[i] = new GameProfile(uuid, slotUsername(i));
+            SLOT_PROFILES[i] = new GameProfile(uuid, slotUsername(i), EMPTY_GRAY_PROPERTIES);
             uuids.add(uuid);
         }
         SLOT_UUID_LIST = List.copyOf(uuids);
     }
 
     private static final Map<UUID, Component[]> SENT_CELLS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Component> SENT_FOOTERS = new ConcurrentHashMap<>();
 
     private TabListManager() {
+    }
+
+    public static GameProfile slotProfile(int index) {
+        return SLOT_PROFILES[index];
     }
 
     public static int slotIndex(int col, int row) {
@@ -107,16 +135,7 @@ public final class TabListManager {
         ((ClientboundPlayerInfoUpdatePacketAccessor) packet).slayersim$setEntries(entries);
         player.connection.send(packet);
 
-        Component header = Component.literal("SLAYERSIM\n")
-                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
-                .append(Component.literal("Hypixel SkyBlock Combat Simulator").withStyle(ChatFormatting.GRAY));
-        Component footer = Component.literal("SkyBlock Menu: ")
-                .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("/sb").withStyle(ChatFormatting.GREEN))
-                .append(Component.literal("  |  Warps: ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal("/warps").withStyle(ChatFormatting.YELLOW));
-        player.connection.send(new ClientboundTabListPacket(header, footer));
-
+        SENT_FOOTERS.remove(player.getUUID());
         SENT_CELLS.put(player.getUUID(), new Component[TOTAL_SLOTS]);
         updatePlayer(player);
     }
@@ -163,6 +182,106 @@ public final class TabListManager {
             ((ClientboundPlayerInfoUpdatePacketAccessor) packet).slayersim$setEntries(changed);
             player.connection.send(packet);
         }
+
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        long now = player.level().getServer().getTickCount();
+        List<PlayerBuffManager.ActiveEffect> activeEffects = PlayerBuffManager.getActiveEffects(player.getUUID(), now);
+        Component footer = buildFooter(activeEffects, profile.isSandboxMode(), profile.isFreeHexMode());
+        Component prevFooter = SENT_FOOTERS.get(player.getUUID());
+        if (prevFooter == null || !prevFooter.equals(footer)) {
+            SENT_FOOTERS.put(player.getUUID(), footer);
+            player.connection.send(new ClientboundTabListPacket(HEADER, footer));
+        }
+    }
+
+    /**
+     * Formats a buff duration in server ticks into a compact Hypixel-style countdown string.
+     */
+    public static String formatEffectDuration(long ticks) {
+        long seconds = Math.max(1L, (ticks + 19L) / 20L);
+        if (seconds < 60L) {
+            return seconds + "s";
+        }
+        if (seconds < 3600L) {
+            long mins = seconds / 60L;
+            long remSec = seconds % 60L;
+            return remSec == 0L ? mins + "m" : mins + "m " + remSec + "s";
+        }
+        if (seconds < 86_400L) {
+            long hours = seconds / 3600L;
+            long remMin = (seconds % 3600L) / 60L;
+            return hours + "h " + remMin + "m";
+        }
+        long days = seconds / 86_400L;
+        long remHours = (seconds % 86_400L) / 3600L;
+        return days + "d " + remHours + "h";
+    }
+
+    /**
+     * Builds the multi-section Hypixel SkyBlock-style Tab List footer: Active Effects,
+     * Cookie Buff, Quick Commands, and bottom banner.
+     */
+    public static Component buildFooter(
+            List<PlayerBuffManager.ActiveEffect> activeEffects,
+            boolean sandboxMode,
+            boolean freeHexMode
+    ) {
+        MutableComponent footer = Component.empty();
+
+        // Section 1: Active Effects
+        footer.append(Component.literal("Active Effects").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        if (activeEffects == null || activeEffects.isEmpty()) {
+            footer.append(Component.literal("\nNo effects active. Activate abilities or").withStyle(ChatFormatting.GRAY));
+            footer.append(Component.literal("\nitems to buff yourself!").withStyle(ChatFormatting.GRAY));
+        } else {
+            int count = activeEffects.size();
+            footer.append(Component.literal("\nYou have ").withStyle(ChatFormatting.GRAY));
+            footer.append(Component.literal(Integer.toString(count)).withStyle(ChatFormatting.GOLD));
+            footer.append(Component.literal(count == 1 ? " active effect." : " active effects.").withStyle(ChatFormatting.GRAY));
+            int shown = Math.min(4, count);
+            for (int i = 0; i < shown; i++) {
+                PlayerBuffManager.ActiveEffect effect = activeEffects.get(i);
+                footer.append(Component.literal("\n" + effect.displayName()).withStyle(ChatFormatting.LIGHT_PURPLE));
+                footer.append(Component.literal(" " + formatEffectDuration(effect.remainingTicks())).withStyle(ChatFormatting.WHITE));
+            }
+            if (count > 4) {
+                footer.append(Component.literal("\nand " + (count - 4) + " more...").withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+
+        // Section 2: Cookie Buff
+        footer.append(Component.literal("\n\n"));
+        footer.append(Component.literal("Cookie Buff").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        if (sandboxMode) {
+            footer.append(Component.literal("\nActive (Sandbox)").withStyle(ChatFormatting.WHITE));
+        } else {
+            footer.append(Component.literal("\nNot active!").withStyle(ChatFormatting.GRAY));
+        }
+
+        // Section 3: Quick Commands
+        footer.append(Component.literal("\n\n"));
+        footer.append(Component.literal("Menu: ").withStyle(ChatFormatting.GRAY));
+        footer.append(Component.literal("/sb").withStyle(ChatFormatting.GREEN));
+        footer.append(Component.literal("  |  Warps: ").withStyle(ChatFormatting.GRAY));
+        footer.append(Component.literal("/warps").withStyle(ChatFormatting.YELLOW));
+        footer.append(Component.literal("  |  Hex: ").withStyle(ChatFormatting.GRAY));
+        footer.append(Component.literal("/hex").withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (freeHexMode) {
+            footer.append(Component.literal(" (Free)").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        footer.append(Component.literal("\nCatalog: ").withStyle(ChatFormatting.GRAY));
+        footer.append(Component.literal("/centauri").withStyle(ChatFormatting.AQUA));
+        footer.append(Component.literal("  |  Loadouts: ").withStyle(ChatFormatting.GRAY));
+        footer.append(Component.literal("/loadout").withStyle(ChatFormatting.GOLD));
+        footer.append(Component.literal("  |  Help: ").withStyle(ChatFormatting.GRAY));
+        footer.append(Component.literal("/slayersim").withStyle(ChatFormatting.WHITE));
+
+        // Section 4: Bottom Banner
+        footer.append(Component.literal("\n\n"));
+        footer.append(Component.literal("Slayers, Loadouts & MORE! ").withStyle(ChatFormatting.GREEN));
+        footer.append(Component.literal("SLAYERSIM.LOCAL").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+
+        return footer;
     }
 
     private static Component[] buildCells(ServerPlayer player) {
@@ -263,10 +382,12 @@ public final class TabListManager {
 
     public static void removePlayer(ServerPlayer player) {
         SENT_CELLS.remove(player.getUUID());
+        SENT_FOOTERS.remove(player.getUUID());
         player.connection.send(new ClientboundPlayerInfoRemovePacket(SLOT_UUID_LIST));
     }
 
     public static void clearAll() {
         SENT_CELLS.clear();
+        SENT_FOOTERS.clear();
     }
 }

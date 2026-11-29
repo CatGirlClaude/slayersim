@@ -2,17 +2,25 @@ package catgirlclaude.slayersim.ui;
 
 import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.commands.HelpCommand;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatModifier;
+import com.mojang.authlib.properties.Property;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Display;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UiFormattingTest {
@@ -95,5 +103,79 @@ class UiFormattingTest {
         assertTrue(combined.contains("/hex"));
         assertTrue(combined.contains("/centauri"));
         assertTrue(combined.contains("/npc"));
+    }
+
+    @Test
+    void tabListFakeProfilesUseSignedEmptyGraySkin() {
+        for (int i = 0; i < TabListManager.TOTAL_SLOTS; i++) {
+            Collection<Property> textures = TabListManager.slotProfile(i).properties().get("textures");
+            assertEquals(1, textures.size());
+            Property prop = textures.iterator().next();
+            assertEquals(TabListManager.EMPTY_GRAY_SKIN_VALUE, prop.value());
+            assertEquals(TabListManager.EMPTY_GRAY_SKIN_SIGNATURE, prop.signature());
+            String decoded = new String(Base64.getDecoder().decode(prop.value()), StandardCharsets.UTF_8);
+            assertTrue(decoded.contains("a8f74018292b14f313d0e25367ddaf303afa6ce85a714df1825bc27eaa4ac3ae"));
+        }
+    }
+
+    @Test
+    void tabListFooterFormatsActiveEffectsCookieBuffAndCommands() {
+        String emptySandbox = TabListManager.buildFooter(List.of(), true, true).getString();
+        assertTrue(emptySandbox.contains("Active Effects"));
+        assertTrue(emptySandbox.contains("No effects active"));
+        assertTrue(emptySandbox.contains("Cookie Buff"));
+        assertTrue(emptySandbox.contains("Active (Sandbox)"));
+        assertTrue(emptySandbox.contains("/sb"));
+        assertTrue(emptySandbox.contains("/warps"));
+        assertTrue(emptySandbox.contains("/hex (Free)"));
+        assertTrue(emptySandbox.contains("/centauri"));
+        assertTrue(emptySandbox.contains("/loadout"));
+        assertTrue(emptySandbox.contains("SLAYERSIM.LOCAL"));
+
+        List<PlayerBuffManager.ActiveEffect> effects = List.of(
+                new PlayerBuffManager.ActiveEffect("wand_heal", "Huge Heal", 140L),
+                new PlayerBuffManager.ActiveEffect("soulcry_ferocity", "Soulcry", 60L)
+        );
+        String withEffects = TabListManager.buildFooter(effects, false, false).getString();
+        assertTrue(withEffects.contains("You have 2 active effects."));
+        assertTrue(withEffects.contains("Huge Heal 7s"));
+        assertTrue(withEffects.contains("Soulcry 3s"));
+        assertTrue(withEffects.contains("Not active!"));
+        assertFalse(withEffects.contains("(Free)"));
+    }
+
+    @Test
+    void playerBuffManagerReturnsUnexpiredActiveEffects() {
+        UUID playerId = UUID.randomUUID();
+        try {
+            PlayerBuffManager.addStatBuff(
+                    playerId,
+                    "soulcry_ferocity",
+                    Stat.FEROCITY,
+                    400.0,
+                    StatModifier.ModifierType.FLAT,
+                    200L
+            );
+            PlayerBuffManager.addHealOverTime(playerId, "wand_heal", 170.0, 100L, 140L);
+            PlayerBuffManager.addStatBuff(
+                    playerId,
+                    "expired_buff",
+                    Stat.STRENGTH,
+                    50.0,
+                    StatModifier.ModifierType.FLAT,
+                    90L
+            );
+
+            List<PlayerBuffManager.ActiveEffect> active = PlayerBuffManager.getActiveEffects(playerId, 110L);
+            assertEquals(2, active.size());
+            assertEquals("wand_heal", active.get(0).id());
+            assertEquals("Huge Heal", active.get(0).displayName());
+            assertEquals(130L, active.get(0).remainingTicks());
+            assertEquals("soulcry_ferocity", active.get(1).id());
+            assertEquals("Soulcry", active.get(1).displayName());
+            assertEquals(90L, active.get(1).remainingTicks());
+        } finally {
+            PlayerBuffManager.clearPlayer(playerId);
+        }
     }
 }

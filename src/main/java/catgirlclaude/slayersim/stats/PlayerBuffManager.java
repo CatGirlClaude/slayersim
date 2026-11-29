@@ -4,8 +4,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +18,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * (e.g., Wand of Atonement) per player.
  */
 public final class PlayerBuffManager {
+
+    public record ActiveEffect(String id, String displayName, long remainingTicks) {
+    }
 
     private record StatBuff(
             String buffId,
@@ -114,6 +120,73 @@ public final class PlayerBuffManager {
             }
             list.addAll(updated);
         }
+    }
+
+    public static String formatDisplayName(String buffId) {
+        if (buffId == null || buffId.isBlank()) {
+            return "Unknown Effect";
+        }
+        return switch (buffId) {
+            case "soulcry_ferocity" -> "Soulcry";
+            case "wand_heal" -> "Huge Heal";
+            default -> {
+                String[] parts = buffId.split("_");
+                StringBuilder sb = new StringBuilder();
+                for (String part : parts) {
+                    if (part.isEmpty()) {
+                        continue;
+                    }
+                    if (!sb.isEmpty()) {
+                        sb.append(' ');
+                    }
+                    sb.append(Character.toUpperCase(part.charAt(0)));
+                    if (part.length() > 1) {
+                        sb.append(part.substring(1).toLowerCase(Locale.ROOT));
+                    }
+                }
+                yield sb.isEmpty() ? "Unknown Effect" : sb.toString();
+            }
+        };
+    }
+
+    /**
+     * Returns all unexpired active effects for {@code playerId}, sorted by remaining ticks descending
+     * and then display name ascending.
+     */
+    public static List<ActiveEffect> getActiveEffects(UUID playerId, long currentTick) {
+        if (playerId == null) {
+            return List.of();
+        }
+        Map<String, Long> remainingById = new LinkedHashMap<>();
+        List<StatBuff> statBuffs = STAT_BUFFS.get(playerId);
+        if (statBuffs != null) {
+            for (StatBuff buff : statBuffs) {
+                if (currentTick < buff.expiresAtTick()) {
+                    long remaining = buff.expiresAtTick() - currentTick;
+                    remainingById.merge(buff.buffId(), remaining, Math::max);
+                }
+            }
+        }
+        List<HealOverTimeBuff> hotBuffs = HOT_BUFFS.get(playerId);
+        if (hotBuffs != null) {
+            for (HealOverTimeBuff hot : hotBuffs) {
+                if (currentTick < hot.expiresAtTick()) {
+                    long remaining = hot.expiresAtTick() - currentTick;
+                    remainingById.merge(hot.buffId(), remaining, Math::max);
+                }
+            }
+        }
+        if (remainingById.isEmpty()) {
+            return List.of();
+        }
+        List<ActiveEffect> effects = new ArrayList<>(remainingById.size());
+        for (Map.Entry<String, Long> entry : remainingById.entrySet()) {
+            String id = entry.getKey();
+            effects.add(new ActiveEffect(id, formatDisplayName(id), entry.getValue()));
+        }
+        effects.sort(Comparator.comparingLong(ActiveEffect::remainingTicks).reversed()
+                .thenComparing(ActiveEffect::displayName));
+        return List.copyOf(effects);
     }
 
     public static void clearPlayer(UUID playerId) {
