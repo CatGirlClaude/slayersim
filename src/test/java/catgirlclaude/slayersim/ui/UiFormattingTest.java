@@ -26,16 +26,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class UiFormattingTest {
 
     @Test
-    void actionBarFormatsHealthDefenseManaOverflowAndSoulflow() {
+    void actionBarFormatsHealthDefenseManaAndOverflowWithoutSoulflow() {
         Component bar = ActionBarManager.formatActionBar(
                 1500.0, 2000.0, 600.0, 900.0, 1200.0, 250.0, 500, null
         );
         String text = bar.getString();
-        assertTrue(text.contains("1,500/2,000"));
-        assertTrue(text.contains("600 Defense"));
-        assertTrue(text.contains("900/1,200"));
+        assertTrue(text.contains("1,500/2,000" + SkyblockIcons.HEALTH));
+        assertTrue(text.contains("600" + SkyblockIcons.DEFENSE + " Defense"));
+        assertTrue(text.contains("900/1,200" + SkyblockIcons.INTELLIGENCE + " Mana"));
         assertTrue(text.contains("250" + SkyblockIcons.OVERFLOW_MANA));
-        assertTrue(text.contains(SkyblockIcons.SOULFLOW + " 500"));
+        assertFalse(text.contains(SkyblockIcons.SOULFLOW));
 
         Component overrideBar = ActionBarManager.formatActionBar(
                 2000.0, 2000.0, 500.0, 1000.0, 1200.0, 0.0, 0,
@@ -49,19 +49,27 @@ class UiFormattingTest {
         assertEquals("Early Spring 1st", ScoreboardManager.formatSkyblockDate(0L));
         assertEquals("6:00am", ScoreboardManager.formatSkyblockTime(0L));
         assertEquals("12:00pm", ScoreboardManager.formatSkyblockTime(6_000L));
+        assertTrue(ScoreboardManager.isDaytime(0L));
+        assertFalse(ScoreboardManager.isDaytime(13_500L));
 
         List<Component> lines = ScoreboardManager.buildLines(
                 "Early Summer 14th",
                 "12:40pm",
+                true,
                 "Void Sepulture",
+                ChatFormatting.LIGHT_PURPLE,
                 125_000.0,
-                1500,
+                0,
                 "Voidgloom Seraph IV",
                 "Slay the boss!"
         );
         assertTrue(lines.size() <= ScoreboardManager.MAX_LINES);
+        assertTrue(lines.stream().anyMatch(c -> c.getString().contains("mini1A")));
+        assertTrue(lines.stream().anyMatch(c -> c.getString().contains(SkyblockIcons.SUN)));
         assertTrue(lines.stream().anyMatch(c -> c.getString().contains("Void Sepulture")));
+        assertTrue(lines.stream().anyMatch(c -> c.getString().contains("Bits: 0")));
         assertTrue(lines.stream().anyMatch(c -> c.getString().contains("Voidgloom Seraph IV")));
+        assertTrue(lines.stream().anyMatch(c -> c.getString().contains("www.hypixel.net")));
     }
 
     @Test
@@ -119,18 +127,14 @@ class UiFormattingTest {
     }
 
     @Test
-    void tabListFooterFormatsActiveEffectsCookieBuffAndCommands() {
-        String emptySandbox = TabListManager.buildFooter(List.of(), true, true).getString();
-        assertTrue(emptySandbox.contains("Active Effects"));
-        assertTrue(emptySandbox.contains("No effects active"));
-        assertTrue(emptySandbox.contains("Cookie Buff"));
-        assertTrue(emptySandbox.contains("Active (Sandbox)"));
-        assertTrue(emptySandbox.contains("/sb"));
-        assertTrue(emptySandbox.contains("/warps"));
-        assertTrue(emptySandbox.contains("/hex (Free)"));
-        assertTrue(emptySandbox.contains("/centauri"));
-        assertTrue(emptySandbox.contains("/loadout"));
-        assertTrue(emptySandbox.contains("SLAYERSIM.LOCAL"));
+    void tabListFooterFormatsActiveEffectsCookieBuffAndBanner() {
+        String activeCookie = TabListManager.buildFooter(List.of(), true, true).getString();
+        assertTrue(activeCookie.contains("Active Effects"));
+        assertTrue(activeCookie.contains("No effects active"));
+        assertTrue(activeCookie.contains("Cookie Buff"));
+        assertTrue(activeCookie.contains("You currently have a Booster Cookie active!"));
+        assertTrue(activeCookie.contains("STORE.HYPIXEL.NET"));
+        assertFalse(activeCookie.contains("SLAYERSIM"));
 
         List<PlayerBuffManager.ActiveEffect> effects = List.of(
                 new PlayerBuffManager.ActiveEffect("wand_heal", "Huge Heal", 140L),
@@ -141,7 +145,7 @@ class UiFormattingTest {
         assertTrue(withEffects.contains("Huge Heal 7s"));
         assertTrue(withEffects.contains("Soulcry 3s"));
         assertTrue(withEffects.contains("Not active!"));
-        assertFalse(withEffects.contains("(Free)"));
+        assertTrue(withEffects.contains("STORE.HYPIXEL.NET"));
     }
 
     @Test

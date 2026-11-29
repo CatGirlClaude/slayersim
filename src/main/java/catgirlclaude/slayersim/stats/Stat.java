@@ -17,7 +17,7 @@ public enum Stat {
     STRENGTH("Strength", SkyblockIcons.STRENGTH, ChatFormatting.RED, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     CRIT_CHANCE("Crit Chance", SkyblockIcons.CRIT_CHANCE, ChatFormatting.BLUE, 30.0, 0.0, Double.POSITIVE_INFINITY, true),
     CRIT_DAMAGE("Crit Damage", SkyblockIcons.CRIT_DAMAGE, ChatFormatting.BLUE, 50.0, 0.0, Double.POSITIVE_INFINITY, true),
-    BONUS_ATTACK_SPEED("Bonus Attack Speed", SkyblockIcons.ATTACK_SPEED, ChatFormatting.YELLOW, 0.0, -100.0, 100.0, true),
+    BONUS_ATTACK_SPEED("Attack Speed", SkyblockIcons.ATTACK_SPEED, ChatFormatting.YELLOW, 0.0, -100.0, 100.0, true),
     FEROCITY("Ferocity", SkyblockIcons.FEROCITY, ChatFormatting.RED, 0.0, 0.0, 500.0, false),
     INTELLIGENCE("Intelligence", SkyblockIcons.INTELLIGENCE, ChatFormatting.AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     ABILITY_DAMAGE("Ability Damage", SkyblockIcons.ABILITY_DAMAGE, ChatFormatting.RED, 0.0, 0.0, Double.POSITIVE_INFINITY, true),

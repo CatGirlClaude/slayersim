@@ -86,10 +86,10 @@ public final class ActionBarManager {
     ) {
         MutableComponent out = Component.literal(String.format(
                 Locale.ROOT,
-                "%s %,.0f/%,.0f",
-                SkyblockIcons.HEALTH,
+                "%,.0f/%,.0f%s",
                 Math.ceil(Math.max(0.0, hp)),
-                Math.ceil(Math.max(1.0, maxHp))
+                Math.ceil(Math.max(1.0, maxHp)),
+                SkyblockIcons.HEALTH
         )).withStyle(ChatFormatting.RED);
 
         out.append(Component.literal("     "));
@@ -98,19 +98,19 @@ public final class ActionBarManager {
         } else {
             out.append(Component.literal(String.format(
                     Locale.ROOT,
-                    "%s %,.0f Defense",
-                    SkyblockIcons.DEFENSE,
-                    Math.max(0.0, defense)
+                    "%,.0f%s Defense",
+                    Math.max(0.0, defense),
+                    SkyblockIcons.DEFENSE
             )).withStyle(ChatFormatting.GREEN));
         }
 
         out.append(Component.literal("     "));
         out.append(Component.literal(String.format(
                 Locale.ROOT,
-                "%s %,.0f/%,.0f",
-                SkyblockIcons.INTELLIGENCE,
+                "%,.0f/%,.0f%s Mana",
                 Math.floor(Math.max(0.0, mana)),
-                Math.ceil(Math.max(1.0, maxMana))
+                Math.ceil(Math.max(1.0, maxMana)),
+                SkyblockIcons.INTELLIGENCE
         )).withStyle(ChatFormatting.AQUA));
 
         if (overflowMana >= 1.0) {
@@ -119,15 +119,6 @@ public final class ActionBarManager {
                     " %,.0f%s",
                     overflowMana,
                     SkyblockIcons.OVERFLOW_MANA
-            )).withStyle(ChatFormatting.DARK_AQUA));
-        }
-
-        if (soulflow > 0) {
-            out.append(Component.literal(String.format(
-                    Locale.ROOT,
-                    "  %s %d",
-                    SkyblockIcons.SOULFLOW,
-                    soulflow
             )).withStyle(ChatFormatting.DARK_AQUA));
         }
 

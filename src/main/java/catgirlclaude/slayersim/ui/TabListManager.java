@@ -3,8 +3,6 @@ package catgirlclaude.slayersim.ui;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
-import catgirlclaude.slayersim.items.ItemDef;
-import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.mixin.ClientboundPlayerInfoUpdatePacketAccessor;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.MagicalPower;
@@ -14,6 +12,8 @@ import catgirlclaude.slayersim.stats.PowerStone;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
 import catgirlclaude.slayersim.world.IslandId;
 import catgirlclaude.slayersim.world.IslandRegistry;
 import com.google.common.collect.ImmutableMultimap;
@@ -27,7 +27,6 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameType;
 
 import java.nio.charset.StandardCharsets;
@@ -64,8 +63,8 @@ public final class TabListManager {
     );
 
     private static final Component HEADER = Component.empty()
-            .append(Component.literal("SLAYERSIM\n").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-            .append(Component.literal("Hypixel SkyBlock Combat Simulator").withStyle(ChatFormatting.GRAY));
+            .append(Component.literal("You are playing on ").withStyle(ChatFormatting.AQUA))
+            .append(Component.literal("MC.HYPIXEL.NET\n").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
 
     private static final UUID[] SLOT_UUIDS = new UUID[TOTAL_SLOTS];
     private static final GameProfile[] SLOT_PROFILES = new GameProfile[TOTAL_SLOTS];
@@ -218,21 +217,21 @@ public final class TabListManager {
     }
 
     /**
-     * Builds the multi-section Hypixel SkyBlock-style Tab List footer: Active Effects,
-     * Cookie Buff, Quick Commands, and bottom banner.
+     * Builds the multi-section Hypixel SkyBlock Tab List footer: Active Effects,
+     * Cookie Buff, and bottom banner.
      */
     public static Component buildFooter(
             List<PlayerBuffManager.ActiveEffect> activeEffects,
-            boolean sandboxMode,
-            boolean freeHexMode
+            boolean cookieActive,
+            boolean unused
     ) {
         MutableComponent footer = Component.empty();
 
         // Section 1: Active Effects
         footer.append(Component.literal("Active Effects").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
         if (activeEffects == null || activeEffects.isEmpty()) {
-            footer.append(Component.literal("\nNo effects active. Activate abilities or").withStyle(ChatFormatting.GRAY));
-            footer.append(Component.literal("\nitems to buff yourself!").withStyle(ChatFormatting.GRAY));
+            footer.append(Component.literal("\nNo effects active. Drink potions or splash").withStyle(ChatFormatting.GRAY));
+            footer.append(Component.literal("\nthem on the ground to buff yourself!").withStyle(ChatFormatting.GRAY));
         } else {
             int count = activeEffects.size();
             footer.append(Component.literal("\nYou have ").withStyle(ChatFormatting.GRAY));
@@ -252,34 +251,17 @@ public final class TabListManager {
         // Section 2: Cookie Buff
         footer.append(Component.literal("\n\n"));
         footer.append(Component.literal("Cookie Buff").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-        if (sandboxMode) {
-            footer.append(Component.literal("\nActive (Sandbox)").withStyle(ChatFormatting.WHITE));
+        if (cookieActive) {
+            footer.append(Component.literal("\nYou currently have a Booster Cookie active!").withStyle(ChatFormatting.WHITE));
         } else {
-            footer.append(Component.literal("\nNot active!").withStyle(ChatFormatting.GRAY));
+            footer.append(Component.literal("\nNot active! Obtain booster cookies from the").withStyle(ChatFormatting.GRAY));
+            footer.append(Component.literal("\ncommunity shop in the hub.").withStyle(ChatFormatting.GRAY));
         }
 
-        // Section 3: Quick Commands
+        // Section 3: Bottom Banner
         footer.append(Component.literal("\n\n"));
-        footer.append(Component.literal("Menu: ").withStyle(ChatFormatting.GRAY));
-        footer.append(Component.literal("/sb").withStyle(ChatFormatting.GREEN));
-        footer.append(Component.literal("  |  Warps: ").withStyle(ChatFormatting.GRAY));
-        footer.append(Component.literal("/warps").withStyle(ChatFormatting.YELLOW));
-        footer.append(Component.literal("  |  Hex: ").withStyle(ChatFormatting.GRAY));
-        footer.append(Component.literal("/hex").withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (freeHexMode) {
-            footer.append(Component.literal(" (Free)").withStyle(ChatFormatting.DARK_GRAY));
-        }
-        footer.append(Component.literal("\nCatalog: ").withStyle(ChatFormatting.GRAY));
-        footer.append(Component.literal("/centauri").withStyle(ChatFormatting.AQUA));
-        footer.append(Component.literal("  |  Loadouts: ").withStyle(ChatFormatting.GRAY));
-        footer.append(Component.literal("/loadout").withStyle(ChatFormatting.GOLD));
-        footer.append(Component.literal("  |  Help: ").withStyle(ChatFormatting.GRAY));
-        footer.append(Component.literal("/slayersim").withStyle(ChatFormatting.WHITE));
-
-        // Section 4: Bottom Banner
-        footer.append(Component.literal("\n\n"));
-        footer.append(Component.literal("Slayers, Loadouts & MORE! ").withStyle(ChatFormatting.GREEN));
-        footer.append(Component.literal("SLAYERSIM.LOCAL").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+        footer.append(Component.literal("Ranks, Boosters & MORE! ").withStyle(ChatFormatting.GREEN));
+        footer.append(Component.literal("STORE.HYPIXEL.NET").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
 
         return footer;
     }
@@ -297,70 +279,67 @@ public final class TabListManager {
         IslandId island = IslandId.fromDimension(player.level().dimension());
         String islandName = island != null ? island.getDisplayName() : "Overworld";
         String subArea = IslandRegistry.getDisplayLocation(island, player.getX(), player.getY(), player.getZ());
+        long clockTime = player.level().getOverworldClockTime();
+        int sbLevel = SkyblockMenuGui.computeSkyblockLevel(profile);
+        ChatFormatting sbColor = MenuIcons.skyblockLevelColor(sbLevel);
 
-        // Column 0: Area & Warps
-        cells[slotIndex(0, 0)] = title("Area: " + islandName);
-        cells[slotIndex(0, 1)] = entry("Zone", subArea, ChatFormatting.AQUA);
-        cells[slotIndex(0, 2)] = entry("Mode", profile.isSandboxMode() ? "Sandbox" : "Standard", ChatFormatting.GREEN);
-        cells[slotIndex(0, 3)] = entry("Players", Integer.toString(player.level().players().size()), ChatFormatting.WHITE);
-        cells[slotIndex(0, 5)] = title("Quick Warps");
-        cells[slotIndex(0, 6)] = Component.literal(" /hub, /is, /end, /sepulture").withStyle(ChatFormatting.GRAY);
-        cells[slotIndex(0, 7)] = Component.literal(" /crimson, /smoldering").withStyle(ChatFormatting.GRAY);
+        // Column 0: Players
+        int playerCount = player.level().players().size();
+        cells[slotIndex(0, 0)] = title("Players (" + playerCount + ")");
+        cells[slotIndex(0, 1)] = Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal(Integer.toString(sbLevel)).withStyle(sbColor))
+                .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.literal(player.getName().getString()).withStyle(ChatFormatting.WHITE));
 
-        // Column 1: Combat Stats
-        cells[slotIndex(1, 0)] = title("Player Stats");
-        cells[slotIndex(1, 1)] = statLine(SkyblockIcons.HEALTH, "Health", String.format(Locale.ROOT, "%,.0f/%,.0f", vitals.getCurrentHealth(), stats.get(Stat.HEALTH)), ChatFormatting.RED);
-        cells[slotIndex(1, 2)] = statLine(SkyblockIcons.DEFENSE, "Defense", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.DEFENSE)), ChatFormatting.GREEN);
-        cells[slotIndex(1, 3)] = statLine(SkyblockIcons.TRUE_DEFENSE, "True Def", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.TRUE_DEFENSE)), ChatFormatting.WHITE);
-        cells[slotIndex(1, 4)] = statLine(SkyblockIcons.STRENGTH, "Strength", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.STRENGTH)), ChatFormatting.RED);
-        cells[slotIndex(1, 5)] = statLine(SkyblockIcons.CRIT_CHANCE, "Crit Chance", String.format(Locale.ROOT, "%.0f%%", stats.get(Stat.CRIT_CHANCE)), ChatFormatting.BLUE);
-        cells[slotIndex(1, 6)] = statLine(SkyblockIcons.CRIT_DAMAGE, "Crit Damage", String.format(Locale.ROOT, "%,.0f%%", stats.get(Stat.CRIT_DAMAGE)), ChatFormatting.BLUE);
-        cells[slotIndex(1, 7)] = statLine(SkyblockIcons.ATTACK_SPEED, "Atk Speed", String.format(Locale.ROOT, "%.0f%%", stats.get(Stat.BONUS_ATTACK_SPEED)), ChatFormatting.YELLOW);
-        cells[slotIndex(1, 8)] = statLine(SkyblockIcons.FEROCITY, "Ferocity", String.format(Locale.ROOT, "%.0f", stats.get(Stat.FEROCITY)), ChatFormatting.RED);
-        cells[slotIndex(1, 9)] = statLine(SkyblockIcons.INTELLIGENCE, "Intelligence", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.INTELLIGENCE)), ChatFormatting.AQUA);
-        cells[slotIndex(1, 10)] = statLine(SkyblockIcons.ABILITY_DAMAGE, "Ability Dmg", String.format(Locale.ROOT, "%.1f%%", stats.get(Stat.ABILITY_DAMAGE)), ChatFormatting.RED);
-        cells[slotIndex(1, 11)] = statLine(SkyblockIcons.SPEED, "Speed", String.format(Locale.ROOT, "%.0f", stats.get(Stat.SPEED)), ChatFormatting.WHITE);
-        cells[slotIndex(1, 12)] = statLine(SkyblockIcons.VITALITY, "Vitality", String.format(Locale.ROOT, "%.0f", stats.get(Stat.VITALITY)), ChatFormatting.DARK_RED);
-        cells[slotIndex(1, 13)] = statLine(SkyblockIcons.HEALTH_REGEN, "Health Regen", String.format(Locale.ROOT, "%.0f", stats.get(Stat.HEALTH_REGEN)), ChatFormatting.RED);
-        cells[slotIndex(1, 14)] = statLine(SkyblockIcons.MAGIC_FIND, "Magic Find", String.format(Locale.ROOT, "%.0f", stats.get(Stat.MAGIC_FIND)), ChatFormatting.AQUA);
-        cells[slotIndex(1, 15)] = statLine(SkyblockIcons.WISDOM, "Combat Wis", String.format(Locale.ROOT, "%.0f", stats.get(Stat.COMBAT_WISDOM)), ChatFormatting.DARK_AQUA);
+        // Column 1: Server Info
+        cells[slotIndex(1, 0)] = title("Server Info");
+        cells[slotIndex(1, 1)] = entry("Area", islandName, ChatFormatting.AQUA);
+        cells[slotIndex(1, 2)] = entry("Zone", subArea, ChatFormatting.GREEN);
+        cells[slotIndex(1, 3)] = entry("Server", "mini1A", ChatFormatting.DARK_GRAY);
+        cells[slotIndex(1, 4)] = entry("Time", ScoreboardManager.formatSkyblockTime(clockTime), ChatFormatting.YELLOW);
 
-        // Column 2: Skills & Slayers
+        // Column 2: Account Info
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
-        cells[slotIndex(2, 0)] = title("Skills & Slayers");
-        cells[slotIndex(2, 1)] = Component.literal(" " + SkyblockIcons.COMBAT_SKILL + " Combat: ")
-                .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("Lv " + combatLevel).withStyle(ChatFormatting.YELLOW));
-        cells[slotIndex(2, 2)] = entry("Combat XP", String.format(Locale.ROOT, "%,.0f", profile.getCombatXp()), ChatFormatting.AQUA);
-        cells[slotIndex(2, 4)] = Component.literal(" " + SkyblockIcons.SLAYER_SKILL + " Enderman Slayer: ")
-                .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("Lv " + profile.getSlayerLevel(SlayerType.ENDERMAN)).withStyle(ChatFormatting.DARK_PURPLE));
-        cells[slotIndex(2, 5)] = entry("XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(SlayerType.ENDERMAN)), ChatFormatting.LIGHT_PURPLE);
-        cells[slotIndex(2, 7)] = Component.literal(" " + SkyblockIcons.SLAYER_SKILL + " Blaze Slayer: ")
-                .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("Lv " + profile.getSlayerLevel(SlayerType.BLAZE)).withStyle(ChatFormatting.GOLD));
-        cells[slotIndex(2, 8)] = entry("XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(SlayerType.BLAZE)), ChatFormatting.YELLOW);
-
-        // Column 3: Profile & Loadout
-        cells[slotIndex(3, 0)] = title("Profile & Loadout");
-        cells[slotIndex(3, 1)] = entry("Purse", String.format(Locale.ROOT, "%,.0f", profile.getPurse()), ChatFormatting.GOLD);
-        cells[slotIndex(3, 2)] = entry("Soulflow", String.format(Locale.ROOT, "%,d", profile.getSoulflow()), ChatFormatting.DARK_AQUA);
         int mp = MagicalPower.computeEffectiveMp(profile.getAccessoryBag());
-        String mpText = String.format(Locale.ROOT, "%,d MP", mp);
         String stoneName = PowerStone.fromId(profile.getAccessoryBag().getSelectedPowerStone()).getDisplayName();
-        cells[slotIndex(3, 3)] = entry("Magical Power", mpText, ChatFormatting.GOLD);
-        cells[slotIndex(3, 4)] = entry("Power Stone", stoneName, ChatFormatting.YELLOW);
-
         String petText = profile.getPetStorage().getActivePet()
                 .map(p -> p.petTypeId() + " (" + p.rarity() + ")")
                 .orElse("None");
-        cells[slotIndex(3, 5)] = entry("Active Pet", petText, ChatFormatting.GREEN);
+        cells[slotIndex(2, 0)] = title("Account Info");
+        cells[slotIndex(2, 1)] = entry("Profile", "SkyBlock", ChatFormatting.YELLOW);
+        cells[slotIndex(2, 2)] = entry("Purse", String.format(Locale.ROOT, "%,.0f", profile.getPurse()), ChatFormatting.GOLD);
+        cells[slotIndex(2, 3)] = entry("Bits", "0", ChatFormatting.AQUA);
+        cells[slotIndex(2, 5)] = title("Skills");
+        cells[slotIndex(2, 6)] = Component.literal(" " + SkyblockIcons.COMBAT_SKILL + " Combat: ")
+                .withStyle(ChatFormatting.GRAY)
+                .append(Component.literal("Lv " + combatLevel).withStyle(ChatFormatting.YELLOW));
+        cells[slotIndex(2, 7)] = entry("Combat XP", String.format(Locale.ROOT, "%,.0f", profile.getCombatXp()), ChatFormatting.AQUA);
+        cells[slotIndex(2, 9)] = title("Accessory Bag");
+        cells[slotIndex(2, 10)] = entry("Magical Power", String.format(Locale.ROOT, "%,d MP", mp), ChatFormatting.GOLD);
+        cells[slotIndex(2, 11)] = entry("Power", stoneName, ChatFormatting.YELLOW);
+        cells[slotIndex(2, 13)] = entry("Active Pet", petText, ChatFormatting.GREEN);
 
-        ItemDef held = ItemRegistry.resolve(player.getItemInHand(InteractionHand.MAIN_HAND));
-        String heldName = held != null ? held.item().getDisplayName() : "Vanilla/Empty";
-        cells[slotIndex(3, 7)] = entry("Held", heldName, ChatFormatting.AQUA);
-        cells[slotIndex(3, 8)] = entry("Verbose", profile.isVerboseCombat() ? "ON" : "OFF",
-                profile.isVerboseCombat() ? ChatFormatting.GREEN : ChatFormatting.RED);
+        // Column 3: General Info
+        cells[slotIndex(3, 0)] = title("General Info");
+        cells[slotIndex(3, 1)] = statLine(SkyblockIcons.HEALTH, "Health", String.format(Locale.ROOT, "%,.0f/%,.0f", vitals.getCurrentHealth(), stats.get(Stat.HEALTH)), ChatFormatting.RED);
+        cells[slotIndex(3, 2)] = statLine(SkyblockIcons.DEFENSE, "Defense", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.DEFENSE)), ChatFormatting.GREEN);
+        cells[slotIndex(3, 3)] = statLine(SkyblockIcons.TRUE_DEFENSE, "True Def", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.TRUE_DEFENSE)), ChatFormatting.WHITE);
+        cells[slotIndex(3, 4)] = statLine(SkyblockIcons.STRENGTH, "Strength", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.STRENGTH)), ChatFormatting.RED);
+        cells[slotIndex(3, 5)] = statLine(SkyblockIcons.CRIT_CHANCE, "Crit Chance", String.format(Locale.ROOT, "%.0f%%", stats.get(Stat.CRIT_CHANCE)), ChatFormatting.BLUE);
+        cells[slotIndex(3, 6)] = statLine(SkyblockIcons.CRIT_DAMAGE, "Crit Damage", String.format(Locale.ROOT, "%,.0f%%", stats.get(Stat.CRIT_DAMAGE)), ChatFormatting.BLUE);
+        cells[slotIndex(3, 7)] = statLine(SkyblockIcons.ATTACK_SPEED, "Atk Speed", String.format(Locale.ROOT, "%.0f%%", stats.get(Stat.BONUS_ATTACK_SPEED)), ChatFormatting.YELLOW);
+        cells[slotIndex(3, 8)] = statLine(SkyblockIcons.FEROCITY, "Ferocity", String.format(Locale.ROOT, "%.0f", stats.get(Stat.FEROCITY)), ChatFormatting.RED);
+        cells[slotIndex(3, 9)] = statLine(SkyblockIcons.INTELLIGENCE, "Intelligence", String.format(Locale.ROOT, "%,.0f", stats.get(Stat.INTELLIGENCE)), ChatFormatting.AQUA);
+        cells[slotIndex(3, 10)] = statLine(SkyblockIcons.ABILITY_DAMAGE, "Ability Dmg", String.format(Locale.ROOT, "%.1f%%", stats.get(Stat.ABILITY_DAMAGE)), ChatFormatting.RED);
+        cells[slotIndex(3, 11)] = statLine(SkyblockIcons.SPEED, "Speed", String.format(Locale.ROOT, "%.0f", stats.get(Stat.SPEED)), ChatFormatting.WHITE);
+        cells[slotIndex(3, 12)] = statLine(SkyblockIcons.MAGIC_FIND, "Magic Find", String.format(Locale.ROOT, "%.0f", stats.get(Stat.MAGIC_FIND)), ChatFormatting.AQUA);
+        cells[slotIndex(3, 13)] = statLine(SkyblockIcons.WISDOM, "Combat Wis", String.format(Locale.ROOT, "%.0f", stats.get(Stat.COMBAT_WISDOM)), ChatFormatting.DARK_AQUA);
+        cells[slotIndex(3, 15)] = Component.literal(" " + SkyblockIcons.SLAYER_SKILL + " Enderman: ")
+                .withStyle(ChatFormatting.GRAY)
+                .append(Component.literal("Lv " + profile.getSlayerLevel(SlayerType.ENDERMAN)).withStyle(ChatFormatting.DARK_PURPLE));
+        cells[slotIndex(3, 16)] = Component.literal(" " + SkyblockIcons.SLAYER_SKILL + " Blaze: ")
+                .withStyle(ChatFormatting.GRAY)
+                .append(Component.literal("Lv " + profile.getSlayerLevel(SlayerType.BLAZE)).withStyle(ChatFormatting.GOLD));
 
         return cells;
     }

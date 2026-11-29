@@ -141,10 +141,14 @@ class SkyblockMenuLayoutTest {
 
         assertEquals(ChatFormatting.GRAY, MenuIcons.skyblockLevelColor(0));
         assertEquals(ChatFormatting.WHITE, MenuIcons.skyblockLevelColor(40));
-        assertEquals(ChatFormatting.GREEN, MenuIcons.skyblockLevelColor(80));
-        assertEquals(ChatFormatting.AQUA, MenuIcons.skyblockLevelColor(160));
-        assertEquals(ChatFormatting.GOLD, MenuIcons.skyblockLevelColor(360));
-        assertEquals(ChatFormatting.RED, MenuIcons.skyblockLevelColor(400));
+        assertEquals(ChatFormatting.YELLOW, MenuIcons.skyblockLevelColor(80));
+        assertEquals(ChatFormatting.GREEN, MenuIcons.skyblockLevelColor(120));
+        assertEquals(ChatFormatting.DARK_GREEN, MenuIcons.skyblockLevelColor(160));
+        assertEquals(ChatFormatting.AQUA, MenuIcons.skyblockLevelColor(200));
+        assertEquals(ChatFormatting.DARK_PURPLE, MenuIcons.skyblockLevelColor(360));
+        assertEquals(ChatFormatting.GOLD, MenuIcons.skyblockLevelColor(400));
+        assertEquals(ChatFormatting.RED, MenuIcons.skyblockLevelColor(440));
+        assertEquals(ChatFormatting.DARK_RED, MenuIcons.skyblockLevelColor(480));
 
         assertEquals("Bouncy!", ArrowType.BOUNCY.getPassiveName());
         assertEquals("Muscle Freeze", ArrowType.ICY.getPassiveName());

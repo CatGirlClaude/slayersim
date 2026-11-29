@@ -11,6 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.Item;
@@ -117,6 +118,20 @@ public final class MenuIcons {
         return stack;
     }
 
+    public static ItemStack withItemModel(ItemStack stack, Identifier modelId) {
+        if (stack != null && !stack.isEmpty() && modelId != null) {
+            stack.set(DataComponents.ITEM_MODEL, modelId);
+        }
+        return stack;
+    }
+
+    public static ItemStack withItemModel(ItemStack stack, String modelId) {
+        if (modelId == null || modelId.isBlank()) {
+            return stack;
+        }
+        return withItemModel(stack, Identifier.parse(modelId));
+    }
+
     public static ItemStack playerHead(ServerPlayer player, String title, ChatFormatting titleColor, List<Component> lore) {
         ItemStack stack = button(Items.PLAYER_HEAD, title, titleColor, lore);
         stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(player.getGameProfile()));
@@ -187,10 +202,47 @@ public final class MenuIcons {
 
     public static String formatStatValue(Stat stat, double value) {
         String suffix = stat.isPercentage() ? "%" : "";
-        String number = Math.abs(value - Math.rint(value)) < 1e-6
-                ? String.format(Locale.ROOT, "%,.0f", value)
-                : String.format(Locale.ROOT, "%,.1f", value);
-        return number + suffix;
+        return formatStatNumber(value) + suffix;
+    }
+
+    public static String formatStatNumber(double value) {
+        if (Math.abs(value - Math.rint(value)) < 1e-6) {
+            return String.format(Locale.ROOT, "%,.0f", value);
+        }
+        double rounded1 = Math.rint(value * 10.0) / 10.0;
+        if (Math.abs(value - rounded1) < 1e-6) {
+            return String.format(Locale.ROOT, "%,.1f", rounded1);
+        }
+        String formatted = String.format(Locale.ROOT, "%,.2f", value);
+        if (formatted.endsWith("0")) {
+            formatted = formatted.substring(0, formatted.length() - 1);
+        }
+        if (formatted.endsWith(".0")) {
+            formatted = formatted.substring(0, formatted.length() - 2);
+        }
+        return formatted;
+    }
+
+    public static String formatCompactNumber(double value) {
+        double abs = Math.abs(value);
+        if (abs >= 1_000_000_000.0) {
+            return formatCompactUnit(value / 1_000_000_000.0, "B");
+        }
+        if (abs >= 1_000_000.0) {
+            return formatCompactUnit(value / 1_000_000.0, "M");
+        }
+        if (abs >= 1_000.0) {
+            return formatCompactUnit(value / 1_000.0, "k");
+        }
+        return formatStatNumber(value);
+    }
+
+    private static String formatCompactUnit(double scaled, String suffix) {
+        double rounded1 = Math.rint(scaled * 10.0) / 10.0;
+        if (Math.abs(rounded1 - Math.rint(rounded1)) < 1e-6) {
+            return String.format(Locale.ROOT, "%,.0f%s", rounded1, suffix);
+        }
+        return String.format(Locale.ROOT, "%,.1f%s", rounded1, suffix);
     }
 
     public static Component statLine(Stat stat, double value) {
@@ -202,7 +254,7 @@ public final class MenuIcons {
 
     public static Component statBonusLine(Stat stat, double value) {
         return line(
-                text("+" + formatStatValue(stat, value) + " " + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor())
+                text("+" + formatStatNumber(value) + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor())
         );
     }
 
@@ -247,17 +299,17 @@ public final class MenuIcons {
     public static ChatFormatting skyblockLevelColor(int level) {
         if (level < 40) return ChatFormatting.GRAY;
         if (level < 80) return ChatFormatting.WHITE;
-        if (level < 120) return ChatFormatting.GREEN;
-        if (level < 160) return ChatFormatting.DARK_GREEN;
-        if (level < 200) return ChatFormatting.AQUA;
-        if (level < 240) return ChatFormatting.DARK_AQUA;
-        if (level < 280) return ChatFormatting.BLUE;
-        if (level < 320) return ChatFormatting.LIGHT_PURPLE;
-        if (level < 360) return ChatFormatting.DARK_PURPLE;
-        if (level < 400) return ChatFormatting.GOLD;
-        if (level < 440) return ChatFormatting.RED;
-        if (level < 480) return ChatFormatting.DARK_RED;
-        return ChatFormatting.DARK_GRAY;
+        if (level < 120) return ChatFormatting.YELLOW;
+        if (level < 160) return ChatFormatting.GREEN;
+        if (level < 200) return ChatFormatting.DARK_GREEN;
+        if (level < 240) return ChatFormatting.AQUA;
+        if (level < 280) return ChatFormatting.DARK_AQUA;
+        if (level < 320) return ChatFormatting.BLUE;
+        if (level < 360) return ChatFormatting.LIGHT_PURPLE;
+        if (level < 400) return ChatFormatting.DARK_PURPLE;
+        if (level < 440) return ChatFormatting.GOLD;
+        if (level < 480) return ChatFormatting.RED;
+        return ChatFormatting.DARK_RED;
     }
 
     public static void addNavigationRow(ServerGui gui, int bottomRow, boolean includeBackButton) {

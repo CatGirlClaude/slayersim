@@ -91,9 +91,11 @@ public final class ScoreboardManager {
         List<Component> next = buildLines(
                 formatSkyblockDate(clockTime),
                 formatSkyblockTime(clockTime),
+                isDaytime(clockTime),
                 location,
+                locationColor(island, location),
                 profile.getPurse(),
-                profile.getSoulflow(),
+                0,
                 slayer != null ? slayer.header() : null,
                 slayer != null ? slayer.progress() : null
         );
@@ -136,44 +138,81 @@ public final class ScoreboardManager {
             String timeStr,
             String locationName,
             double purse,
-            int soulflow,
+            int bits,
+            String slayerHeader,
+            String slayerProgress
+    ) {
+        return buildLines(dateStr, timeStr, true, locationName, ChatFormatting.AQUA, purse, bits, slayerHeader, slayerProgress);
+    }
+
+    public static List<Component> buildLines(
+            String dateStr,
+            String timeStr,
+            boolean daytime,
+            String locationName,
+            ChatFormatting locationColor,
+            double purse,
+            int bits,
             String slayerHeader,
             String slayerProgress
     ) {
         List<Component> lines = new ArrayList<>();
         String realDate = LocalDate.now().format(DateTimeFormatter.ofPattern("MM/dd/yy"));
         lines.add(Component.literal(realDate + " ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("sandbox").withStyle(ChatFormatting.DARK_GRAY)));
+                .append(Component.literal("mini1A").withStyle(ChatFormatting.DARK_GRAY)));
         lines.add(Component.literal(" "));
         lines.add(Component.literal(" " + dateStr).withStyle(ChatFormatting.WHITE));
-        lines.add(Component.literal(" " + timeStr).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal(" " + timeStr + " ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(daytime ? SkyblockIcons.SUN : SkyblockIcons.MOON)
+                        .withStyle(daytime ? ChatFormatting.YELLOW : ChatFormatting.AQUA)));
+        ChatFormatting areaColor = locationColor != null ? locationColor : ChatFormatting.GRAY;
         lines.add(Component.literal(" " + SkyblockIcons.LOCATION + " ")
                 .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(locationName).withStyle(ChatFormatting.AQUA)));
+                .append(Component.literal(locationName).withStyle(areaColor)));
         lines.add(Component.literal("  "));
         lines.add(Component.literal("Purse: ").withStyle(ChatFormatting.WHITE)
                 .append(Component.literal(String.format(Locale.ROOT, "%,.0f", Math.max(0.0, purse)))
                         .withStyle(ChatFormatting.GOLD)));
-        lines.add(Component.literal("Soulflow: ").withStyle(ChatFormatting.WHITE)
-                .append(Component.literal(String.format(Locale.ROOT, "%,d", Math.max(0, soulflow)))
-                        .withStyle(ChatFormatting.DARK_AQUA)));
+        lines.add(Component.literal("Bits: ").withStyle(ChatFormatting.WHITE)
+                .append(Component.literal(String.format(Locale.ROOT, "%,d", Math.max(0, bits)))
+                        .withStyle(ChatFormatting.AQUA)));
 
         if (slayerHeader != null && !slayerHeader.isEmpty()) {
             lines.add(Component.literal("   "));
             lines.add(Component.literal("Slayer Quest").withStyle(ChatFormatting.WHITE));
-            lines.add(Component.literal(slayerHeader).withStyle(ChatFormatting.DARK_PURPLE));
+            lines.add(Component.literal(slayerHeader).withStyle(ChatFormatting.RED));
             if (slayerProgress != null && !slayerProgress.isEmpty()) {
                 lines.add(Component.literal(" " + slayerProgress).withStyle(ChatFormatting.GRAY));
             }
         }
 
         lines.add(Component.literal("    "));
-        lines.add(Component.literal("slayersim.local").withStyle(ChatFormatting.YELLOW));
+        lines.add(Component.literal("www.hypixel.net").withStyle(ChatFormatting.YELLOW));
 
         if (lines.size() > MAX_LINES) {
             return lines.subList(0, MAX_LINES);
         }
         return lines;
+    }
+
+    public static boolean isDaytime(long worldTime) {
+        long timeOfDay = Math.floorMod(worldTime, 24_000L);
+        int totalMinutes = (int) ((timeOfDay * 60L) / 1000L + 360L) % 1440;
+        int roundedMinutes = (totalMinutes / 10) * 10;
+        int hour24 = roundedMinutes / 60;
+        return hour24 >= 6 && hour24 < 19;
+    }
+
+    public static ChatFormatting locationColor(IslandId island, String locationName) {
+        if (island == null) {
+            return ChatFormatting.GRAY;
+        }
+        return switch (island) {
+            case THE_END -> ChatFormatting.LIGHT_PURPLE;
+            case CRIMSON_ISLE -> ChatFormatting.RED;
+            case PRIVATE_ISLAND -> ChatFormatting.GREEN;
+            case HUB -> "None".equalsIgnoreCase(locationName) ? ChatFormatting.GRAY : ChatFormatting.AQUA;
+        };
     }
 
     public static String formatSkyblockDate(long worldTime) {

@@ -253,19 +253,21 @@ public enum Enchant {
         return null;
     }
 
+    private static final int[] ROMAN_VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+    private static final String[] ROMAN_NUMERALS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+
     public static String toRoman(int level) {
-        return switch (level) {
-            case 1 -> "I";
-            case 2 -> "II";
-            case 3 -> "III";
-            case 4 -> "IV";
-            case 5 -> "V";
-            case 6 -> "VI";
-            case 7 -> "VII";
-            case 8 -> "VIII";
-            case 9 -> "IX";
-            case 10 -> "X";
-            default -> Integer.toString(level);
-        };
+        if (level <= 0 || level >= 4000) {
+            return Integer.toString(level);
+        }
+        StringBuilder sb = new StringBuilder();
+        int remaining = level;
+        for (int i = 0; i < ROMAN_VALUES.length && remaining > 0; i++) {
+            while (remaining >= ROMAN_VALUES[i]) {
+                sb.append(ROMAN_NUMERALS[i]);
+                remaining -= ROMAN_VALUES[i];
+            }
+        }
+        return sb.toString();
     }
 }

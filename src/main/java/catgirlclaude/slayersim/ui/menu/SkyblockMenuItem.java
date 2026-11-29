@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.ui.menu;
 
+import catgirlclaude.slayersim.items.Rarity;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.ChatFormatting;
@@ -58,8 +59,10 @@ public final class SkyblockMenuItem {
     public static ItemStack createMenuStar() {
         ItemStack star = MenuIcons.button(
                 Items.NETHER_STAR,
-                "SkyBlock Menu (Right Click)",
-                ChatFormatting.GREEN,
+                MenuIcons.line(
+                        MenuIcons.text("SkyBlock Menu ", ChatFormatting.GREEN),
+                        MenuIcons.text("(Right Click)", ChatFormatting.GRAY)
+                ),
                 List.of(
                         MenuIcons.plain("View all of your SkyBlock progress,", ChatFormatting.GRAY),
                         MenuIcons.plain("including your Skills, Collections,", ChatFormatting.GRAY),
@@ -68,6 +71,7 @@ public final class SkyblockMenuItem {
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
         );
+        star.set(DataComponents.TOOLTIP_STYLE, Rarity.COMMON.getTooltipStyleId());
         CustomData.update(DataComponents.CUSTOM_DATA, star, root -> root.putBoolean(MENU_STAR_TAG, true));
         return star;
     }
