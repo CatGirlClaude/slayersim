@@ -2,10 +2,16 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Hypixel SkyBlock item reforges keyed by {@code (Reforge, ItemCategory, Rarity)}.
@@ -13,7 +19,15 @@ import java.util.function.Predicate;
 public enum Reforge {
     // Melee Weapons
     WITHERED("withered", "Withered", ItemCategory::isMeleeWeapon,
-            "Grants +1 Strength per Catacombs level (0 outside Dungeons).",
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                            MenuIcons.text("+1" + SkyblockIcons.STRENGTH + " Strength ", ChatFormatting.RED),
+                            MenuIcons.text("per ", ChatFormatting.GRAY),
+                            MenuIcons.text("Catacombs", ChatFormatting.RED)
+                    ),
+                    MenuIcons.plain("skill level you have.", ChatFormatting.GRAY)
+            ),
             table(
                     block(Stat.STRENGTH, 60),
                     block(Stat.STRENGTH, 75),
@@ -24,7 +38,18 @@ public enum Reforge {
             )),
 
     FABLED("fabled", "Fabled", ItemCategory::isMeleeWeapon,
-            "Critical hits have a chance to deal up to +15% extra damage.",
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text(SkyblockIcons.CRIT_DAMAGE + " Crits ", ChatFormatting.BLUE),
+                            MenuIcons.text("have a chance to deal up to", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.line(
+                            MenuIcons.text("+15% ", ChatFormatting.RED),
+                            MenuIcons.text("more ", ChatFormatting.GRAY),
+                            MenuIcons.text(SkyblockIcons.DAMAGE + " Damage", ChatFormatting.RED),
+                            MenuIcons.text(".", ChatFormatting.GRAY)
+                    )
+            ),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 30).set(Stat.CRIT_DAMAGE, 15).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 35).set(Stat.CRIT_DAMAGE, 20).build(),
@@ -35,7 +60,7 @@ public enum Reforge {
             )),
 
     HEROIC("heroic", "Heroic", ItemCategory::isWeapon,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 15).set(Stat.BONUS_ATTACK_SPEED, 1).set(Stat.INTELLIGENCE, 40).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 20).set(Stat.BONUS_ATTACK_SPEED, 2).set(Stat.INTELLIGENCE, 50).build(),
@@ -46,7 +71,7 @@ public enum Reforge {
             )),
 
     SPICY("spicy", "Spicy", ItemCategory::isMeleeWeapon,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 25).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 35).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
@@ -58,7 +83,18 @@ public enum Reforge {
 
     // Bows
     SPIRITUAL("spiritual", "Spiritual", ItemCategory::isBow,
-            null,
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Killing an enemy has a ", ChatFormatting.GRAY),
+                            MenuIcons.text("10% ", ChatFormatting.GREEN),
+                            MenuIcons.text("chance to", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.plain("spawn a Spirit Decoy while in " + SkyblockIcons.DUNGEON, ChatFormatting.GRAY),
+                    MenuIcons.line(
+                            MenuIcons.text("Dungeons", ChatFormatting.RED),
+                            MenuIcons.text(".", ChatFormatting.GRAY)
+                    )
+            ),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 4).set(Stat.CRIT_CHANCE, 7).set(Stat.CRIT_DAMAGE, 10).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 8).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 15).build(),
@@ -69,7 +105,14 @@ public enum Reforge {
             )),
 
     PRECISE("precise", "Precise", ItemCategory::isBow,
-            "Deal +10% extra damage on headshots.",
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Deal ", ChatFormatting.GRAY),
+                            MenuIcons.text("+10% " + SkyblockIcons.DAMAGE + " Damage ", ChatFormatting.RED),
+                            MenuIcons.text("when hitting a", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.plain("mob's head.", ChatFormatting.GRAY)
+            ),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 5).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 9).set(Stat.CRIT_DAMAGE, 10).build(),
@@ -80,7 +123,7 @@ public enum Reforge {
             )),
 
     RAPID("rapid", "Rapid", ItemCategory::isBow,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_DAMAGE, 35).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_DAMAGE, 45).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
@@ -91,7 +134,7 @@ public enum Reforge {
             )),
 
     HASTY("hasty", "Hasty", ItemCategory::isBow,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 20).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 5).set(Stat.CRIT_CHANCE, 25).build(),
@@ -102,7 +145,7 @@ public enum Reforge {
             )),
 
     UNREAL("unreal", "Unreal", ItemCategory::isBow,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 5).build(),
                     StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 9).set(Stat.CRIT_DAMAGE, 10).build(),
@@ -114,7 +157,17 @@ public enum Reforge {
 
     // Armor
     ANCIENT("ancient", "Ancient", ItemCategory::isArmor,
-            "Grants +1 Crit Damage per Catacombs level (0 outside Dungeons).",
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                            MenuIcons.text("+1" + SkyblockIcons.CRIT_DAMAGE + " Crit Damage ", ChatFormatting.BLUE),
+                            MenuIcons.text("per", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.line(
+                            MenuIcons.text("Catacombs ", ChatFormatting.RED),
+                            MenuIcons.text("skill level you have.", ChatFormatting.GRAY)
+                    )
+            ),
             table(
                     StatBlock.builder().set(Stat.HEALTH, 7).set(Stat.DEFENSE, 7).set(Stat.STRENGTH, 4).set(Stat.CRIT_CHANCE, 3).set(Stat.INTELLIGENCE, 6).build(),
                     StatBlock.builder().set(Stat.HEALTH, 10).set(Stat.DEFENSE, 10).set(Stat.STRENGTH, 6).set(Stat.CRIT_CHANCE, 4).set(Stat.INTELLIGENCE, 9).build(),
@@ -125,7 +178,15 @@ public enum Reforge {
             )),
 
     RENOWNED("renowned", "Renowned", ItemCategory::isArmor,
-            "Increases all stats and Magic Find by +1% per piece.",
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Increases all ", ChatFormatting.GRAY),
+                            MenuIcons.text("Combat ", ChatFormatting.RED),
+                            MenuIcons.text("Stats by ", ChatFormatting.GRAY),
+                            MenuIcons.text("+1%", ChatFormatting.GREEN),
+                            MenuIcons.text(".", ChatFormatting.GRAY)
+                    )
+            ),
             table(
                     StatBlock.builder().set(Stat.HEALTH, 2).set(Stat.DEFENSE, 2).set(Stat.STRENGTH, 3).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 3).set(Stat.CRIT_CHANCE, 2).set(Stat.CRIT_DAMAGE, 3).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
                     StatBlock.builder().set(Stat.HEALTH, 3).set(Stat.DEFENSE, 3).set(Stat.STRENGTH, 4).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 4).set(Stat.CRIT_CHANCE, 4).set(Stat.CRIT_DAMAGE, 4).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
@@ -136,7 +197,7 @@ public enum Reforge {
             )),
 
     NECROTIC("necrotic", "Necrotic", ItemCategory::isArmor,
-            null,
+            List.of(),
             table(
                     block(Stat.INTELLIGENCE, 30),
                     block(Stat.INTELLIGENCE, 60),
@@ -147,7 +208,13 @@ public enum Reforge {
             )),
 
     LOVING("loving", "Loving", cat -> cat == ItemCategory.CHESTPLATE,
-            "Increases Ability Damage by +5%.",
+            List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                            MenuIcons.text("+5% " + SkyblockIcons.ABILITY_DAMAGE + " Ability Damage", ChatFormatting.RED),
+                            MenuIcons.text(".", ChatFormatting.GRAY)
+                    )
+            ),
             table(
                     StatBlock.builder().set(Stat.HEALTH, 4).set(Stat.DEFENSE, 4).set(Stat.INTELLIGENCE, 20).build(),
                     StatBlock.builder().set(Stat.HEALTH, 5).set(Stat.DEFENSE, 5).set(Stat.INTELLIGENCE, 40).build(),
@@ -159,7 +226,7 @@ public enum Reforge {
 
     // Equipment
     STRENGTHENED("strengthened", "Strengthened", ItemCategory::isEquipment,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.DEFENSE, 3).set(Stat.STRENGTH, 2).build(),
                     StatBlock.builder().set(Stat.DEFENSE, 4).set(Stat.STRENGTH, 3).build(),
@@ -170,7 +237,7 @@ public enum Reforge {
             )),
 
     WAXED("waxed", "Waxed", ItemCategory::isEquipment,
-            null,
+            List.of(),
             table(
                     StatBlock.builder().set(Stat.HEALTH, 5).set(Stat.CRIT_CHANCE, 2).build(),
                     StatBlock.builder().set(Stat.HEALTH, 6).set(Stat.CRIT_CHANCE, 3).build(),
@@ -183,20 +250,20 @@ public enum Reforge {
     private final String id;
     private final String displayName;
     private final Predicate<ItemCategory> applicablePredicate;
-    private final String bonusDescription;
+    private final List<Component> bonusLoreLines;
     private final Map<Rarity, StatBlock> statsByRarity;
 
     Reforge(
             String id,
             String displayName,
             Predicate<ItemCategory> applicablePredicate,
-            String bonusDescription,
+            List<Component> bonusLoreLines,
             Map<Rarity, StatBlock> statsByRarity
     ) {
         this.id = id;
         this.displayName = displayName;
         this.applicablePredicate = applicablePredicate;
-        this.bonusDescription = bonusDescription;
+        this.bonusLoreLines = bonusLoreLines == null ? List.of() : List.copyOf(bonusLoreLines);
         this.statsByRarity = statsByRarity;
     }
 
@@ -208,8 +275,17 @@ public enum Reforge {
         return displayName;
     }
 
+    public List<Component> getBonusLoreLines() {
+        return bonusLoreLines;
+    }
+
     public String getBonusDescription() {
-        return bonusDescription;
+        if (bonusLoreLines.isEmpty()) {
+            return null;
+        }
+        return bonusLoreLines.stream()
+                .map(Component::getString)
+                .collect(Collectors.joining(" "));
     }
 
     public boolean isApplicableTo(ItemCategory category) {

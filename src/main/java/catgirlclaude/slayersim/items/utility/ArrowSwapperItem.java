@@ -14,6 +14,7 @@ import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import catgirlclaude.slayersim.ui.menu.QuiverGui;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -29,6 +30,8 @@ import java.util.List;
 public final class ArrowSwapperItem implements SkyblockItem, AbilityItem {
 
     public static final String ID = "ARROW_SWAPPER";
+    private static final Identifier ITEM_MODEL = Identifier.fromNamespaceAndPath(
+            "hypixel_skyblock", "item/uncategorized/arrow_swapper");
 
     private static final AbilityDefinition PREVIOUS_ARROW = new AbilityDefinition(
             "Previous Arrow",
@@ -36,7 +39,7 @@ public final class ArrowSwapperItem implements SkyblockItem, AbilityItem {
             0.0,
             0,
             0,
-            List.of("Select the previous arrow type in your quiver.")
+            List.of(MenuIcons.plain("Select the previous arrow type in your quiver.", ChatFormatting.GRAY))
     );
 
     private static final AbilityDefinition NEXT_ARROW = new AbilityDefinition(
@@ -45,7 +48,7 @@ public final class ArrowSwapperItem implements SkyblockItem, AbilityItem {
             0.0,
             0,
             0,
-            List.of("Select the next arrow type in your quiver.")
+            List.of(MenuIcons.plain("Select the next arrow type in your quiver.", ChatFormatting.GRAY))
     );
 
     @Override
@@ -61,6 +64,11 @@ public final class ArrowSwapperItem implements SkyblockItem, AbilityItem {
     @Override
     public Item getVanillaItem() {
         return Items.PAPER;
+    }
+
+    @Override
+    public Identifier getItemModelId() {
+        return ITEM_MODEL;
     }
 
     @Override
@@ -89,10 +97,23 @@ public final class ArrowSwapperItem implements SkyblockItem, AbilityItem {
     }
 
     @Override
+    public boolean renderAbilitiesInLore() {
+        return false;
+    }
+
+    @Override
     public List<Component> getExtraLore(ItemData data) {
         return List.of(
                 MenuIcons.plain("Select the arrow type you want to", ChatFormatting.GRAY),
-                MenuIcons.plain("take priority in your quiver.", ChatFormatting.GRAY)
+                MenuIcons.plain("take priority in your quiver.", ChatFormatting.GRAY),
+                Component.empty(),
+                MenuIcons.line(
+                        MenuIcons.text("Selected: ", ChatFormatting.GREEN),
+                        MenuIcons.text("None", ChatFormatting.RED)
+                ),
+                Component.empty(),
+                MenuIcons.plain("Left-click: Previous arrow", ChatFormatting.YELLOW),
+                MenuIcons.plain("Right-click: Next arrow", ChatFormatting.YELLOW)
         );
     }
 

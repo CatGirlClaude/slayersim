@@ -1,13 +1,18 @@
 package catgirlclaude.slayersim.items.weapons;
 
 import catgirlclaude.slayersim.items.AbilityItem;
+import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -29,6 +34,7 @@ import java.util.Set;
 public final class AspectOfTheVoidItem implements SkyblockItem, AbilityItem {
 
     public static final String ID = "ASPECT_OF_THE_VOID";
+    private static final Identifier ITEM_MODEL = Identifier.fromNamespaceAndPath("hypixel_skyblock", "item/slayer/enderman/aspect_of_the_void");
     private static final double TELEPORT_RANGE = 8.0;
 
     private static final StatBlock BASE_STATS = StatBlock.builder()
@@ -39,12 +45,23 @@ public final class AspectOfTheVoidItem implements SkyblockItem, AbilityItem {
     private static final AbilityDefinition INSTANT_TRANSMISSION = new AbilityDefinition(
             "Instant Transmission",
             AbilityTrigger.RIGHT_CLICK,
-            50.0,
+            45.0,
             0,
             0,
             List.of(
-                    "Teleport 8 blocks ahead of you and",
-                    "gain +50 Speed for 3 seconds."
+                    MenuIcons.line(
+                            MenuIcons.text("Teleport ", ChatFormatting.GRAY),
+                            MenuIcons.text("8 blocks", ChatFormatting.GREEN),
+                            MenuIcons.text(" ahead of you and", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.line(
+                            MenuIcons.text("gain ", ChatFormatting.GRAY),
+                            MenuIcons.text("+50 ", ChatFormatting.GREEN),
+                            MenuIcons.text(SkyblockIcons.SPEED + " Speed", ChatFormatting.WHITE),
+                            MenuIcons.text(" for ", ChatFormatting.GRAY),
+                            MenuIcons.text("3 seconds", ChatFormatting.GREEN),
+                            MenuIcons.text(".", ChatFormatting.GRAY)
+                    )
             )
     );
 
@@ -64,6 +81,11 @@ public final class AspectOfTheVoidItem implements SkyblockItem, AbilityItem {
     }
 
     @Override
+    public Identifier getItemModelId() {
+        return ITEM_MODEL;
+    }
+
+    @Override
     public Rarity getBaseRarity() {
         return Rarity.EPIC;
     }
@@ -76,6 +98,11 @@ public final class AspectOfTheVoidItem implements SkyblockItem, AbilityItem {
     @Override
     public StatBlock getBaseStats() {
         return BASE_STATS;
+    }
+
+    @Override
+    public List<GemstoneSlot.GemstoneSlotType> getGemstoneSlotTypes() {
+        return List.of(GemstoneSlot.GemstoneSlotType.SAPPHIRE);
     }
 
     @Override

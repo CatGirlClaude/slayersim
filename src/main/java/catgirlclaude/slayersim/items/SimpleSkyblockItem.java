@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.stats.StatBlock;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public final class SimpleSkyblockItem implements SkyblockItem {
     private final String categorySubtitle;
     private final boolean glint;
     private final String skullTextureHash;
+    private final Identifier itemModelId;
     private final List<Component> extraLoreLines;
     private final boolean stackable;
 
@@ -34,6 +36,23 @@ public final class SimpleSkyblockItem implements SkyblockItem {
             List<Component> extraLoreLines,
             boolean stackable
     ) {
+        this(skyblockId, displayName, vanillaItem, baseRarity, category, categorySubtitle,
+                glint, skullTextureHash, null, extraLoreLines, stackable);
+    }
+
+    public SimpleSkyblockItem(
+            String skyblockId,
+            String displayName,
+            Item vanillaItem,
+            Rarity baseRarity,
+            ItemCategory category,
+            String categorySubtitle,
+            boolean glint,
+            String skullTextureHash,
+            Identifier itemModelId,
+            List<Component> extraLoreLines,
+            boolean stackable
+    ) {
         this.skyblockId = skyblockId;
         this.displayName = displayName;
         this.vanillaItem = vanillaItem;
@@ -42,6 +61,7 @@ public final class SimpleSkyblockItem implements SkyblockItem {
         this.categorySubtitle = categorySubtitle != null ? categorySubtitle : category.getDisplayName();
         this.glint = glint;
         this.skullTextureHash = skullTextureHash;
+        this.itemModelId = itemModelId;
         this.extraLoreLines = extraLoreLines == null ? List.of() : List.copyOf(extraLoreLines);
         this.stackable = stackable;
     }
@@ -89,6 +109,11 @@ public final class SimpleSkyblockItem implements SkyblockItem {
     @Override
     public String getSkullTextureHash() {
         return skullTextureHash;
+    }
+
+    @Override
+    public Identifier getItemModelId() {
+        return itemModelId;
     }
 
     @Override

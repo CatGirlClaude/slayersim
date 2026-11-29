@@ -2,12 +2,14 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,19 +30,20 @@ public final class ItemLoreBuilder {
 
     private static final Stat[] LORE_STAT_ORDER = {
             Stat.DAMAGE,
+            Stat.HEALTH,
+            Stat.DEFENSE,
+            Stat.TRUE_DEFENSE,
             Stat.STRENGTH,
             Stat.CRIT_CHANCE,
             Stat.CRIT_DAMAGE,
             Stat.BONUS_ATTACK_SPEED,
             Stat.FEROCITY,
-            Stat.HEALTH,
-            Stat.DEFENSE,
-            Stat.TRUE_DEFENSE,
-            Stat.SPEED,
             Stat.INTELLIGENCE,
+            Stat.SPEED,
             Stat.ABILITY_DAMAGE,
             Stat.HEALTH_REGEN,
             Stat.VITALITY,
+            Stat.MENDING,
             Stat.MAGIC_FIND,
             Stat.COMBAT_WISDOM
     };
@@ -48,19 +51,38 @@ public final class ItemLoreBuilder {
     private ItemLoreBuilder() {
     }
 
+    public static Component buildDisplayName(ItemDef def) {
+        SkyblockItem item = def.item();
+        Rarity effective = def.effectiveRarity();
+        Reforge reforge = def.getReforge();
+        String baseName = item.getDisplayName();
+        String fragPrefix = SkyblockIcons.FRAGMENTED + " ";
+        String nameText;
+        if (reforge != null && baseName.startsWith(fragPrefix)) {
+            nameText = fragPrefix + reforge.getDisplayName() + " " + baseName.substring(fragPrefix.length());
+        } else {
+            nameText = (reforge != null ? reforge.getDisplayName() + " " : "") + baseName;
+        }
+        return plain(nameText, effective.getColor());
+    }
+
     public static void apply(ItemStack stack, ItemDef def) {
         SkyblockItem item = def.item();
-        ItemData data = def.data();
         Rarity effective = def.effectiveRarity();
 
-        // Display name (non-italic, rarity colored, reforge prefixed)
-        Reforge reforge = def.getReforge();
-        String nameText = (reforge != null ? reforge.getDisplayName() + " " : "") + item.getDisplayName();
-        stack.set(DataComponents.CUSTOM_NAME, plain(nameText, effective.getColor()));
+        // Display name (non-italic, rarity colored, reforge placed after fragged icon if present)
+        stack.set(DataComponents.CUSTOM_NAME, buildDisplayName(def));
 
         // Lore
         List<Component> lines = buildLoreLines(def);
         stack.set(DataComponents.LORE, new ItemLore(lines));
+
+        // Resource pack item model & rarity tooltip border
+        Identifier itemModel = item.getItemModelId();
+        if (itemModel != null) {
+            stack.set(DataComponents.ITEM_MODEL, itemModel);
+        }
+        stack.set(DataComponents.TOOLTIP_STYLE, effective.getTooltipStyleId());
 
         // Visual & vanilla tooltip hygiene
         stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
@@ -90,12 +112,9 @@ public final class ItemLoreBuilder {
         SkyblockItem item = def.item();
         ItemData data = def.data();
 
-        StatBlock base = def.computeBaseStats();
         StatBlock reforgeStats = def.computeReforgeStats();
-        StatBlock enchantStats = def.computeEnchantStats();
         StatBlock upgradeStats = def.computeUpgradeStats();
         StatBlock gemstoneStats = def.computeGemstoneStats();
-        StatBlock extraStats = def.computeExtraStats();
         StatBlock total = def.computeTotalStats();
 
         boolean addedAnyStat = false;
@@ -105,8 +124,6 @@ public final class ItemLoreBuilder {
                 continue;
             }
             addedAnyStat = true;
-            double upgVal = upgradeStats.get(stat) + enchantStats.get(stat) + extraStats.get(stat) + base.get(stat) * 0.0;
-            // Specifically isolate HPB/FPB + AoW vs base for clean tags
             double hpbAow = upgradeStats.get(stat);
             double refVal = reforgeStats.get(stat);
             double gemVal = gemstoneStats.get(stat);
@@ -118,7 +135,7 @@ public final class ItemLoreBuilder {
                 line.append(plain(" (+" + formatStatNumber(hpbAow) + suffix + ")", ChatFormatting.YELLOW));
             }
             if (Math.abs(refVal) > 1e-6) {
-                line.append(plain(" (" + def.getReforge().getDisplayName() + " +" + formatStatNumber(refVal) + suffix + ")", ChatFormatting.BLUE));
+                line.append(plain(" (+" + formatStatNumber(refVal) + suffix + ")", ChatFormatting.BLUE));
             }
             if (Math.abs(gemVal) > 1e-6) {
                 line.append(plain(" (+" + formatStatNumber(gemVal) + suffix + ")", ChatFormatting.LIGHT_PURPLE));
@@ -128,7 +145,7 @@ public final class ItemLoreBuilder {
 
         List<GemstoneSlot> slots = def.resolvedGemstoneSlots();
         if (!slots.isEmpty()) {
-            MutableComponent gemLine = plain(" ", ChatFormatting.DARK_GRAY);
+            MutableComponent gemLine = plain("Gemstones: ", ChatFormatting.GRAY);
             for (int i = 0; i < slots.size(); i++) {
                 GemstoneSlot slot = slots.get(i);
                 if (i > 0) {
@@ -144,8 +161,14 @@ public final class ItemLoreBuilder {
             addedAnyStat = true;
         }
 
+        List<Component> statExtras = item.getStatBlockExtraLines(data);
+        if (!statExtras.isEmpty()) {
+            lines.addAll(statExtras);
+            addedAnyStat = true;
+        }
+
         if (addedAnyStat) {
-            lines.add(Component.empty());
+            appendBlankLine(lines);
         }
 
         // Enchantments
@@ -185,14 +208,14 @@ public final class ItemLoreBuilder {
             if (onLine > 0) {
                 lines.add(current);
             }
-            lines.add(Component.empty());
+            appendBlankLine(lines);
         }
 
         // Extra lore
         List<Component> extra = item.getExtraLore(data);
         if (!extra.isEmpty()) {
             lines.addAll(extra);
-            lines.add(Component.empty());
+            appendBlankLine(lines);
         }
 
         // Dungeon Mob Armor metadata (Quality & Floor of Origin)
@@ -206,42 +229,53 @@ public final class ItemLoreBuilder {
                 lines.add(plain("Floor of Origin: ", ChatFormatting.GRAY)
                         .append(plain(data.dungeonFloor().getDisplayName(), data.dungeonFloor().isMasterMode() ? ChatFormatting.RED : ChatFormatting.AQUA)));
             }
-            lines.add(Component.empty());
+            appendBlankLine(lines);
         }
 
         // Abilities
-        if (item instanceof AbilityItem abilityItem) {
+        if (item instanceof AbilityItem abilityItem && abilityItem.renderAbilitiesInLore()) {
             List<AbilityItem.AbilityDefinition> abilities = abilityItem.getAbilities(data);
             for (AbilityItem.AbilityDefinition ability : abilities) {
-                lines.add(plain("Ability: " + ability.name() + "  ", ChatFormatting.GOLD)
+                lines.add(plain("Ability: " + ability.name() + " ", ChatFormatting.GOLD)
                         .append(Component.literal(ability.trigger().getLabel())
                                 .setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.YELLOW).withBold(true))));
-                for (String desc : ability.descriptionLines()) {
-                    lines.add(plain(desc, ChatFormatting.GRAY));
-                }
-                double effectiveMana = ability.manaCost() * def.getManaCostMultiplier();
-                if (effectiveMana > 0.0) {
-                    lines.add(plain("Mana Cost: ", ChatFormatting.DARK_GRAY)
-                            .append(plain(formatStatNumber(effectiveMana), ChatFormatting.DARK_AQUA)));
-                }
+                lines.addAll(ability.descriptionLines());
                 if (ability.soulflowCost() > 0) {
                     lines.add(plain("Soulflow Cost: ", ChatFormatting.DARK_GRAY)
                             .append(plain(Integer.toString(ability.soulflowCost()), ChatFormatting.DARK_AQUA)));
                 }
+                double effectiveMana = ability.manaCost() * def.getManaCostMultiplier();
+                if (effectiveMana > 0.0) {
+                    lines.add(plain("Mana Cost: ", ChatFormatting.DARK_GRAY)
+                            .append(plain(formatStatNumber(effectiveMana) + SkyblockIcons.INTELLIGENCE, ChatFormatting.AQUA)));
+                }
+                if (ability.vitalityCost() > 0) {
+                    lines.add(plain("Vitality Cost: ", ChatFormatting.DARK_GRAY)
+                            .append(plain(ability.vitalityCost() + SkyblockIcons.VITALITY, ChatFormatting.DARK_RED)));
+                }
                 if (ability.cooldownTicks() > 0) {
                     lines.add(plain("Cooldown: ", ChatFormatting.DARK_GRAY)
-                            .append(plain(String.format(Locale.ROOT, "%.1fs", ability.cooldownTicks() / 20.0), ChatFormatting.GREEN)));
+                            .append(plain(formatCooldown(ability.cooldownTicks()), ChatFormatting.GREEN)));
                 }
-                lines.add(Component.empty());
+                appendBlankLine(lines);
             }
         }
 
         // Reforge bonus blurb
         Reforge reforge = def.getReforge();
-        if (reforge != null && reforge.getBonusDescription() != null) {
+        if (reforge != null && !reforge.getBonusLoreLines().isEmpty()) {
             lines.add(plain(reforge.getDisplayName() + " Bonus", ChatFormatting.BLUE));
-            lines.add(plain(reforge.getBonusDescription(), ChatFormatting.GRAY));
-            lines.add(Component.empty());
+            lines.addAll(reforge.getBonusLoreLines());
+            appendBlankLine(lines);
+        }
+
+        // Reforgeable notice & requirements directly above rarity footer
+        if (item.isReforgeable() && reforge == null) {
+            lines.add(plain("This item can be reforged!", ChatFormatting.DARK_GRAY));
+        }
+        List<Component> requirements = item.getRequirementLore(data);
+        if (!requirements.isEmpty()) {
+            lines.addAll(requirements);
         }
 
         // Rarity footer
@@ -264,18 +298,25 @@ public final class ItemLoreBuilder {
         return lines;
     }
 
+    private static void appendBlankLine(List<Component> lines) {
+        if (!lines.isEmpty() && !lines.getLast().getString().isEmpty()) {
+            lines.add(Component.empty());
+        }
+    }
+
     private static ChatFormatting statColorForLore(Stat stat) {
-        return switch (stat) {
-            case DAMAGE, STRENGTH, CRIT_CHANCE, CRIT_DAMAGE, ABILITY_DAMAGE, FEROCITY -> ChatFormatting.RED;
-            case HEALTH, DEFENSE, TRUE_DEFENSE, SPEED, HEALTH_REGEN, VITALITY, MAGIC_FIND -> ChatFormatting.GREEN;
-            case INTELLIGENCE, COMBAT_WISDOM -> ChatFormatting.AQUA;
-            case BONUS_ATTACK_SPEED -> ChatFormatting.YELLOW;
-            default -> ChatFormatting.WHITE;
-        };
+        return stat.getColor();
     }
 
     private static MutableComponent plain(String text, ChatFormatting color) {
         return Component.literal(text).setStyle(Style.EMPTY.withItalic(false).withColor(color));
+    }
+
+    private static String formatCooldown(int ticks) {
+        if (ticks % 20 == 0) {
+            return (ticks / 20) + "s";
+        }
+        return String.format(Locale.ROOT, "%.1fs", ticks / 20.0);
     }
 
     private static String formatStatNumber(double value) {

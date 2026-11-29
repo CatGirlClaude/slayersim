@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -13,49 +14,58 @@ import java.util.List;
  */
 public enum ArrowType {
     FLINT("flint_arrow", "Flint Arrow", Rarity.COMMON, 1.0, 0.0, 320.0, null, 0,
-            "Standard archery arrows.", null, List.of()),
+            "Standard archery arrows.", "item/uncategorized/flint_arrow", List.of(), null, List.of()),
     REINFORCED_IRON("reinforced_iron_arrow", "Reinforced Iron Arrow", Rarity.COMMON, 5.0, 0.0, 1_000.0, "ENCHANTED_IRON", 1,
-            "Sturdier iron arrows.", null, List.of()),
+            "Sturdier iron arrows.", "item/uncategorized/reinforced_iron_arrow", List.of(), null, List.of()),
     GOLD_TIPPED("gold_tipped_arrow", "Gold-tipped Arrow", Rarity.COMMON, 10.0, 0.0, 2_500.0, "ENCHANTED_GOLD", 1,
-            "Gold-tipped arrows.", null, List.of()),
+            "Gold-tipped arrows.", "item/uncategorized/gold_tipped_arrow", List.of(), null, List.of()),
     REDSTONE_TIPPED("redstone_tipped_arrow", "Redstone-tipped Arrow", Rarity.UNCOMMON, 15.0, 0.0, 5_000.0, "ENCHANTED_REDSTONE", 1,
-            "Redstone-tipped arrows.", null, List.of()),
+            "Redstone-tipped arrows.", "item/uncategorized/redstone_tipped_arrow", List.of(), null, List.of()),
     EMERALD_TIPPED("emerald_tipped_arrow", "Emerald-tipped Arrow", Rarity.UNCOMMON, 20.0, 0.0, 10_000.0, "ENCHANTED_EMERALD", 1,
-            "Emerald-tipped arrows.", null, List.of()),
+            "Emerald-tipped arrows.", "item/uncategorized/emerald_tipped_arrow", List.of(), null, List.of()),
     BOUNCY("bouncy_arrow", "Bouncy Arrow", Rarity.RARE, 5.0, 0.0, 15_000.0, "ENCHANTED_SLIME_BALL", 2,
             "50% chance to bounce to nearby mobs.",
+            "item/uncategorized/bouncy_arrow",
+            List.of(),
             "Bouncy!",
             List.of(
-                    line(txt("Arrows have a ", ChatFormatting.GRAY), txt("50%", ChatFormatting.YELLOW), txt(" chance to", ChatFormatting.GRAY)),
+                    line(txt("Arrows have a ", ChatFormatting.GRAY), txt("50% ", ChatFormatting.YELLOW), txt("chance to", ChatFormatting.GRAY)),
                     line(txt("bounce to another target.", ChatFormatting.GRAY)),
-                    line(txt("Bounces up to ", ChatFormatting.GRAY), txt("4", ChatFormatting.RED), txt(" targets, each", ChatFormatting.GRAY)),
-                    line(txt("bounce dealing ", ChatFormatting.GRAY), txt("15%", ChatFormatting.RED), txt(" less damage.", ChatFormatting.GRAY))
+                    line(txt("Bounces up to ", ChatFormatting.GRAY), txt("4 ", ChatFormatting.RED), txt("targets, each", ChatFormatting.GRAY)),
+                    line(txt("bounce dealing ", ChatFormatting.GRAY), txt("15% ", ChatFormatting.RED), txt("less damage.", ChatFormatting.GRAY))
             )),
     ICY("icy_arrow", "Icy Arrow", Rarity.RARE, 24.0, 0.0, 20_000.0, "ENCHANTED_ICE", 2,
             "Applies Slowness I for 3s on hit.",
+            "item/uncategorized/icy_arrow",
+            List.of(),
             "Muscle Freeze",
             List.of(
-                    line(txt("Applies ", ChatFormatting.GRAY), txt("Slowness I", ChatFormatting.AQUA), txt(" for ", ChatFormatting.GRAY), txt("3s", ChatFormatting.GREEN), txt(" to targets.", ChatFormatting.GRAY))
+                    line(txt("Applies ", ChatFormatting.GRAY), txt("Slowness I ", ChatFormatting.AQUA), txt("for ", ChatFormatting.GRAY), txt("3s ", ChatFormatting.GREEN), txt("to targets.", ChatFormatting.GRAY))
             )),
     ARMORSHRED("armorshred_arrow", "Armorshred Arrow", Rarity.RARE, 5.0, 0.0, 25_000.0, "ENCHANTED_SAND", 2,
             "Ignores 5% of the target's Defense.",
+            "item/uncategorized/armorshred_arrow",
+            List.of(),
             "Defense Reduction",
             List.of(
-                    line(txt("Hits ignore ", ChatFormatting.GRAY), txt("5%", ChatFormatting.GREEN), txt(" of target's ", ChatFormatting.GRAY), txt(SkyblockIcons.DEFENSE + " Defense", ChatFormatting.GREEN), txt(".", ChatFormatting.GRAY))
+                    line(txt("Hits ignore ", ChatFormatting.GRAY), txt("5% ", ChatFormatting.GREEN), txt("of target's ", ChatFormatting.GRAY), txt(SkyblockIcons.DEFENSE + " Defense", ChatFormatting.GREEN), txt(".", ChatFormatting.GRAY))
             )),
     EXPLOSIVE("explosive_arrow", "Explosive Arrow", Rarity.RARE, 3.0, 0.0, 30_000.0, "ENCHANTED_GUNPOWDER", 2,
             "Explodes on impact within 2.5 blocks.",
+            "item/uncategorized/explosive_arrow",
+            List.of(),
             "Explosive",
             List.of(
-                    line(txt("This arrow explodes after ", ChatFormatting.GRAY), txt("2s", ChatFormatting.GREEN), txt(" or on", ChatFormatting.GRAY)),
+                    line(txt("This arrow explodes after ", ChatFormatting.GRAY), txt("2s ", ChatFormatting.GREEN), txt("or on", ChatFormatting.GRAY)),
                     line(txt("impact.", ChatFormatting.GRAY)),
+                    Component.empty(),
                     line(txt("The explosion deals the arrow's", ChatFormatting.GRAY)),
-                    line(txt("damage split to mobs within ", ChatFormatting.GRAY), txt("2.5", ChatFormatting.YELLOW), txt(" blocks.", ChatFormatting.GRAY)),
-                    line(txt("You will lose ", ChatFormatting.GRAY), txt("10%", ChatFormatting.RED), txt(" of your ", ChatFormatting.GRAY), txt(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED), txt(" if", ChatFormatting.GRAY)),
-                    line(txt("you are in the explosion.", ChatFormatting.GRAY))
+                    line(txt("damage split to mobs within ", ChatFormatting.GRAY), txt("2.5 ", ChatFormatting.YELLOW), txt("blocks.", ChatFormatting.GRAY))
             )),
     GLUE("glue_arrow", "Glue Arrow", Rarity.RARE, 15.0, 0.0, 20_000.0, "ENCHANTED_STRING", 2,
             "Prevents victims from walking for 1.5s when hit.",
+            "item/uncategorized/glue_arrow",
+            List.of(),
             "Stuck in goo",
             List.of(
                     line(txt("Prevents victims from walking for", ChatFormatting.GRAY)),
@@ -64,6 +74,11 @@ public enum ArrowType {
             )),
     NANSORB("nansorb_arrow", "Nansorb Arrow", Rarity.RARE, 5.0, 0.0, 35_000.0, "ENCHANTED_CACTUS_GREEN", 8,
             "Piercing hits deal +7.5% more damage per target.",
+            "item/uncategorized/nansorb_arrow",
+            List.of(
+                    line(txt("Replaces the damage reduction from", ChatFormatting.GRAY)),
+                    line(txt("the ", ChatFormatting.GRAY), txt("Piercing ", ChatFormatting.BLUE), txt("enchant to ", ChatFormatting.GRAY), txt("Skewer", ChatFormatting.GOLD), txt(".", ChatFormatting.GRAY))
+            ),
             "Skewer",
             List.of(
                     line(txt("Hits through ", ChatFormatting.GRAY), txt("Piercing ", ChatFormatting.BLUE), txt("deal ", ChatFormatting.GRAY), txt("+7.5%", ChatFormatting.RED)),
@@ -71,7 +86,7 @@ public enum ArrowType {
                     line(txt("5 ", ChatFormatting.YELLOW), txt("victims.", ChatFormatting.GRAY))
             )),
     MAGMA("magma_arrow", "Magma Arrow", Rarity.EPIC, 40.0, 10.0, 50_000.0, null, 0,
-            "+40 Damage & +10% Crit Chance when shot.", null, List.of());
+            "+40 Damage & +10% Crit Chance when shot.", "item/slayer/blaze/arrows/magma_arrow", List.of(), null, List.of());
 
     private final String id;
     private final String displayName;
@@ -82,6 +97,8 @@ public enum ArrowType {
     private final String costItemId;
     private final int costItemAmountPer64;
     private final String passiveDescription;
+    private final Identifier itemModelId;
+    private final List<Component> prePassiveLoreLines;
     private final String passiveName;
     private final List<Component> passiveLoreLines;
 
@@ -95,6 +112,8 @@ public enum ArrowType {
             String costItemId,
             int costItemAmountPer64,
             String passiveDescription,
+            String itemModelPath,
+            List<Component> prePassiveLoreLines,
             String passiveName,
             List<Component> passiveLoreLines
     ) {
@@ -107,6 +126,8 @@ public enum ArrowType {
         this.costItemId = costItemId;
         this.costItemAmountPer64 = costItemAmountPer64;
         this.passiveDescription = passiveDescription;
+        this.itemModelId = Identifier.fromNamespaceAndPath("hypixel_skyblock", itemModelPath);
+        this.prePassiveLoreLines = prePassiveLoreLines;
         this.passiveName = passiveName;
         this.passiveLoreLines = passiveLoreLines;
     }
@@ -160,6 +181,14 @@ public enum ArrowType {
 
     public String getPassiveDescription() {
         return passiveDescription;
+    }
+
+    public Identifier getItemModelId() {
+        return itemModelId;
+    }
+
+    public List<Component> getPrePassiveLoreLines() {
+        return prePassiveLoreLines;
     }
 
     public String getPassiveName() {

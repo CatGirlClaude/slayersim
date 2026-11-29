@@ -11,9 +11,11 @@ import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatModifier;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -26,16 +28,18 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 
 /**
- * Atomsplit Katana — Enderman Slayer tier VII weapon (+300% Enderman damage, Soulcry +400 Ferocity).
+ * Atomsplit Katana — Enderman Slayer tier VI weapon (+300% Enderman damage, Soulcry +400 Ferocity).
  */
 public final class AtomsplitKatanaItem implements SkyblockItem, WeaponItem, AbilityItem {
 
     public static final String ID = "ATOMSPLIT_KATANA";
+    private static final Identifier ITEM_MODEL = Identifier.fromNamespaceAndPath(
+            "hypixel_skyblock", "item/slayer/enderman/weapons/katanas/atomsplit_katana");
 
     private static final StatBlock BASE_STATS = StatBlock.builder()
-            .set(Stat.DAMAGE, 245.0)
+            .set(Stat.DAMAGE, 305.0)
             .set(Stat.STRENGTH, 100.0)
-            .set(Stat.CRIT_DAMAGE, 30.0)
+            .set(Stat.CRIT_DAMAGE, 50.0)
             .set(Stat.INTELLIGENCE, 300.0)
             .build();
 
@@ -43,11 +47,15 @@ public final class AtomsplitKatanaItem implements SkyblockItem, WeaponItem, Abil
             "Soulcry",
             AbilityTrigger.RIGHT_CLICK,
             200.0,
-            1,
+            2,
             80,
             List.of(
-                    "Gain +400 Ferocity against Endermen for 4s.",
-                    "Deals +300% damage to Endermen."
+                    MenuIcons.line(
+                            MenuIcons.text("Gain ", ChatFormatting.GRAY),
+                            MenuIcons.text("+400" + SkyblockIcons.FEROCITY + " Ferocity ", ChatFormatting.RED),
+                            MenuIcons.text("against Endermen for ", ChatFormatting.GRAY),
+                            MenuIcons.text("4s", ChatFormatting.GREEN)
+                    )
             )
     );
 
@@ -63,7 +71,12 @@ public final class AtomsplitKatanaItem implements SkyblockItem, WeaponItem, Abil
 
     @Override
     public Item getVanillaItem() {
-        return Items.DIAMOND_SWORD;
+        return Items.BLAZE_ROD;
+    }
+
+    @Override
+    public Identifier getItemModelId() {
+        return ITEM_MODEL;
     }
 
     @Override
@@ -77,22 +90,56 @@ public final class AtomsplitKatanaItem implements SkyblockItem, WeaponItem, Abil
     }
 
     @Override
+    public String getCategorySubtitle() {
+        return "SLAYER SWORD";
+    }
+
+    @Override
     public StatBlock getBaseStats() {
         return BASE_STATS;
     }
 
     @Override
     public List<GemstoneSlot.GemstoneSlotType> getGemstoneSlotTypes() {
-        return List.of(GemstoneSlot.GemstoneSlotType.JASPER, GemstoneSlot.GemstoneSlotType.COMBAT);
+        return List.of(
+                GemstoneSlot.GemstoneSlotType.JASPER,
+                GemstoneSlot.GemstoneSlotType.SAPPHIRE,
+                GemstoneSlot.GemstoneSlotType.SAPPHIRE
+        );
     }
 
     @Override
     public List<Component> getExtraLore(ItemData data) {
         return List.of(
-                Component.literal("Deal +300% damage to Endermen.")
-                        .setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GRAY)),
-                Component.literal("Receive 12% less damage from Endermen when held.")
-                        .setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GRAY))
+                MenuIcons.line(
+                        MenuIcons.text("Deal ", ChatFormatting.GRAY),
+                        MenuIcons.text("+300% ", ChatFormatting.GREEN),
+                        MenuIcons.text("damage to Endermen.", ChatFormatting.GRAY)
+                ),
+                MenuIcons.line(
+                        MenuIcons.text("Receive ", ChatFormatting.GRAY),
+                        MenuIcons.text("12% ", ChatFormatting.GREEN),
+                        MenuIcons.text("less damage from", ChatFormatting.GRAY)
+                ),
+                MenuIcons.plain("Endermen when held.", ChatFormatting.GRAY),
+                MenuIcons.line(
+                        MenuIcons.text("Gain ", ChatFormatting.GRAY),
+                        MenuIcons.text("+45" + SkyblockIcons.WISDOM + " Combat Wisdom", ChatFormatting.DARK_AQUA),
+                        MenuIcons.text(" against", ChatFormatting.GRAY)
+                ),
+                MenuIcons.plain("Endermen.", ChatFormatting.GRAY)
+        );
+    }
+
+    @Override
+    public List<Component> getRequirementLore(ItemData data) {
+        return List.of(
+                MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.SKULL + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires ", ChatFormatting.RED),
+                        MenuIcons.text("Enderman Slayer 6", ChatFormatting.DARK_PURPLE),
+                        MenuIcons.text(".", ChatFormatting.RED)
+                )
         );
     }
 

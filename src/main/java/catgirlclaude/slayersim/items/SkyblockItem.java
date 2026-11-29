@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.stats.StatBlock;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -48,7 +49,24 @@ public interface SkyblockItem {
         return null;
     }
 
+    default Identifier getItemModelId() {
+        return null;
+    }
+
+    default boolean isReforgeable() {
+        ItemCategory c = getCategory();
+        return c.isMeleeWeapon() || c.isBow() || c.isWearable();
+    }
+
+    default List<Component> getStatBlockExtraLines(ItemData data) {
+        return List.of();
+    }
+
     default List<Component> getExtraLore(ItemData data) {
+        return List.of();
+    }
+
+    default List<Component> getRequirementLore(ItemData data) {
         return List.of();
     }
 

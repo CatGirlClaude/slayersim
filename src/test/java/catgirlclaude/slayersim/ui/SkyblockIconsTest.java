@@ -40,6 +40,11 @@ class SkyblockIconsTest {
 
         assertEquals("\u262F", SkyblockIcons.WISDOM);
         assertEquals("\u2E0E", SkyblockIcons.SOULFLOW);
+        assertEquals("\uE067", SkyblockIcons.DUNGEON);
+        assertEquals("\uE068", SkyblockIcons.FRAGMENTED);
+        assertEquals("\u204D", SkyblockIcons.BULLET);
+        assertEquals("\u2763", SkyblockIcons.HEART_EXCLAMATION);
+        assertEquals("\u269A", SkyblockIcons.Unicode.FRAGMENTED);
     }
 
     @Test
@@ -56,6 +61,10 @@ class SkyblockIconsTest {
                 && SkyblockIcons.Pua.STAT_CRIT_CHANCE <= SkyblockIcons.Pua.STAT_RANGE_END);
         assertTrue(SkyblockIcons.Pua.SKILL_COMBAT >= SkyblockIcons.Pua.SKILL_RANGE_START
                 && SkyblockIcons.Pua.SKILL_COMBAT <= SkyblockIcons.Pua.SKILL_RANGE_END);
+        assertTrue(SkyblockIcons.Pua.ICON_DUNGEON >= SkyblockIcons.Pua.ICON_RANGE_START
+                && SkyblockIcons.Pua.ICON_DUNGEON <= SkyblockIcons.Pua.ICON_RANGE_END);
+        assertTrue(SkyblockIcons.Pua.ICON_FRAGMENTED >= SkyblockIcons.Pua.ICON_RANGE_START
+                && SkyblockIcons.Pua.ICON_FRAGMENTED <= SkyblockIcons.Pua.ICON_RANGE_END);
         assertTrue(SkyblockIcons.Pua.STAT_TRACKING >= SkyblockIcons.Pua.MOB_RANGE_START
                 && SkyblockIcons.Pua.STAT_TRACKING <= SkyblockIcons.Pua.MOB_RANGE_END);
     }

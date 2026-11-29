@@ -11,9 +11,12 @@ import catgirlclaude.slayersim.stats.TuningStat;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
@@ -94,12 +97,19 @@ public final class AccessoryBagGui {
                     : MenuIcons.plain("Click to select power!", ChatFormatting.YELLOW));
 
             Item item = selected ? Items.LIME_STAINED_GLASS_PANE : iconForPower(stone);
-            gui.setSlot(POWER_SLOTS[i], MenuIcons.button(
+            ItemStack powerButton = MenuIcons.button(
                     item,
                     MenuIcons.text(stone.getDisplayName(), ChatFormatting.GREEN),
                     lore,
                     selected
-            ), (p, s, a) -> {
+            );
+            if (!selected) {
+                Identifier modelId = itemModelForPower(stone);
+                if (modelId != null) {
+                    powerButton.set(DataComponents.ITEM_MODEL, modelId);
+                }
+            }
+            gui.setSlot(POWER_SLOTS[i], powerButton, (p, s, a) -> {
                 bag.setSelectedPowerStone(stone.getId());
                 profile.markDirty();
                 StatPipeline.invalidate(p.getUUID());
@@ -292,5 +302,20 @@ public final class AccessoryBagGui {
             case WARRIOR -> Items.DIAMOND;
             default -> Items.PAPER;
         };
+    }
+
+    private static Identifier itemModelForPower(PowerStone stone) {
+        String path = switch (stone) {
+            case SCORCHING -> "item/power_stones/scorched_books";
+            case SLENDER -> "item/power_stones/hazmat_enderman";
+            case HURTFUL -> "item/power_stones/magma_urchin";
+            case BLOODY -> "item/power_stones/beating_heart";
+            case ITCHY -> "item/power_stones/furball";
+            case SHADED -> "item/power_stones/dark_orb";
+            case SIGHTED -> "item/power_stones/ender_monocle";
+            case SILKY -> "item/power_stones/luxurious_spool";
+            default -> null;
+        };
+        return path == null ? null : Identifier.fromNamespaceAndPath("hypixel_skyblock", path);
     }
 }

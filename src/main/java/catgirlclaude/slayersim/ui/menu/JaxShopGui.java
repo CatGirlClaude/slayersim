@@ -11,7 +11,9 @@ import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.utility.ArrowSwapperItem;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -64,7 +66,7 @@ public final class JaxShopGui {
         gui.fillBorder(ServerGui.glassPaneFiller());
 
         // Slot 10: Arrow Swapper (354_forge_arrows.md)
-        gui.setSlot(10, MenuIcons.button(
+        ItemStack swapperButton = MenuIcons.button(
                 Items.PAPER,
                 "Arrow Swapper",
                 ChatFormatting.GREEN,
@@ -88,7 +90,10 @@ public final class JaxShopGui {
                         Component.empty(),
                         MenuIcons.plain("Click to trade!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> {
+        );
+        swapperButton.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("hypixel_skyblock", "item/uncategorized/arrow_swapper"));
+        swapperButton.set(DataComponents.TOOLTIP_STYLE, Rarity.UNCOMMON.getTooltipStyleId());
+        gui.setSlot(10, swapperButton, (p, s, a) -> {
             if (profile.getPurse() + 1e-6 < 1_000.0) {
                 p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need 1,000 Coins (use /centauri).", ChatFormatting.RED));
                 return;
@@ -122,7 +127,7 @@ public final class JaxShopGui {
             lore.add(MenuIcons.plain("Click to buy into quiver!", ChatFormatting.YELLOW));
             lore.add(MenuIcons.plain("Right-click to fill quiver!", ChatFormatting.YELLOW));
 
-            gui.setSlot(SHOP_SLOTS[i], MenuIcons.button(
+            ItemStack arrowButton = MenuIcons.button(
                     Items.ARROW,
                     64,
                     MenuIcons.line(
@@ -131,7 +136,10 @@ public final class JaxShopGui {
                     ),
                     lore,
                     type.getRarity().ordinal() >= 2
-            ), (p, s, action) -> {
+            );
+            arrowButton.set(DataComponents.ITEM_MODEL, type.getItemModelId());
+            arrowButton.set(DataComponents.TOOLTIP_STYLE, type.getRarity().getTooltipStyleId());
+            gui.setSlot(SHOP_SLOTS[i], arrowButton, (p, s, action) -> {
                 int requested = action == ServerGui.ClickAction.RIGHT
                         ? quiver.getRemainingCapacity()
                         : 64;

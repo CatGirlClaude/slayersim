@@ -7,6 +7,11 @@ import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,21 +22,28 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 
 /**
- * Wand of Atonement — SkyBlock healing wand (170 HP/s for 7s, scaled by Vitality).
+ * Wand of Atonement — SkyBlock healing wand (120 HP/s for 6s, scaled by Vitality).
  */
 public final class WandOfAtonementItem implements SkyblockItem, AbilityItem {
 
     public static final String ID = "WAND_OF_ATONEMENT";
+    private static final Identifier ITEM_MODEL = Identifier.fromNamespaceAndPath(
+            "hypixel_skyblock", "item/slayer/zombie/wands/wand_of_atonement");
 
     private static final AbilityDefinition HUGE_HEAL = new AbilityDefinition(
             "Huge Heal",
             AbilityTrigger.RIGHT_CLICK,
-            240.0,
+            0.0,
             0,
+            25,
             20,
             List.of(
-                    "Heal 170 Health per second for 7s.",
-                    "Wand heals do not stack with other wands."
+                    MenuIcons.line(
+                            MenuIcons.text("Heal ", ChatFormatting.GRAY),
+                            MenuIcons.text("120" + SkyblockIcons.Unicode.HEALTH + " ", ChatFormatting.RED),
+                            MenuIcons.text("per second for 6s.", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.plain("Wand heals don't stack.", ChatFormatting.DARK_GRAY)
             )
     );
 
@@ -48,6 +60,11 @@ public final class WandOfAtonementItem implements SkyblockItem, AbilityItem {
     @Override
     public Item getVanillaItem() {
         return Items.STICK;
+    }
+
+    @Override
+    public Identifier getItemModelId() {
+        return ITEM_MODEL;
     }
 
     @Override
@@ -76,9 +93,21 @@ public final class WandOfAtonementItem implements SkyblockItem, AbilityItem {
     }
 
     @Override
+    public List<Component> getRequirementLore(ItemData data) {
+        return List.of(
+                MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.SKULL + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires ", ChatFormatting.RED),
+                        MenuIcons.text("Zombie Slayer 7", ChatFormatting.DARK_PURPLE),
+                        MenuIcons.text(".", ChatFormatting.RED)
+                )
+        );
+    }
+
+    @Override
     public boolean onAbilityUse(ServerPlayer player, ItemStack stack, ItemData data, AbilityDefinition ability) {
         long now = player.level().getServer().getTickCount();
-        PlayerBuffManager.addHealOverTime(player.getUUID(), "wand_heal", 170.0, now, 140L);
+        PlayerBuffManager.addHealOverTime(player.getUUID(), "wand_heal", 120.0, now, 120L);
         player.level().playSound(
                 null,
                 player.getX(), player.getY(), player.getZ(),

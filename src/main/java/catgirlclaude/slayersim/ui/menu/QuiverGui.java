@@ -7,9 +7,11 @@ import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
@@ -55,13 +57,16 @@ public final class QuiverGui {
                 }
 
                 Item arrowItem = type == ArrowType.MAGMA ? Items.SPECTRAL_ARROW : Items.ARROW;
-                gui.setSlot(slotIdx++, MenuIcons.button(
+                ItemStack arrowButton = MenuIcons.button(
                         arrowItem,
                         stackSize,
                         MenuIcons.text(type.getDisplayName(), type.getRarity().getColor()),
                         lore,
                         isSelected
-                ), (p, s, a) -> {
+                );
+                arrowButton.set(DataComponents.ITEM_MODEL, type.getItemModelId());
+                arrowButton.set(DataComponents.TOOLTIP_STYLE, type.getRarity().getTooltipStyleId());
+                gui.setSlot(slotIdx++, arrowButton, (p, s, a) -> {
                     quiver.setSelectedArrow(type);
                     profile.markDirty();
                     open(p);
@@ -98,6 +103,10 @@ public final class QuiverGui {
                     MenuIcons.text("Crit Chance: ", ChatFormatting.GRAY),
                     MenuIcons.text(String.format(Locale.ROOT, "+%.0f%%", type.getBonusCritChance()), ChatFormatting.BLUE)
             ));
+        }
+        if (!type.getPrePassiveLoreLines().isEmpty()) {
+            lore.add(Component.empty());
+            lore.addAll(type.getPrePassiveLoreLines());
         }
         if (type.getPassiveName() != null && !type.getPassiveLoreLines().isEmpty()) {
             lore.add(Component.empty());

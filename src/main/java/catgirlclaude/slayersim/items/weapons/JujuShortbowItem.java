@@ -8,9 +8,11 @@ import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -23,6 +25,8 @@ import java.util.List;
 public final class JujuShortbowItem implements SkyblockItem, BowItem {
 
     public static final String ID = "JUJU_SHORTBOW";
+    private static final Identifier ITEM_MODEL = Identifier.fromNamespaceAndPath(
+            "hypixel_skyblock", "item/slayer/enderman/weapons/juju_shortbow");
     public static final int BASE_SHOT_COOLDOWN_TICKS = 10;
 
     private static final StatBlock BASE_STATS = StatBlock.builder()
@@ -48,6 +52,11 @@ public final class JujuShortbowItem implements SkyblockItem, BowItem {
     }
 
     @Override
+    public Identifier getItemModelId() {
+        return ITEM_MODEL;
+    }
+
+    @Override
     public Rarity getBaseRarity() {
         return Rarity.EPIC;
     }
@@ -55,6 +64,11 @@ public final class JujuShortbowItem implements SkyblockItem, BowItem {
     @Override
     public ItemCategory getCategory() {
         return ItemCategory.SHORTBOW;
+    }
+
+    @Override
+    public String getCategorySubtitle() {
+        return "BOW";
     }
 
     @Override
@@ -78,21 +92,38 @@ public final class JujuShortbowItem implements SkyblockItem, BowItem {
     }
 
     @Override
-    public List<Component> getExtraLore(ItemData data) {
+    public List<Component> getStatBlockExtraLines(ItemData data) {
         return List.of(
-                plain("Shot Cooldown: ", ChatFormatting.GRAY).append(plain("0.5s", ChatFormatting.GREEN)),
-                Component.empty(),
-                plain("Hits ", ChatFormatting.GRAY)
-                        .append(plain("3 ", ChatFormatting.RED))
-                        .append(plain("mobs on impact.", ChatFormatting.GRAY)),
-                plain("Can damage endermen.", ChatFormatting.GRAY),
-                Component.empty(),
-                plain("Shortbow: Instantly shoots!", ChatFormatting.DARK_PURPLE),
-                plain("Requires Enderman Slayer 5.", ChatFormatting.RED)
+                MenuIcons.line(
+                        MenuIcons.text("Shot Cooldown: ", ChatFormatting.GRAY),
+                        MenuIcons.text("0.5s", ChatFormatting.GREEN)
+                )
         );
     }
 
-    private static net.minecraft.network.chat.MutableComponent plain(String text, ChatFormatting color) {
-        return Component.literal(text).setStyle(Style.EMPTY.withItalic(false).withColor(color));
+    @Override
+    public List<Component> getExtraLore(ItemData data) {
+        return List.of(
+                MenuIcons.line(
+                        MenuIcons.text("Hits ", ChatFormatting.GRAY),
+                        MenuIcons.text("3 ", ChatFormatting.RED),
+                        MenuIcons.text("mobs on impact.", ChatFormatting.GRAY)
+                ),
+                MenuIcons.plain("Can damage endermen.", ChatFormatting.GRAY),
+                Component.empty(),
+                MenuIcons.plain("Shortbow: Instantly shoots!", ChatFormatting.DARK_PURPLE)
+        );
+    }
+
+    @Override
+    public List<Component> getRequirementLore(ItemData data) {
+        return List.of(
+                MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.SKULL + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires ", ChatFormatting.RED),
+                        MenuIcons.text("Enderman Slayer 5", ChatFormatting.DARK_PURPLE),
+                        MenuIcons.text(".", ChatFormatting.RED)
+                )
+        );
     }
 }

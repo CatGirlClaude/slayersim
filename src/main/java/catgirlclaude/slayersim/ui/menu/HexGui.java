@@ -416,10 +416,10 @@ public final class HexGui {
                 }
                 lore.add(MenuIcons.statBonusLine(stat, val));
             });
-            if (reforge.getBonusDescription() != null) {
+            if (!reforge.getBonusLoreLines().isEmpty()) {
                 lore.add(Component.empty());
                 lore.add(MenuIcons.plain(reforge.getDisplayName() + " Bonus", ChatFormatting.BLUE));
-                lore.add(MenuIcons.plain(reforge.getBonusDescription(), ChatFormatting.GRAY));
+                lore.addAll(reforge.getBonusLoreLines());
             }
             lore.add(Component.empty());
             lore.add(costLine(profile, HexAction.REFORGE));

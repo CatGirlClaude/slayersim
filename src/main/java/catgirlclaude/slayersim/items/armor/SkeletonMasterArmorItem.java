@@ -8,12 +8,14 @@ import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WearableItem;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -135,11 +137,38 @@ public final class SkeletonMasterArmorItem implements SkyblockItem, WearableItem
 
     @Override
     public List<Component> getExtraLore(ItemData data) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(MenuIcons.plain("Increase the damage you deal with", ChatFormatting.GRAY));
+        lines.add(MenuIcons.line(
+                MenuIcons.text("arrows by ", ChatFormatting.GRAY),
+                MenuIcons.text("5%", ChatFormatting.RED),
+                MenuIcons.text(".", ChatFormatting.GRAY)
+        ));
+        if (category == ItemCategory.CHESTPLATE) {
+            lines.add(MenuIcons.plain("Your bows don't consume arrows.", ChatFormatting.GRAY));
+        }
+        lines.add(MenuIcons.line(
+                MenuIcons.text("Full Set Bonus: Skeleton Master ", ChatFormatting.GOLD),
+                MenuIcons.text("(0/4)", ChatFormatting.GRAY)
+        ));
+        lines.add(MenuIcons.plain("Increase the damage you deal with", ChatFormatting.GRAY));
+        lines.add(MenuIcons.line(
+                MenuIcons.text("arrows by ", ChatFormatting.GRAY),
+                MenuIcons.text("25%", ChatFormatting.RED),
+                MenuIcons.text(".", ChatFormatting.GRAY)
+        ));
+        lines.add(Component.empty());
+        lines.add(MenuIcons.plain("This item is Undead " + SkyblockIcons.UNDEAD + "!", ChatFormatting.DARK_GREEN));
+        return lines;
+    }
+
+    @Override
+    public List<Component> getRequirementLore(ItemData data) {
         return List.of(
-                Component.literal("Full Set Bonus: Skeleton Master")
-                        .setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GOLD)),
-                Component.literal("Increases the damage of your bows by 25%.")
-                        .setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GRAY))
+                MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires Catacombs Skill 12.", ChatFormatting.RED)
+                )
         );
     }
 }

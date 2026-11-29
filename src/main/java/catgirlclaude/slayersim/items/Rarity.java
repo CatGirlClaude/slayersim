@@ -1,27 +1,30 @@
 package catgirlclaude.slayersim.items;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.Identifier;
 
 /**
  * Hypixel SkyBlock item rarities in ascending order, supporting Recombobulator 3000 upgrades.
  */
 public enum Rarity {
-    COMMON("COMMON", ChatFormatting.WHITE),
-    UNCOMMON("UNCOMMON", ChatFormatting.GREEN),
-    RARE("RARE", ChatFormatting.BLUE),
-    EPIC("EPIC", ChatFormatting.DARK_PURPLE),
-    LEGENDARY("LEGENDARY", ChatFormatting.GOLD),
-    MYTHIC("MYTHIC", ChatFormatting.LIGHT_PURPLE),
-    DIVINE("DIVINE", ChatFormatting.AQUA),
-    SPECIAL("SPECIAL", ChatFormatting.RED),
-    VERY_SPECIAL("VERY SPECIAL", ChatFormatting.RED);
+    COMMON("COMMON", ChatFormatting.WHITE, "common"),
+    UNCOMMON("UNCOMMON", ChatFormatting.GREEN, "uncommon"),
+    RARE("RARE", ChatFormatting.BLUE, "rare"),
+    EPIC("EPIC", ChatFormatting.DARK_PURPLE, "epic"),
+    LEGENDARY("LEGENDARY", ChatFormatting.GOLD, "legendary"),
+    MYTHIC("MYTHIC", ChatFormatting.LIGHT_PURPLE, "mythic"),
+    DIVINE("DIVINE", ChatFormatting.AQUA, "supreme"),
+    SPECIAL("SPECIAL", ChatFormatting.RED, "special"),
+    VERY_SPECIAL("VERY SPECIAL", ChatFormatting.RED, "very_special");
 
     private final String displayName;
     private final ChatFormatting color;
+    private final String tooltipStylePath;
 
-    Rarity(String displayName, ChatFormatting color) {
+    Rarity(String displayName, ChatFormatting color, String tooltipStylePath) {
         this.displayName = displayName;
         this.color = color;
+        this.tooltipStylePath = tooltipStylePath;
     }
 
     public String getDisplayName() {
@@ -30,6 +33,10 @@ public enum Rarity {
 
     public ChatFormatting getColor() {
         return color;
+    }
+
+    public Identifier getTooltipStyleId() {
+        return Identifier.fromNamespaceAndPath("hypixel_skyblock", tooltipStylePath);
     }
 
     /**

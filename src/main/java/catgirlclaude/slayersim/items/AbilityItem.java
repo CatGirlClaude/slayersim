@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.items;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -32,12 +33,27 @@ public interface AbilityItem {
             AbilityTrigger trigger,
             double manaCost,
             int soulflowCost,
+            int vitalityCost,
             int cooldownTicks,
-            List<String> descriptionLines
+            List<Component> descriptionLines
     ) {
+        public AbilityDefinition(
+                String name,
+                AbilityTrigger trigger,
+                double manaCost,
+                int soulflowCost,
+                int cooldownTicks,
+                List<Component> descriptionLines
+        ) {
+            this(name, trigger, manaCost, soulflowCost, 0, cooldownTicks, descriptionLines);
+        }
     }
 
     List<AbilityDefinition> getAbilities(ItemData data);
+
+    default boolean renderAbilitiesInLore() {
+        return true;
+    }
 
     /**
      * Executes the triggered ability after Mana, Soulflow, and Cooldown checks succeed.
