@@ -20,7 +20,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
@@ -44,6 +46,9 @@ public final class WarpManager {
     }
 
     public static boolean warp(ServerPlayer player, String warpNameOrAlias) {
+        if (player == null || player.hasDisconnected() || player.isRemoved()) {
+            return false;
+        }
         if (!SkyblockWorldScope.isActive()) {
             player.sendSystemMessage(Component.literal("SkyBlock warps are disabled on vanilla worlds. Use 'Play SkyBlock' from the title screen or run /slayersim enableworld and rejoin.")
                     .withStyle(ChatFormatting.RED));
@@ -64,54 +69,87 @@ public final class WarpManager {
             return false;
         }
 
-        IslandId previousIsland = IslandId.fromDimension(player.level().dimension());
-        boolean changedIsland = previousIsland != warp.island();
-
-        if (warp.placeholder()) {
-            WorldImportManager.ensureSafetyPlatform(
-                    targetLevel,
-                    BlockPos.containing(warp.x(), warp.y(), warp.z()),
-                    warp.island()
+        List<String> trackedLevels = new ArrayList<>();
+        for (ServerLevel lvl : server.getAllLevels()) {
+            if (lvl.players().contains(player)) {
+                trackedLevels.add(lvl.dimension().identifier().toString());
+            }
+        }
+        if (trackedLevels.size() > 1) {
+            Slayersim.LOGGER.error(
+                    "Player {} (entityId={}) is registered in multiple ServerLevels simultaneously: {}",
+                    player.getName().getString(), player.getId(), trackedLevels
             );
         }
 
-        player.teleportTo(
-                targetLevel,
-                warp.x(),
-                warp.y(),
-                warp.z(),
-                Set.of(),
-                warp.yaw(),
-                warp.pitch(),
-                true
-        );
-        player.resetFallDistance();
-        targetLevel.playSound(
-                null,
-                warp.x(), warp.y(), warp.z(),
-                SoundEvents.ENDERMAN_TELEPORT,
-                SoundSource.PLAYERS,
-                0.7f, 1.1f
-        );
+        String sourceDim = player.level().dimension().identifier().toString();
+        String targetDim = targetLevel.dimension().identifier().toString();
+        SlayerSimLogger.info(SlayerSimLogger.Category.WARP, String.format(
+                Locale.ROOT,
+                "Warping %s (entityId=%d) from %s (%.1f, %.1f, %.1f) to '%s' -> %s (%.1f, %.1f, %.1f)",
+                player.getName().getString(), player.getId(),
+                sourceDim, player.getX(), player.getY(), player.getZ(),
+                warp.id(), targetDim, warp.x(), warp.y(), warp.z()
+        ));
 
-        if (warp.placeholder()) {
-            player.sendSystemMessage(Component.literal("Warped to " + warp.displayName() + " ")
-                    .withStyle(ChatFormatting.GREEN)
-                    .append(Component.literal("[Placeholder - TBD]").withStyle(ChatFormatting.GRAY)));
-        } else {
-            player.sendSystemMessage(Component.literal("Warped to " + warp.displayName() + "!")
-                    .withStyle(ChatFormatting.GREEN));
-        }
+        IslandId previousIsland = IslandId.fromDimension(player.level().dimension());
+        boolean changedIsland = previousIsland != warp.island();
 
-        StatPipeline.invalidate(player.getUUID());
-        SlayerSimLogger.info(SlayerSimLogger.Category.WARP,
-                player.getName().getString() + " warped to '" + warp.id() + "' (" + warp.island().getId() + ")");
-        if (changedIsland) {
-            for (BiConsumer<ServerPlayer, IslandId> listener : ISLAND_CHANGE_LISTENERS) {
-                listener.accept(player, warp.island());
+        try {
+            if (warp.placeholder()) {
+                WorldImportManager.ensureSafetyPlatform(
+                        targetLevel,
+                        BlockPos.containing(warp.x(), warp.y(), warp.z()),
+                        warp.island()
+                );
             }
+
+            player.teleportTo(
+                    targetLevel,
+                    warp.x(),
+                    warp.y(),
+                    warp.z(),
+                    Set.of(),
+                    warp.yaw(),
+                    warp.pitch(),
+                    true
+            );
+            player.resetFallDistance();
+            targetLevel.playSound(
+                    null,
+                    warp.x(), warp.y(), warp.z(),
+                    SoundEvents.ENDERMAN_TELEPORT,
+                    SoundSource.PLAYERS,
+                    0.7f, 1.1f
+            );
+
+            if (warp.placeholder()) {
+                player.sendSystemMessage(Component.literal("Warped to " + warp.displayName() + " ")
+                        .withStyle(ChatFormatting.GREEN)
+                        .append(Component.literal("[Placeholder - TBD]").withStyle(ChatFormatting.GRAY)));
+            } else {
+                player.sendSystemMessage(Component.literal("Warped to " + warp.displayName() + "!")
+                        .withStyle(ChatFormatting.GREEN));
+            }
+
+            StatPipeline.invalidate(player.getUUID());
+            SlayerSimLogger.info(SlayerSimLogger.Category.WARP,
+                    player.getName().getString() + " warped to '" + warp.id() + "' (" + warp.island().getId() + ")");
+            if (changedIsland) {
+                for (BiConsumer<ServerPlayer, IslandId> listener : ISLAND_CHANGE_LISTENERS) {
+                    listener.accept(player, warp.island());
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            Slayersim.LOGGER.error(
+                    "Warp failed for {} from {} to {} (warp='{}')",
+                    player.getName().getString(), sourceDim, targetDim, warp.id(), t
+            );
+            player.sendSystemMessage(Component.literal("Warp failed: " + t.getClass().getSimpleName() + " (see latest.log).")
+                    .withStyle(ChatFormatting.RED));
+            return false;
         }
-        return true;
     }
 
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {

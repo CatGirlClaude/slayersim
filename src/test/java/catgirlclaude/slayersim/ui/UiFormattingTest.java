@@ -87,7 +87,8 @@ class UiFormattingTest {
                 .reduce("", (a, b) -> a + "\n" + b);
         assertTrue(combined.contains("/sb"));
         assertTrue(combined.contains("/warp"));
-        assertTrue(combined.contains("/item"));
+        assertTrue(combined.contains("/sbitem"));
+        assertTrue(combined.contains("/sb item"));
         assertTrue(combined.contains("/loadout"));
         assertTrue(combined.contains("/mob"));
         assertTrue(combined.contains("/slayersim"));

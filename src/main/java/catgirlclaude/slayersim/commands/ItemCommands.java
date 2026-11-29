@@ -16,6 +16,7 @@ import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
@@ -67,7 +68,32 @@ public final class ItemCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("item")
+        dispatcher.register(buildItemCommandTree(Commands.literal("sbitem")));
+
+        dispatcher.register(Commands.literal("sb")
+                .executes(ctx -> {
+                    SkyblockMenuGui.open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })
+                .then(Commands.literal("give")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests(ITEM_IDS)
+                                .executes(ctx -> giveItem(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
+                .then(buildItemCommandTree(Commands.literal("item")))
+        );
+
+        dispatcher.register(Commands.literal("sbmenu")
+                .executes(ctx -> {
+                    SkyblockMenuGui.open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })
+        );
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildItemCommandTree(
+            LiteralArgumentBuilder<CommandSourceStack> root
+    ) {
+        return root
                 .then(Commands.literal("list")
                         .executes(ctx -> listItems(ctx.getSource())))
                 .then(Commands.literal("give")
@@ -107,26 +133,7 @@ public final class ItemCommands {
                                                         StringArgumentType.getString(ctx, "quality")
                                                 ))))))
                 .then(Commands.literal("max")
-                        .executes(ctx -> maxHeldItem(ctx.getSource())))
-        );
-
-        dispatcher.register(Commands.literal("sb")
-                .executes(ctx -> {
-                    SkyblockMenuGui.open(ctx.getSource().getPlayerOrException());
-                    return 1;
-                })
-                .then(Commands.literal("give")
-                        .then(Commands.argument("id", StringArgumentType.word())
-                                .suggests(ITEM_IDS)
-                                .executes(ctx -> giveItem(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
-        );
-
-        dispatcher.register(Commands.literal("sbmenu")
-                .executes(ctx -> {
-                    SkyblockMenuGui.open(ctx.getSource().getPlayerOrException());
-                    return 1;
-                })
-        );
+                        .executes(ctx -> maxHeldItem(ctx.getSource())));
     }
 
     private static int listItems(CommandSourceStack source) {

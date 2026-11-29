@@ -98,30 +98,48 @@ public class Slayersim implements ModInitializer {
             StatBlock stats = StatPipeline.getStats(player);
             PlayerVitals.getOrCreate(player, stats);
             SkyblockMenuItem.ensureInHotbar(player);
-            ScoreboardManager.initPlayer(player);
-            TabListManager.initPlayer(player);
 
-            if (!profile.hasJoinedSkyblock()) {
+            boolean firstJoin = !profile.hasJoinedSkyblock();
+            IslandId targetIsland;
+            String targetWarpId;
+            if (firstJoin) {
                 profile.setHasJoinedSkyblock(true);
-                profile.setLastIslandId(IslandId.PRIVATE_ISLAND.getId());
-                WarpManager.warp(player, "is");
-                player.sendSystemMessage(Component.literal("Welcome to Hypixel SkyBlock (SlayerSim)!")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                player.sendSystemMessage(Component.literal("Use /sb for the SkyBlock Menu, /hub to visit the Hub, /centauri for Sandbox tools, or /help for all commands.")
-                        .withStyle(ChatFormatting.AQUA));
-                SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
-                        "First SkyBlock join for " + player.getName().getString() + " -> Private Island");
+                targetIsland = IslandId.PRIVATE_ISLAND;
+                profile.setLastIslandId(targetIsland.getId());
+                targetWarpId = "is";
             } else {
                 IslandId lastIsland = IslandId.fromId(profile.getLastIslandId());
-                if (lastIsland == null) {
-                    lastIsland = IslandId.PRIVATE_ISLAND;
-                }
-                WarpPoint resumeWarp = IslandRegistry.getDefaultWarp(lastIsland);
-                WarpManager.warp(player, resumeWarp != null ? resumeWarp.id() : "is");
-                SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
-                        "Resumed SkyBlock session for " + player.getName().getString() + " on " + lastIsland.getId());
+                targetIsland = lastIsland != null ? lastIsland : IslandId.PRIVATE_ISLAND;
+                WarpPoint resumeWarp = IslandRegistry.getDefaultWarp(targetIsland);
+                targetWarpId = resumeWarp != null ? resumeWarp.id() : "is";
             }
-            ActionBarManager.sendNow(player, stats, profile);
+
+            // Defer cross-dimension warp until PlayerList.placeNewPlayer finishes registering the player
+            server.execute(() -> {
+                if (player.hasDisconnected() || player.isRemoved()) {
+                    return;
+                }
+                IslandId currentIsland = IslandId.fromDimension(player.level().dimension());
+                if (firstJoin || currentIsland != targetIsland) {
+                    WarpManager.warp(player, targetWarpId);
+                }
+                ScoreboardManager.initPlayer(player);
+                TabListManager.initPlayer(player);
+                StatBlock latestStats = StatPipeline.getStats(player);
+                ActionBarManager.sendNow(player, latestStats, profile);
+
+                if (firstJoin) {
+                    player.sendSystemMessage(Component.literal("Welcome to Hypixel SkyBlock (SlayerSim)!")
+                            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                    player.sendSystemMessage(Component.literal("Use /sb for the SkyBlock Menu, /hub to visit the Hub, /centauri for Sandbox tools, or /help for all commands.")
+                            .withStyle(ChatFormatting.AQUA));
+                    SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
+                            "First SkyBlock join for " + player.getName().getString() + " -> Private Island");
+                } else {
+                    SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
+                            "Resumed SkyBlock session for " + player.getName().getString() + " on " + targetIsland.getId());
+                }
+            });
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

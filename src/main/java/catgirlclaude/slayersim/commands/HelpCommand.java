@@ -33,7 +33,7 @@ public final class HelpCommand {
                 section("Warps & Islands",
                         "/warp <loc>, /warps, /warp set <loc> | Direct: /hub, /is, /end, /drag, /sepulture, /crimson, /smoldering, /scarleton"),
                 section("Items & Upgrades",
-                        "/hex [free [on|off]] | /item list | give <id> | reforge | enchant | hpb | recomb | aow | gem | max"),
+                        "/hex [free [on|off]] | /sbitem (/sb item) list | give <id> | reforge | enchant | hpb | recomb | aow | gem | max"),
                 section("Loadouts & NPCs",
                         "/loadout [list|save|load|delete <name>] | /npc [list|tp <id>|respawn]"),
                 section("Mobs & Debug",
