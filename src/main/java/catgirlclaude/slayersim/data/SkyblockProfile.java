@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.data;
 
 import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.world.IslandId;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -15,6 +16,7 @@ public final class SkyblockProfile {
 
     public static final Codec<SkyblockProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.DOUBLE.optionalFieldOf("combat_xp", 0.0).forGetter(SkyblockProfile::getCombatXp),
+            Codec.unboundedMap(SkillType.CODEC, Codec.DOUBLE).optionalFieldOf("skill_xp", Map.of()).forGetter(SkyblockProfile::getSkillXpMap),
             Codec.unboundedMap(SlayerType.CODEC, Codec.LONG).optionalFieldOf("slayer_xp", Map.of()).forGetter(SkyblockProfile::getSlayerXpMap),
             Codec.DOUBLE.optionalFieldOf("purse", 0.0).forGetter(SkyblockProfile::getPurse),
             Codec.INT.optionalFieldOf("soulflow", 1000).forGetter(SkyblockProfile::getSoulflow),
@@ -31,6 +33,7 @@ public final class SkyblockProfile {
     ).apply(instance, SkyblockProfile::new));
 
     private double combatXp;
+    private final EnumMap<SkillType, Double> skillXp;
     private final EnumMap<SlayerType, Long> slayerXp;
     private double purse;
     private int soulflow;
@@ -48,6 +51,7 @@ public final class SkyblockProfile {
 
     public SkyblockProfile(
             double combatXp,
+            Map<SkillType, Double> skillXp,
             Map<SlayerType, Long> slayerXp,
             double purse,
             int soulflow,
@@ -63,6 +67,20 @@ public final class SkyblockProfile {
             String lastIslandId
     ) {
         this.combatXp = Math.max(0.0, combatXp);
+        this.skillXp = new EnumMap<>(SkillType.class);
+        if (skillXp != null) {
+            skillXp.forEach((k, v) -> {
+                if (k != null && v != null) {
+                    this.skillXp.put(k, Math.max(0.0, v));
+                }
+            });
+        }
+        if (this.skillXp.containsKey(SkillType.COMBAT)) {
+            this.combatXp = Math.max(this.combatXp, this.skillXp.get(SkillType.COMBAT));
+        }
+        if (this.combatXp > 0.0) {
+            this.skillXp.put(SkillType.COMBAT, this.combatXp);
+        }
         this.slayerXp = new EnumMap<>(SlayerType.class);
         if (slayerXp != null) {
             this.slayerXp.putAll(slayerXp);
@@ -86,6 +104,7 @@ public final class SkyblockProfile {
     public static SkyblockProfile createDefault() {
         return new SkyblockProfile(
                 0.0,
+                Map.of(),
                 Map.of(),
                 0.0,
                 1000,
@@ -117,15 +136,54 @@ public final class SkyblockProfile {
     }
 
     public void setCombatXp(double combatXp) {
-        this.combatXp = Math.max(0.0, combatXp);
+        double clamped = Math.max(0.0, combatXp);
+        this.combatXp = clamped;
+        this.skillXp.put(SkillType.COMBAT, clamped);
         markDirty();
     }
 
     public void addCombatXp(double amount) {
         if (amount > 0.0) {
             this.combatXp += amount;
+            this.skillXp.put(SkillType.COMBAT, this.combatXp);
             markDirty();
         }
+    }
+
+    public Map<SkillType, Double> getSkillXpMap() {
+        return skillXp;
+    }
+
+    public double getSkillXp(SkillType skill) {
+        if (skill == null) {
+            return 0.0;
+        }
+        if (skill == SkillType.COMBAT) {
+            return combatXp;
+        }
+        return skillXp.getOrDefault(skill, 0.0);
+    }
+
+    public void setSkillXp(SkillType skill, double xp) {
+        if (skill == null) {
+            return;
+        }
+        double clamped = Math.max(0.0, xp);
+        skillXp.put(skill, clamped);
+        if (skill == SkillType.COMBAT) {
+            this.combatXp = clamped;
+        }
+        markDirty();
+    }
+
+    public void addSkillXp(SkillType skill, double delta) {
+        if (skill != null && delta > 0.0) {
+            setSkillXp(skill, getSkillXp(skill) + delta);
+        }
+    }
+
+    public int getSkillLevel(SkillType skill) {
+        return skill == null ? 0 : skill.getLevelForXp(getSkillXp(skill));
     }
 
     public Map<SlayerType, Long> getSlayerXpMap() {

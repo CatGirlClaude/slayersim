@@ -4,9 +4,21 @@ import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.AccessoryBag;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.items.GemstoneQuality;
+import catgirlclaude.slayersim.items.GemstoneSlot;
+import catgirlclaude.slayersim.items.GemstoneType;
+import catgirlclaude.slayersim.items.ItemCategory;
+import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.MagicalPower;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
@@ -14,14 +26,17 @@ import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Alpha Hypixel Network "Centauri" NPC Sandbox GUI (6x9): Featured Items, The Hex,
- * Loadouts, Skill/Slayer XP, Coin/Soulflow Generators, and Sandbox utilities.
+ * Alpha Hypixel Network "Centauri" NPC Sandbox GUI organized into clean categories:
+ * Item Catalog, Skills, Slayers, Profile &amp; Economy, and Gear &amp; Debug Tools.
  */
 public final class CentauriGui {
 
@@ -30,10 +45,10 @@ public final class CentauriGui {
 
     public static void open(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
-        StatBlock stats = StatPipeline.getStats(player);
         AccessoryBag bag = profile.getAccessoryBag();
 
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
+        double skillAvg = SkillsGui.computeSkillAverage(profile);
         int endLvl = profile.getSlayerLevel(SlayerType.ENDERMAN);
         int blazeLvl = profile.getSlayerLevel(SlayerType.BLAZE);
         int mp = MagicalPower.computeEffectiveMp(bag);
@@ -47,76 +62,109 @@ public final class CentauriGui {
                 List.of(
                         MenuIcons.plain("Alpha Sandbox Assistant", ChatFormatting.DARK_GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Spawn featured items, grant Coins", ChatFormatting.GRAY),
-                        MenuIcons.plain("or Soulflow, max Skills & Slayers,", ChatFormatting.GRAY),
-                        MenuIcons.plain("and open testing utilities.", ChatFormatting.GRAY)
+                        MenuIcons.plain("Choose a Sandbox category below to", ChatFormatting.GRAY),
+                        MenuIcons.plain("spawn gear, set Skills & Slayers,", ChatFormatting.GRAY),
+                        MenuIcons.plain("or configure combat testing tools.", ChatFormatting.GRAY)
                 )
         ));
 
-        // Row 1: Gear & Loadouts
-        gui.setSlot(11, MenuIcons.button(
+        // Main Categories (Row 2)
+        gui.setSlot(19, MenuIcons.button(
                 Items.CHEST,
-                "Featured Items",
+                "Item Catalog",
                 ChatFormatting.LIGHT_PURPLE,
                 List.of(
-                        MenuIcons.plain("Browse and spawn any registered", ChatFormatting.GRAY),
-                        MenuIcons.plain("SkyBlock weapon, armor set, or", ChatFormatting.GRAY),
-                        MenuIcons.plain("utility item.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Browse Weapons, Armor, Items,", ChatFormatting.GRAY),
+                        MenuIcons.plain("Upgrades, Accessories, and Equipment.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                        MenuIcons.kv("Registered Items", Integer.toString(ItemRegistry.allIds().size()), ChatFormatting.AQUA),
+                        Component.empty(),
+                        MenuIcons.plain("Click to browse!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> SandboxCatalogGui.open(p));
 
-        gui.setSlot(13, MenuIcons.button(
-                Items.ENCHANTING_TABLE,
-                "The Hex",
+        gui.setSlot(21, MenuIcons.button(
+                Items.DIAMOND_SWORD,
+                "Skills",
+                ChatFormatting.AQUA,
+                List.of(
+                        MenuIcons.plain("Set levels, add XP, or max", ChatFormatting.GRAY),
+                        MenuIcons.plain("any individual Skill or all Skills.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Combat", combatLevel + "/" + CombatXpManager.MAX_LEVEL, ChatFormatting.GREEN),
+                        MenuIcons.kv("Skill Avg", String.format(Locale.ROOT, "%.1f", skillAvg), ChatFormatting.GOLD),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> CentauriSkillsGui.open(p));
+
+        gui.setSlot(22, MenuIcons.button(
+                Items.WITHER_SKELETON_SKULL,
+                "Slayers",
                 ChatFormatting.DARK_PURPLE,
                 List.of(
-                        MenuIcons.plain("Reforge, enchant, potato book,", ChatFormatting.GRAY),
-                        MenuIcons.plain("recombobulate, and socket gemstones.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Grant Slayer XP, max Slayer tiers,", ChatFormatting.GRAY),
+                        MenuIcons.plain("or open Maddox the Slayer.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Enderman Slayer", endLvl + "/9", ChatFormatting.LIGHT_PURPLE),
+                        MenuIcons.kv("Blaze Slayer", blazeLvl + "/9", ChatFormatting.GOLD),
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> HexGui.openEmpty(p));
+        ), (p, s, a) -> openSlayers(p));
 
-        gui.setSlot(15, MenuIcons.button(
-                Items.BARREL,
-                "Loadouts",
+        gui.setSlot(23, MenuIcons.button(
+                Items.GOLD_INGOT,
+                "Profile & Economy",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.plain("Save and swap full combat loadouts.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Generate Coins & Soulflow, set MP,", ChatFormatting.GRAY),
+                        MenuIcons.plain("refill Vitals, and manage Loadouts.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Purse", String.format(Locale.ROOT, "%,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
+                        MenuIcons.kv("Magical Power", String.format(Locale.ROOT, "%,d MP", mp), ChatFormatting.AQUA),
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> LoadoutGui.open(p));
+        ), (p, s, a) -> openProfileTools(p));
 
-        // Row 2: Levels & Coin / Soulflow Generators
-        gui.setSlot(19, MenuIcons.button(
-                Items.DIAMOND_SWORD,
-                "Max Combat Skill",
+        gui.setSlot(25, MenuIcons.button(
+                Items.ENCHANTING_TABLE,
+                "Gear & Debug Tools",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.kv("Current Level", combatLevel + "/" + CombatXpManager.MAX_LEVEL, ChatFormatting.AQUA),
-                        MenuIcons.kv("Combat XP", String.format(Locale.ROOT, "%,.0f", profile.getCombatXp()), ChatFormatting.YELLOW),
+                        MenuIcons.plain("Open The Hex, quick-upgrade held", ChatFormatting.GRAY),
+                        MenuIcons.plain("items, and toggle Sandbox debug modes.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Left-Click: +5 Levels", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Set Combat 60", ChatFormatting.GOLD),
-                        MenuIcons.plain("Shift-Right: Reset to 0", ChatFormatting.RED)
+                        MenuIcons.kv("Free-Hex", profile.isFreeHexMode() ? "ON" : "OFF",
+                                profile.isFreeHexMode() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED),
+                        MenuIcons.kv("Verbose Combat", profile.isVerboseCombat() ? "ON" : "OFF",
+                                profile.isVerboseCombat() ? ChatFormatting.GREEN : ChatFormatting.RED),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, action) -> {
-            if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
-                profile.setCombatXp(0.0);
-            } else if (action == ServerGui.ClickAction.RIGHT) {
-                profile.setCombatXp(CombatXpManager.getXpForLevel(CombatXpManager.MAX_LEVEL));
-            } else {
-                int next = Math.min(CombatXpManager.MAX_LEVEL, combatLevel + 5);
-                profile.setCombatXp(CombatXpManager.getXpForLevel(next));
-            }
-            StatPipeline.invalidate(p.getUUID());
-            open(p);
-        });
+        ), (p, s, a) -> openGearTools(p));
 
-        gui.setSlot(21, MenuIcons.button(
+        MenuIcons.addNavigationRow(gui, 5, false);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openSlayers(ServerPlayer player) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        int endLvl = profile.getSlayerLevel(SlayerType.ENDERMAN);
+        int blazeLvl = profile.getSlayerLevel(SlayerType.BLAZE);
+
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Slayers"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.WITHER_SKELETON_SKULL,
+                "Slayers Sandbox",
+                ChatFormatting.DARK_PURPLE,
+                List.of(MenuIcons.plain("Adjust Slayer XP and launch Slayer quests.", ChatFormatting.GRAY))
+        ));
+
+        gui.setSlot(20, MenuIcons.button(
                 Items.ENDER_PEARL,
                 "Enderman Slayer XP",
                 ChatFormatting.DARK_PURPLE,
@@ -136,10 +184,21 @@ public final class CentauriGui {
             } else {
                 profile.addSlayerXp(SlayerType.ENDERMAN, 10_000L);
             }
-            open(p);
+            openSlayers(p);
         });
 
-        gui.setSlot(22, MenuIcons.button(
+        gui.setSlot(22, MenuIcons.texturedHead(
+                MenuIcons.TEX_SLAYER_ICON,
+                "Maddox the Slayer",
+                ChatFormatting.DARK_PURPLE,
+                List.of(
+                        MenuIcons.plain("Open Slayer quest menu.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> MaddoxGui.open(p));
+
+        gui.setSlot(24, MenuIcons.button(
                 Items.BLAZE_POWDER,
                 "Blaze Slayer XP",
                 ChatFormatting.GOLD,
@@ -159,10 +218,30 @@ public final class CentauriGui {
             } else {
                 profile.addSlayerXp(SlayerType.BLAZE, 10_000L);
             }
-            open(p);
+            openSlayers(p);
         });
 
-        gui.setSlot(24, MenuIcons.button(
+        MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openProfileTools(ServerPlayer player) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        StatBlock stats = StatPipeline.getStats(player);
+        AccessoryBag bag = profile.getAccessoryBag();
+        int mp = MagicalPower.computeEffectiveMp(bag);
+
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Profile & Economy"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.GOLD_INGOT,
+                "Profile & Economy",
+                ChatFormatting.GOLD,
+                List.of(MenuIcons.plain("Manage currencies, vitals, and combat profiles.", ChatFormatting.GRAY))
+        ));
+
+        gui.setSlot(19, MenuIcons.button(
                 Items.GOLD_INGOT,
                 "Coin Generator",
                 ChatFormatting.GOLD,
@@ -181,10 +260,10 @@ public final class CentauriGui {
             } else {
                 profile.addPurse(10_000_000.0);
             }
-            open(p);
+            openProfileTools(p);
         });
 
-        gui.setSlot(25, MenuIcons.button(
+        gui.setSlot(21, MenuIcons.button(
                 Items.ENDER_EYE,
                 "Soulflow Generator",
                 ChatFormatting.DARK_AQUA,
@@ -197,11 +276,10 @@ public final class CentauriGui {
         ), (p, s, action) -> {
             int delta = action == ServerGui.ClickAction.RIGHT ? 10_000 : 1_000;
             profile.setSoulflow(profile.getSoulflow() + delta);
-            open(p);
+            openProfileTools(p);
         });
 
-        // Row 3: Toy Box Utilities
-        gui.setSlot(29, MenuIcons.texturedHead(
+        gui.setSlot(23, MenuIcons.texturedHead(
                 MenuIcons.TEX_BAGS,
                 "Magical Power",
                 ChatFormatting.GOLD,
@@ -216,24 +294,13 @@ public final class CentauriGui {
                 bag.setSandboxMagicalPowerOverride(1_300);
                 profile.markDirty();
                 StatPipeline.invalidate(p.getUUID());
-                open(p);
+                openProfileTools(p);
             } else {
                 AccessoryBagGui.open(p);
             }
         });
 
-        gui.setSlot(30, MenuIcons.button(
-                Items.BONE,
-                "Pets",
-                ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Summon or swap sandbox pets.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> PetsGui.open(p));
-
-        gui.setSlot(31, MenuIcons.button(
+        gui.setSlot(25, MenuIcons.button(
                 Items.GOLDEN_APPLE,
                 "Refill Health & Mana",
                 ChatFormatting.RED,
@@ -244,21 +311,21 @@ public final class CentauriGui {
                 )
         ), (p, s, a) -> {
             PlayerVitals.getOrCreate(p, stats).resetToFull(stats);
-            open(p);
+            openProfileTools(p);
         });
 
-        gui.setSlot(32, MenuIcons.button(
-                Items.WITHER_SKELETON_SKULL,
-                "Maddox the Slayer",
-                ChatFormatting.DARK_PURPLE,
+        gui.setSlot(29, MenuIcons.button(
+                Items.BONE,
+                "Pets",
+                ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Open Slayer menu.", ChatFormatting.GRAY),
+                        MenuIcons.plain("View and summon owned pets.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> MaddoxGui.open(p));
+        ), (p, s, a) -> PetsGui.open(p));
 
-        gui.setSlot(33, MenuIcons.button(
+        gui.setSlot(31, MenuIcons.button(
                 Items.ARMOR_STAND,
                 "Wardrobe",
                 ChatFormatting.LIGHT_PURPLE,
@@ -269,7 +336,109 @@ public final class CentauriGui {
                 )
         ), (p, s, a) -> WardrobeGui.open(p, 0));
 
-        // Row 4: Toggles
+        gui.setSlot(33, MenuIcons.button(
+                Items.BARREL,
+                "Loadouts",
+                ChatFormatting.GOLD,
+                List.of(
+                        MenuIcons.plain("Save and swap full combat loadouts.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> LoadoutGui.open(p));
+
+        MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openGearTools(ServerPlayer player) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Gear & Debug"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.ENCHANTING_TABLE,
+                "Gear & Debug Tools",
+                ChatFormatting.GREEN,
+                List.of(MenuIcons.plain("Quick-modify your held SkyBlock item or toggle Sandbox flags.", ChatFormatting.GRAY))
+        ));
+
+        gui.setSlot(13, MenuIcons.button(
+                Items.ENCHANTING_TABLE,
+                "Open The Hex",
+                ChatFormatting.DARK_PURPLE,
+                List.of(
+                        MenuIcons.plain("Reforge, enchant, potato book,", ChatFormatting.GRAY),
+                        MenuIcons.plain("recombobulate, and socket gemstones.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> HexGui.openEmpty(p));
+
+        // Held-item quick modifiers
+        gui.setSlot(20, MenuIcons.texturedHead(
+                MenuIcons.TEX_RECOMBOBULATOR,
+                "Recombobulate Held Item",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(
+                        MenuIcons.plain("Toggles Recombobulator 3000 on", ChatFormatting.GRAY),
+                        MenuIcons.plain("your main-hand item (+1 Rarity).", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().recombobulated(!def.data().recombobulated()).build(), "Toggled Recombobulator."));
+
+        gui.setSlot(21, MenuIcons.button(
+                Items.BOOK,
+                "Apply +15 Potato Books",
+                ChatFormatting.YELLOW,
+                List.of(
+                        MenuIcons.plain("Applies 10 Hot Potato Books +", ChatFormatting.GRAY),
+                        MenuIcons.plain("5 Fuming Potato Books.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS).build(), "Applied 15 Potato Books."));
+
+        gui.setSlot(22, MenuIcons.button(
+                Items.WRITABLE_BOOK,
+                "Toggle Art of War",
+                ChatFormatting.GOLD,
+                List.of(
+                        MenuIcons.line(
+                                MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                                MenuIcons.text("+5 " + Stat.STRENGTH.getIcon() + " Strength", Stat.STRENGTH.getColor()),
+                                MenuIcons.text(" on weapons.", ChatFormatting.GRAY)
+                        ),
+                        Component.empty(),
+                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().artOfWar(!def.data().artOfWar()).build(), "Toggled The Art of War."));
+
+        gui.setSlot(23, MenuIcons.button(
+                Items.ANVIL,
+                "Cycle Reforge",
+                ChatFormatting.BLUE,
+                List.of(
+                        MenuIcons.plain("Cycles compatible Reforges for", ChatFormatting.GRAY),
+                        MenuIcons.plain("your held item.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to cycle!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> cycleReforge(p));
+
+        gui.setSlot(24, MenuIcons.button(
+                Items.GOLD_BLOCK,
+                "Max Out Held Item",
+                ChatFormatting.GOLD,
+                List.of(
+                        MenuIcons.plain("Recomb + 15 Potato Books + Art of War", ChatFormatting.GRAY),
+                        MenuIcons.plain("+ Top Reforge + Enchants + Perfect Gems.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to max!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> maxHeld(p));
+
         boolean freeHex = profile.isFreeHexMode();
         gui.setSlot(39, MenuIcons.button(
                 freeHex ? Items.NETHER_STAR : Items.COAL,
@@ -284,7 +453,7 @@ public final class CentauriGui {
                 freeHex
         ), (p, s, a) -> {
             profile.setFreeHexMode(!freeHex);
-            open(p);
+            openGearTools(p);
         });
 
         boolean verbose = profile.isVerboseCombat();
@@ -301,11 +470,107 @@ public final class CentauriGui {
                 verbose
         ), (p, s, a) -> {
             profile.setVerboseCombat(!verbose);
-            open(p);
+            openGearTools(p);
         });
 
-        MenuIcons.addNavigationRow(gui, 5, false);
+        MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    @FunctionalInterface
+    private interface ItemUpdater {
+        ItemData update(ItemDef def);
+    }
+
+    private static void modifyHeld(ServerPlayer player, ItemUpdater updater, String feedback) {
+        ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+        ItemDef def = ItemRegistry.resolve(held);
+        if (def == null) {
+            player.sendSystemMessage(MenuIcons.plain("Hold a SkyBlock item in your main hand first.", ChatFormatting.RED));
+            return;
+        }
+        def.item().rebuildItemStack(held, updater.update(def));
+        StatPipeline.invalidate(player.getUUID());
+        player.sendSystemMessage(MenuIcons.plain(feedback, ChatFormatting.GREEN));
+    }
+
+    private static void cycleReforge(ServerPlayer player) {
+        ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+        ItemDef def = ItemRegistry.resolve(held);
+        if (def == null) {
+            player.sendSystemMessage(MenuIcons.plain("Hold a SkyBlock item in your main hand first.", ChatFormatting.RED));
+            return;
+        }
+        List<Reforge> compatible = Arrays.stream(Reforge.values())
+                .filter(r -> r.isApplicableTo(def.item().getCategory()))
+                .toList();
+        if (compatible.isEmpty()) {
+            player.sendSystemMessage(MenuIcons.plain("No reforges available for this category.", ChatFormatting.RED));
+            return;
+        }
+        Reforge current = def.getReforge();
+        int nextIdx = current == null ? 0 : (compatible.indexOf(current) + 1) % compatible.size();
+        Reforge next = compatible.get(nextIdx);
+        def.item().rebuildItemStack(held, def.data().toBuilder().reforge(next).build());
+        StatPipeline.invalidate(player.getUUID());
+        player.sendSystemMessage(MenuIcons.plain("Reforged to " + next.getDisplayName() + ".", ChatFormatting.GREEN));
+    }
+
+    private static void maxHeld(ServerPlayer player) {
+        modifyHeld(player, def -> {
+            SkyblockItem item = def.item();
+            ItemCategory cat = item.getCategory();
+            ItemData.Builder b = def.data().toBuilder()
+                    .recombobulated(true)
+                    .potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS);
+            if (cat.isMeleeWeapon()) {
+                b.reforge(Reforge.FABLED)
+                        .artOfWar(true)
+                        .enchant(Enchant.SHARPNESS, 7)
+                        .enchant(Enchant.ENDER_SLAYER, 7)
+                        .enchant(Enchant.CRITICAL, 7)
+                        .enchant(Enchant.GIANT_KILLER, 7)
+                        .enchant(Enchant.PROSECUTE, 6)
+                        .enchant(Enchant.SYPHON, 5)
+                        .enchant(Enchant.LETHALITY, 6)
+                        .enchant(Enchant.MANA_STEAL, 3)
+                        .enchant(Enchant.VICIOUS, 5)
+                        .enchant(Enchant.ULTIMATE_WISE, 5);
+            } else if (cat.isBow()) {
+                b.reforge(Reforge.SPIRITUAL)
+                        .artOfWar(true)
+                        .enchant(Enchant.POWER, 7)
+                        .enchant(Enchant.OVERLOAD, 5)
+                        .enchant(Enchant.INFINITE_QUIVER, 10)
+                        .enchant(Enchant.SNIPE, 4)
+                        .enchant(Enchant.CUBISM, 6)
+                        .enchant(Enchant.PIERCING, 1)
+                        .enchant(Enchant.CRITICAL, 7)
+                        .enchant(Enchant.VICIOUS, 5)
+                        .enchant(Enchant.SOUL_EATER, 5);
+            } else if (cat.isArmor()) {
+                b.reforge(Reforge.ANCIENT)
+                        .enchant(Enchant.GROWTH, 7)
+                        .enchant(Enchant.PROTECTION, 7)
+                        .enchant(Enchant.REJUVENATE, 5)
+                        .enchant(Enchant.LEGION, 5);
+            } else if (cat == ItemCategory.WAND) {
+                b.enchant(Enchant.ULTIMATE_WISE, 5);
+            }
+            List<GemstoneSlot.GemstoneSlotType> slots = item.getGemstoneSlotTypes();
+            for (int i = 0; i < slots.size(); i++) {
+                GemstoneType gem = switch (slots.get(i)) {
+                    case RUBY, DEFENSIVE -> GemstoneType.RUBY;
+                    case AMETHYST -> GemstoneType.AMETHYST;
+                    case OPAL -> GemstoneType.OPAL;
+                    case SAPPHIRE -> GemstoneType.SAPPHIRE;
+                    case ONYX -> GemstoneType.ONYX;
+                    default -> GemstoneType.JASPER;
+                };
+                b.gemstone(i, gem, GemstoneQuality.PERFECT);
+            }
+            return b.build();
+        }, "Maxed out held SkyBlock item!");
     }
 }

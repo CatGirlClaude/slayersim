@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -12,6 +13,7 @@ import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -47,6 +49,12 @@ public final class DebugCommands {
                     builder
             );
 
+    private static final SuggestionProvider<CommandSourceStack> SKILL_IDS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(
+                    Arrays.stream(SkillType.values()).map(SkillType::getId),
+                    builder
+            );
+
     private DebugCommands() {
     }
 
@@ -62,6 +70,30 @@ public final class DebugCommands {
                                         ctx.getSource(),
                                         IntegerArgumentType.getInteger(ctx, "level")
                                 ))))
+                .then(Commands.literal("skill")
+                        .then(Commands.literal("maxall")
+                                .executes(ctx -> maxAllSkills(ctx.getSource())))
+                        .then(Commands.argument("skill", StringArgumentType.word())
+                                .suggests(SKILL_IDS)
+                                .then(Commands.literal("setlevel")
+                                        .then(Commands.argument("level", IntegerArgumentType.integer(0, 60))
+                                                .executes(ctx -> setSkillLevel(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "skill"),
+                                                        IntegerArgumentType.getInteger(ctx, "level")
+                                                ))))
+                                .then(Commands.literal("setxp")
+                                        .then(Commands.argument("xp", DoubleArgumentType.doubleArg(0.0))
+                                                .executes(ctx -> setSkillXp(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "skill"),
+                                                        DoubleArgumentType.getDouble(ctx, "xp")
+                                                ))))
+                                .then(Commands.literal("max")
+                                        .executes(ctx -> maxSkill(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "skill")
+                                        )))))
                 .then(Commands.literal("gui")
                         .executes(ctx -> openTestGui(ctx.getSource())))
                 .then(Commands.literal("enableworld")
@@ -137,6 +169,62 @@ public final class DebugCommands {
         StatPipeline.invalidate(player.getUUID());
         player.sendSystemMessage(Component.literal("Set Combat level to " + level)
                 .withStyle(ChatFormatting.GREEN));
+        return 1;
+    }
+
+    private static int setSkillLevel(CommandSourceStack source, String skillRaw, int level) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkillType skill = SkillType.fromId(skillRaw);
+        if (skill == null) {
+            source.sendFailure(Component.literal("Unknown skill: " + skillRaw));
+            return 0;
+        }
+        int clamped = Math.clamp(level, 0, skill.getMaxLevel());
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        profile.setSkillXp(skill, skill.getXpForLevel(clamped));
+        StatPipeline.invalidate(player.getUUID());
+        source.sendSuccess(() -> Component.literal("Set " + skill.getDisplayName() + " to level " + clamped)
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int setSkillXp(CommandSourceStack source, String skillRaw, double xp) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkillType skill = SkillType.fromId(skillRaw);
+        if (skill == null) {
+            source.sendFailure(Component.literal("Unknown skill: " + skillRaw));
+            return 0;
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        profile.setSkillXp(skill, xp);
+        StatPipeline.invalidate(player.getUUID());
+        int newLevel = profile.getSkillLevel(skill);
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Set %s XP to %,.0f (Level %d/%d)",
+                skill.getDisplayName(), profile.getSkillXp(skill), newLevel, skill.getMaxLevel()
+        )).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int maxSkill(CommandSourceStack source, String skillRaw) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        SkillType skill = SkillType.fromId(skillRaw);
+        if (skill == null) {
+            source.sendFailure(Component.literal("Unknown skill: " + skillRaw));
+            return 0;
+        }
+        return setSkillLevel(source, skillRaw, skill.getMaxLevel());
+    }
+
+    private static int maxAllSkills(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        for (SkillType skill : SkillType.values()) {
+            profile.setSkillXp(skill, skill.getXpForLevel(skill.getMaxLevel()));
+        }
+        StatPipeline.invalidate(player.getUUID());
+        source.sendSuccess(() -> Component.literal("Maxed all Skills!")
+                .withStyle(ChatFormatting.GOLD), false);
         return 1;
     }
 

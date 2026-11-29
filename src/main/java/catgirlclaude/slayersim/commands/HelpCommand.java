@@ -37,7 +37,7 @@ public final class HelpCommand {
                 section("Loadouts & NPCs",
                         "/loadout [list|save|load|delete <name>] | /npc [list|tp <id>|respawn]"),
                 section("Mobs & Debug",
-                        "/mob spawn <type>, /mob zones | /slayersim stats|verbose|combat <0-60>|log <status|verbosity|toggle>|enableworld")
+                        "/mob spawn <type>, /mob zones | /slayersim stats|verbose|combat <0-60>|skill <id> setlevel|setxp|max|log|enableworld")
         );
     }
 

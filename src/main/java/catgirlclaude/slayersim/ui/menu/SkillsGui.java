@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
@@ -41,13 +42,28 @@ public final class SkillsGui {
         return Math.max(0, combatLevel) / (double) NON_COSMETIC_SKILL_COUNT;
     }
 
+    public static double computeSkillAverage(SkyblockProfile profile) {
+        if (profile == null) {
+            return 0.0;
+        }
+        int sum = 0;
+        int count = 0;
+        for (SkillType skill : SkillType.values()) {
+            if (skill.countsForSkillAverage()) {
+                sum += profile.getSkillLevel(skill);
+                count++;
+            }
+        }
+        return count == 0 ? 0.0 : sum / (double) count;
+    }
+
     public static void open(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         double combatXp = profile.getCombatXp();
         int combatLevel = CombatXpManager.getLevelForXp(combatXp);
         double dmgBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
         double critBonus = CombatXpManager.getCombatCritChanceBonus(combatLevel);
-        double skillAvg = computeSkillAverage(combatLevel);
+        double skillAvg = computeSkillAverage(profile);
 
         ServerGui gui = new ServerGui(6, Component.literal("Your Skills"));
 
@@ -125,52 +141,46 @@ public final class SkillsGui {
                 )
         ), (p, s, a) -> openCombatSkill(p, 0));
 
-        setPlaceholderSkill(gui, 20, Items.GOLDEN_HOE, "Farming", false,
+        setSkillButton(gui, profile, SkillType.FARMING, 20, Items.GOLDEN_HOE,
                 "Harvest crops and shear sheep to", "earn Farming XP!");
-        setPlaceholderSkill(gui, 21, Items.FISHING_ROD, "Fishing", false,
+        setSkillButton(gui, profile, SkillType.FISHING, 21, Items.FISHING_ROD,
                 "Visit your local pond to fish", "and earn Fishing XP!");
-        setPlaceholderSkill(gui, 22, Items.STONE_PICKAXE, "Mining", false,
+        setSkillButton(gui, profile, SkillType.MINING, 22, Items.STONE_PICKAXE,
                 "Spelunk in caves and islands to", "earn Mining XP!");
-        setPlaceholderSkill(gui, 23, Items.JUNGLE_SAPLING, "Foraging", false,
+        setSkillButton(gui, profile, SkillType.FORAGING, 23, Items.JUNGLE_SAPLING,
                 "Cut trees and forage for other", "plants to earn Foraging XP!");
-        setPlaceholderSkill(gui, 24, Items.ENCHANTING_TABLE, "Enchanting", false,
+        setSkillButton(gui, profile, SkillType.ENCHANTING, 24, Items.ENCHANTING_TABLE,
                 "Enchant items to earn", "Enchanting XP!");
-        setPlaceholderSkill(gui, 25, Items.BREWING_STAND, "Alchemy", false,
+        setSkillButton(gui, profile, SkillType.ALCHEMY, 25, Items.BREWING_STAND,
                 "Brew potions to earn Alchemy", "XP!");
 
         // Row 3 (slots 28..34): Carpentry, Runecrafting, Taming, [pane at 31], Social, Hunting, Dungeoneering
-        setPlaceholderSkill(gui, 28, Items.CRAFTING_TABLE, "Carpentry", false,
+        setSkillButton(gui, profile, SkillType.CARPENTRY, 28, Items.CRAFTING_TABLE,
                 "Craft items to earn Carpentry", "XP!");
-        setPlaceholderSkill(gui, 29, Items.MAGMA_CREAM, "Runecrafting", true,
+        setSkillButton(gui, profile, SkillType.RUNECRAFTING, 29, Items.MAGMA_CREAM,
                 "Slay bosses and fuse runes to", "earn Runecrafting XP!");
-        setPlaceholderSkill(gui, 30, Items.POLAR_BEAR_SPAWN_EGG, "Taming", false,
+        setSkillButton(gui, profile, SkillType.TAMING, 30, Items.POLAR_BEAR_SPAWN_EGG,
                 "Level up your pets to earn", "Taming XP!");
         // Slot 31 intentionally left as black glass pane per 042_your_skills.md
-        setPlaceholderSkill(gui, 32, Items.EMERALD, "Social", true,
+        setSkillButton(gui, profile, SkillType.SOCIAL, 32, Items.EMERALD,
                 "Make friends and visit islands", "to earn Social XP!");
-        setPlaceholderSkill(gui, 33, Items.LEAD, "Hunting", false,
+        setSkillButton(gui, profile, SkillType.HUNTING, 33, Items.LEAD,
                 "Trap and lasso creatures to", "earn Hunting XP!");
+
+        double dungeonXp = profile.getSkillXp(SkillType.DUNGEONEERING);
+        int dungeonLvl = profile.getSkillLevel(SkillType.DUNGEONEERING);
+        List<Component> dungeonLore = buildSkillProgressLore(
+                SkillType.DUNGEONEERING, dungeonXp, dungeonLvl,
+                "Advance deeper into the Catacombs", "to earn Dungeoneering XP!"
+        );
+        String dungeonTitle = dungeonLvl > 0
+                ? "Dungeoneering " + Enchant.toRoman(dungeonLvl)
+                : "Dungeoneering 0";
         gui.setSlot(34, MenuIcons.texturedHead(
                 MenuIcons.TEX_DUNGEONEERING,
-                "Dungeoneering",
+                dungeonTitle,
                 ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Advance deeper into the Catacombs", ChatFormatting.GRAY),
-                        MenuIcons.plain("to earn Dungeoneering XP!", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.line(
-                                MenuIcons.text("Progress to Level 1: ", ChatFormatting.GRAY),
-                                MenuIcons.text("0%", ChatFormatting.YELLOW)
-                        ),
-                        MenuIcons.skyblockBar(0.0, 20, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
-                                MenuIcons.line(
-                                        MenuIcons.text("0", ChatFormatting.YELLOW),
-                                        MenuIcons.text("/", ChatFormatting.GOLD),
-                                        MenuIcons.text("50", ChatFormatting.YELLOW)
-                                )),
-                        Component.empty(),
-                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                )
+                dungeonLore
         ));
 
         MenuIcons.addNavigationRow(gui, 5, "SkyBlock Menu", SkyblockMenuGui::open);
@@ -304,52 +314,65 @@ public final class SkillsGui {
         gui.open(player);
     }
 
-    private static void setPlaceholderSkill(
+    private static void setSkillButton(
             ServerGui gui,
+            SkyblockProfile profile,
+            SkillType skill,
             int slot,
             Item icon,
-            String name,
-            boolean cosmetic,
             String descLine1,
             String descLine2
     ) {
-        List<Component> lore = cosmetic
-                ? List.of(
-                        MenuIcons.plain("Cosmetic Skill", ChatFormatting.DARK_GRAY),
-                        MenuIcons.plain(descLine1, ChatFormatting.GRAY),
-                        MenuIcons.plain(descLine2, ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.line(
-                                MenuIcons.text("Progress to Level 1: ", ChatFormatting.GRAY),
-                                MenuIcons.text("0%", ChatFormatting.YELLOW)
-                        ),
-                        MenuIcons.skyblockBar(0.0, 20, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
-                                MenuIcons.line(
-                                        MenuIcons.text("0", ChatFormatting.YELLOW),
-                                        MenuIcons.text("/", ChatFormatting.GOLD),
-                                        MenuIcons.text("50", ChatFormatting.YELLOW)
-                                )),
-                        Component.empty(),
-                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                )
-                : List.of(
-                        MenuIcons.plain(descLine1, ChatFormatting.GRAY),
-                        MenuIcons.plain(descLine2, ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.line(
-                                MenuIcons.text("Progress to Level 1: ", ChatFormatting.GRAY),
-                                MenuIcons.text("0%", ChatFormatting.YELLOW)
-                        ),
-                        MenuIcons.skyblockBar(0.0, 20, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
-                                MenuIcons.line(
-                                        MenuIcons.text("0", ChatFormatting.YELLOW),
-                                        MenuIcons.text("/", ChatFormatting.GOLD),
-                                        MenuIcons.text("50", ChatFormatting.YELLOW)
-                                )),
-                        Component.empty(),
-                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                );
+        double xp = profile.getSkillXp(skill);
+        int level = profile.getSkillLevel(skill);
+        String title = level > 0
+                ? skill.getDisplayName() + " " + Enchant.toRoman(level)
+                : skill.getDisplayName() + " 0";
+        gui.setSlot(slot, MenuIcons.button(
+                icon,
+                title,
+                ChatFormatting.GREEN,
+                buildSkillProgressLore(skill, xp, level, descLine1, descLine2)
+        ));
+    }
 
-        gui.setSlot(slot, MenuIcons.button(icon, name + " 0", ChatFormatting.GREEN, lore));
+    private static List<Component> buildSkillProgressLore(
+            SkillType skill,
+            double xp,
+            int level,
+            String descLine1,
+            String descLine2
+    ) {
+        List<Component> lore = new java.util.ArrayList<>();
+        if (skill.isCosmetic()) {
+            lore.add(MenuIcons.plain("Cosmetic Skill", ChatFormatting.DARK_GRAY));
+        }
+        lore.add(MenuIcons.plain(descLine1, ChatFormatting.GRAY));
+        lore.add(MenuIcons.plain(descLine2, ChatFormatting.GRAY));
+        lore.add(Component.empty());
+        if (level >= skill.getMaxLevel()) {
+            lore.add(MenuIcons.plain("Max Skill level reached!", ChatFormatting.GRAY));
+            lore.add(MenuIcons.skyblockBar(100.0, 20, ChatFormatting.YELLOW, ChatFormatting.WHITE,
+                    MenuIcons.text(String.format(Locale.ROOT, "%,.0f", xp), ChatFormatting.GOLD)));
+        } else {
+            double floorXp = skill.getXpForLevel(level);
+            double nextXp = skill.getXpForLevel(level + 1);
+            double delta = Math.max(1.0, nextXp - floorXp);
+            double into = Math.max(0.0, xp - floorXp);
+            double pct = Math.min(100.0, (into / delta) * 100.0);
+            lore.add(MenuIcons.line(
+                    MenuIcons.text("Progress to Level " + (level + 1) + ": ", ChatFormatting.GRAY),
+                    MenuIcons.text(String.format(Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW)
+            ));
+            lore.add(MenuIcons.skyblockBar(pct, 20, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
+                    MenuIcons.line(
+                            MenuIcons.text(String.format(Locale.ROOT, "%,.0f", into), ChatFormatting.YELLOW),
+                            MenuIcons.text("/", ChatFormatting.GOLD),
+                            MenuIcons.text(String.format(Locale.ROOT, "%,.0f", delta), ChatFormatting.YELLOW)
+                    )));
+        }
+        lore.add(Component.empty());
+        lore.add(MenuIcons.plain("Edit in /centauri -> Skills!", ChatFormatting.DARK_GRAY));
+        return lore;
     }
 }
