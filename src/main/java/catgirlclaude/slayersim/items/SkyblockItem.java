@@ -36,6 +36,14 @@ public interface SkyblockItem {
         return false;
     }
 
+    default String getSkullTextureHash() {
+        return null;
+    }
+
+    default String getCategorySubtitle() {
+        return getCategory().getDisplayName();
+    }
+
     default Integer getLeatherColor() {
         return null;
     }

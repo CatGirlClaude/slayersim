@@ -6,15 +6,20 @@ import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
+import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.items.utility.ArrowSwapperItem;
 import catgirlclaude.slayersim.items.weapons.JujuShortbowItem;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.ui.menu.JaxShopGui;
+import catgirlclaude.slayersim.ui.menu.QuiverGui;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -104,5 +109,48 @@ class JujuAndQuiverTest {
         assertEquals(QuiverStorage.MAX_CAPACITY - 63, fill);
         assertEquals(QuiverStorage.MAX_CAPACITY, quiver.getTotalArrows());
         assertEquals(0, quiver.getRemainingCapacity());
+    }
+
+    @Test
+    void jaxShopMaterialCostsAndMentionedItemsWorkCorrectly() {
+        ItemRegistry.registerDefaults();
+        for (String id : List.of(
+                ArrowSwapperItem.ID,
+                "ENCHANTED_IRON", "ENCHANTED_GOLD", "ENCHANTED_REDSTONE", "ENCHANTED_EMERALD",
+                "ENCHANTED_SLIME_BALL", "ENCHANTED_ICE", "ENCHANTED_SAND", "ENCHANTED_GUNPOWDER",
+                "ENCHANTED_STRING", "ENCHANTED_CACTUS_GREEN", "WHEAT", "ENCHANTED_WHEAT", "ENCHANTED_HAY_BLOCK",
+                "HOT_POTATO_BOOK", "FUMING_POTATO_BOOK", "THE_ART_OF_WAR", "RECOMBOBULATOR_3000",
+                "MAGMA_URCHIN", "LUXURIOUS_SPOOL", "BEATING_HEART", "SCORCHED_BOOKS",
+                "ENDER_MONOCLE", "FURBALL", "HAZMAT_ENDERMAN", "DARK_ORB"
+        )) {
+            SkyblockItem item = ItemRegistry.get(id);
+            assertInstanceOf(SkyblockItem.class, item, "Missing registered item: " + id);
+            assertFalse(ItemLoreBuilder.buildLoreLines(new ItemDef(item, item.createDefaultData())).isEmpty(),
+                    "Empty lore for: " + id);
+            if (item.getCategory() == ItemCategory.POWER_STONE) {
+                assertEquals(Items.PLAYER_HEAD, item.getVanillaItem(), "Power stone must use player head: " + id);
+                assertFalse(item.getSkullTextureHash() == null || item.getSkullTextureHash().isBlank(),
+                        "Missing skull texture hash on power stone: " + id);
+            }
+        }
+
+        SkyblockProfile profile = SkyblockProfile.createDefault();
+        int[] available = {10};
+        // Nansorb costs 8x Enchanted Cactus Green per 64
+        assertEquals(0, JaxShopGui.buyArrowsWithMaterials(profile, ArrowType.NANSORB, 64, 7, used -> available[0] -= used));
+        assertEquals(10, available[0]);
+
+        int bought = JaxShopGui.buyArrowsWithMaterials(profile, ArrowType.NANSORB, 64, available[0], used -> available[0] -= used);
+        assertEquals(64, bought);
+        assertEquals(2, available[0]);
+        assertEquals(ArrowType.NANSORB, profile.getQuiverStorage().resolveActiveArrow());
+
+        // Add another arrow type and test cycling forward/backward
+        int[] slime = {4};
+        assertEquals(128, JaxShopGui.buyArrowsWithMaterials(profile, ArrowType.BOUNCY, 128, slime[0], used -> slime[0] -= used));
+        assertEquals(0, slime[0]);
+        assertEquals(ArrowType.NANSORB, profile.getQuiverStorage().resolveActiveArrow());
+        assertEquals(ArrowType.BOUNCY, QuiverGui.cyclePreviousOwnedArrow(profile.getQuiverStorage()));
+        assertEquals(ArrowType.NANSORB, QuiverGui.cycleNextOwnedArrow(profile.getQuiverStorage()));
     }
 }

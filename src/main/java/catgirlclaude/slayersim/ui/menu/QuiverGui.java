@@ -110,17 +110,26 @@ public final class QuiverGui {
     }
 
     public static ArrowType cycleNextOwnedArrow(QuiverStorage quiver) {
+        return cycleOwnedArrow(quiver, 1);
+    }
+
+    public static ArrowType cyclePreviousOwnedArrow(QuiverStorage quiver) {
+        return cycleOwnedArrow(quiver, -1);
+    }
+
+    private static ArrowType cycleOwnedArrow(QuiverStorage quiver, int step) {
         ArrowType[] types = ArrowType.values();
         ArrowType current = quiver.getSelectedArrow();
-        int startIdx = current == null ? 0 : (current.ordinal() + 1) % types.length;
+        int baseIdx = current == null ? (step >= 0 ? 0 : types.length - 1) : Math.floorMod(current.ordinal() + step, types.length);
         for (int offset = 0; offset < types.length; offset++) {
-            ArrowType candidate = types[(startIdx + offset) % types.length];
+            int idx = Math.floorMod(baseIdx + offset * step, types.length);
+            ArrowType candidate = types[idx];
             if (quiver.getCount(candidate) > 0) {
                 quiver.setSelectedArrow(candidate);
                 return candidate;
             }
         }
-        ArrowType fallback = types[startIdx];
+        ArrowType fallback = types[baseIdx];
         quiver.setSelectedArrow(fallback);
         return fallback;
     }

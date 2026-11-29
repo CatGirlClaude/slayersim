@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -70,6 +72,12 @@ public final class ItemLoreBuilder {
 
         if (item.hasGlint()) {
             stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
+        if (item.getVanillaItem() == Items.PLAYER_HEAD) {
+            String skullHash = item.getSkullTextureHash();
+            if (skullHash != null && !skullHash.isBlank()) {
+                stack.set(DataComponents.PROFILE, MenuIcons.buildTexturedProfile(skullHash));
+            }
         }
         Integer leatherColor = item.getLeatherColor();
         if (leatherColor != null) {
@@ -224,7 +232,10 @@ public final class ItemLoreBuilder {
 
         // Rarity footer
         Rarity effective = def.effectiveRarity();
-        String footerText = effective.getDisplayName() + " " + item.getCategory().getDisplayName();
+        String subtitle = item.getCategorySubtitle();
+        String footerText = (subtitle == null || subtitle.isBlank())
+                ? effective.getDisplayName()
+                : effective.getDisplayName() + " " + subtitle;
         Style boldRarity = Style.EMPTY.withItalic(false).withColor(effective.getColor()).withBold(true).withObfuscated(false);
         if (data.recombobulated()) {
             Style obf = boldRarity.withObfuscated(true);

@@ -45,6 +45,7 @@ public final class ItemRegistry {
         register(FinalDestinationArmorItem.leggings());
         register(FinalDestinationArmorItem.boots());
         register(new WandOfAtonementItem());
+        MentionedItems.registerAll();
     }
 
     public static SkyblockItem get(String id) {

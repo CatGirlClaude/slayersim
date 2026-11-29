@@ -4,17 +4,25 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.QuiverStorage;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ArrowType;
+import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.items.utility.ArrowSwapperItem;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 /**
  * 1:1 Hypixel SkyBlock Jax "Forge Arrows" GUI (6x9, {@code reference/guis/354_forge_arrows.md}):
@@ -55,31 +63,50 @@ public final class JaxShopGui {
         // Border frame first, leaving unused interior slots 24..25, 28..34, 37..43 empty '.' per 354_forge_arrows.md
         gui.fillBorder(ServerGui.glassPaneFiller());
 
-        // Slot 10: Arrow Swapper
+        // Slot 10: Arrow Swapper (354_forge_arrows.md)
         gui.setSlot(10, MenuIcons.button(
                 Items.PAPER,
                 "Arrow Swapper",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Allows you to select which arrow type", ChatFormatting.GRAY),
-                        MenuIcons.plain("to shoot from your Quiver.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Select the arrow type you want to", ChatFormatting.GRAY),
+                        MenuIcons.plain("take priority in your quiver.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.kv("Selected", active == null ? "None" : active.getDisplayName(),
-                                active == null ? ChatFormatting.RED : active.getRarity().getColor()),
+                        MenuIcons.line(
+                                MenuIcons.text("Selected: ", ChatFormatting.GREEN),
+                                MenuIcons.text(active == null ? "None" : active.getDisplayName(),
+                                        active == null ? ChatFormatting.RED : active.getRarity().getColor())
+                        ),
                         Component.empty(),
-                        MenuIcons.plain("Click to cycle arrow!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Left-click: Previous arrow", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-click: Next arrow", ChatFormatting.YELLOW),
+                        Component.empty(),
+                        MenuIcons.bold("UNCOMMON", ChatFormatting.GREEN),
+                        Component.empty(),
+                        MenuIcons.plain("Cost", ChatFormatting.GRAY),
+                        MenuIcons.plain("1,000 Coins", ChatFormatting.GOLD),
+                        Component.empty(),
+                        MenuIcons.plain("Click to trade!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
-            QuiverGui.cycleNextOwnedArrow(quiver);
-            profile.markDirty();
+            if (profile.getPurse() + 1e-6 < 1_000.0) {
+                p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need 1,000 Coins (use /centauri).", ChatFormatting.RED));
+                return;
+            }
+            profile.setPurse(Math.max(0.0, profile.getPurse() - 1_000.0));
+            ItemStack swapper = ItemRegistry.createStack(ArrowSwapperItem.ID);
+            if (!p.getInventory().add(swapper)) {
+                p.drop(swapper, false);
+            }
+            p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
+                    SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5f, 1.3f);
+            p.sendSystemMessage(MenuIcons.plain("Purchased Arrow Swapper!", ChatFormatting.GREEN));
             open(p);
         });
 
         for (int i = 0; i < FORGE_ARROWS.size() && i < SHOP_SLOTS.length; i++) {
             ArrowType type = FORGE_ARROWS.get(i);
-            double stackPrice = type.getStackPrice64();
             int remaining = Math.max(0, quiver.getRemainingCapacity());
-            double fillCost = remaining * type.getPricePerArrow();
 
             List<Component> lore = new ArrayList<>();
             QuiverGui.appendArrowStatAndPassiveLore(lore, type);
@@ -87,10 +114,10 @@ public final class JaxShopGui {
             lore.add(MenuIcons.plain("Added directly to your quiver!", ChatFormatting.AQUA));
             lore.add(Component.empty());
             lore.add(MenuIcons.plain("Cost", ChatFormatting.GRAY));
-            lore.add(MenuIcons.plain(String.format(Locale.ROOT, "%,.0f Coins", stackPrice), ChatFormatting.GOLD));
+            lore.add(formatCostLine(type, 64));
             lore.add(Component.empty());
             lore.add(MenuIcons.plain("Fill Quiver Cost", ChatFormatting.GRAY));
-            lore.add(MenuIcons.plain(String.format(Locale.ROOT, "%,.0f Coins", fillCost), ChatFormatting.GOLD));
+            lore.add(formatCostLine(type, Math.max(64, remaining)));
             lore.add(Component.empty());
             lore.add(MenuIcons.plain("Click to buy into quiver!", ChatFormatting.YELLOW));
             lore.add(MenuIcons.plain("Right-click to fill quiver!", ChatFormatting.YELLOW));
@@ -112,10 +139,27 @@ public final class JaxShopGui {
                     p.sendSystemMessage(MenuIcons.plain("Your Quiver is full (" + QuiverStorage.MAX_CAPACITY + " arrows)!", ChatFormatting.RED));
                     return;
                 }
-                int bought = buyArrows(profile, type, requested);
-                if (bought <= 0) {
-                    p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need coins? Open Centauri (/centauri).", ChatFormatting.RED));
-                    return;
+                int bought;
+                if (type.usesItemCost()) {
+                    String reqId = type.getCostItemId();
+                    int available = countInventoryItems(p.getInventory(), reqId);
+                    bought = buyArrowsWithMaterials(profile, type, requested, available,
+                            used -> consumeInventoryItems(p.getInventory(), reqId, used));
+                    if (bought <= 0) {
+                        SkyblockItem reqItem = ItemRegistry.get(reqId);
+                        String reqName = reqItem != null ? reqItem.getDisplayName() : reqId;
+                        p.sendSystemMessage(MenuIcons.plain(
+                                "You need " + type.getCostItemAmountPer64() + "x " + reqName + " (grab from /centauri)!",
+                                ChatFormatting.RED
+                        ));
+                        return;
+                    }
+                } else {
+                    bought = buyArrows(profile, type, requested);
+                    if (bought <= 0) {
+                        p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need coins? Open Centauri (/centauri).", ChatFormatting.RED));
+                        return;
+                    }
                 }
                 quiver.setSelectedArrow(type);
                 profile.markDirty();
@@ -183,5 +227,99 @@ public final class JaxShopGui {
             quiver.setSelectedArrow(type);
         }
         return added;
+    }
+
+    /**
+     * Pure material-based arrow purchasing logic for Jax's Arrow Shop.
+     *
+     * @return number of arrows actually bought and inserted into the player's Quiver
+     */
+    public static int buyArrowsWithMaterials(
+            SkyblockProfile profile,
+            ArrowType type,
+            int requestedAmount,
+            int availableItems,
+            IntConsumer consumeItems
+    ) {
+        if (profile == null || type == null || !type.usesItemCost() || requestedAmount <= 0 || availableItems <= 0) {
+            return 0;
+        }
+        QuiverStorage quiver = profile.getQuiverStorage();
+        int room = quiver.getRemainingCapacity();
+        int targetArrows = Math.min(requestedAmount, room);
+        if (targetArrows <= 0) {
+            return 0;
+        }
+
+        int neededForTarget = type.getRequiredItemsForArrows(targetArrows);
+        int toBuy;
+        int itemCost;
+        if (availableItems >= neededForTarget) {
+            toBuy = targetArrows;
+            itemCost = neededForTarget;
+        } else {
+            int maxBatches = availableItems / type.getCostItemAmountPer64();
+            if (maxBatches <= 0) {
+                return 0;
+            }
+            toBuy = Math.min(targetArrows, maxBatches * 64);
+            itemCost = maxBatches * type.getCostItemAmountPer64();
+        }
+
+        boolean wasEmpty = quiver.getTotalArrows() == 0;
+        int added = quiver.addArrows(type, toBuy);
+        if (added <= 0) {
+            return 0;
+        }
+        if (consumeItems != null) {
+            consumeItems.accept(itemCost);
+        }
+        if (wasEmpty) {
+            quiver.setSelectedArrow(type);
+        }
+        return added;
+    }
+
+    private static Component formatCostLine(ArrowType type, int arrowCount) {
+        if (!type.usesItemCost()) {
+            double coins = arrowCount * type.getPricePerArrow();
+            return MenuIcons.plain(String.format(Locale.ROOT, "%,.0f Coins", coins), ChatFormatting.GOLD);
+        }
+        SkyblockItem reqItem = ItemRegistry.get(type.getCostItemId());
+        String name = reqItem != null ? reqItem.getDisplayName() : type.getCostItemId();
+        ChatFormatting color = reqItem != null ? reqItem.getBaseRarity().getColor() : Rarity.UNCOMMON.getColor();
+        int count = type.getRequiredItemsForArrows(arrowCount);
+        if (count <= 1) {
+            return MenuIcons.plain(name, color);
+        }
+        return MenuIcons.line(
+                MenuIcons.text(name + " ", color),
+                MenuIcons.text("x" + count, ChatFormatting.DARK_GRAY)
+        );
+    }
+
+    private static int countInventoryItems(Inventory inv, String skyblockId) {
+        int total = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            ItemData data = ItemData.readFrom(stack);
+            if (data != null && skyblockId.equalsIgnoreCase(data.id())) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static void consumeInventoryItems(Inventory inv, String skyblockId, int amountToConsume) {
+        int remaining = amountToConsume;
+        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            ItemStack stack = inv.getItem(i);
+            ItemData data = ItemData.readFrom(stack);
+            if (data != null && skyblockId.equalsIgnoreCase(data.id())) {
+                int take = Math.min(remaining, stack.getCount());
+                stack.shrink(take);
+                remaining -= take;
+            }
+        }
     }
 }
