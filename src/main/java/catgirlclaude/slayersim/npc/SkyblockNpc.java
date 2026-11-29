@@ -2,7 +2,9 @@ package catgirlclaude.slayersim.npc;
 
 import catgirlclaude.slayersim.world.IslandId;
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.PlayerModelType;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -15,7 +17,8 @@ public record SkyblockNpc(
         String displayName,
         ChatFormatting nameColor,
         String subtitle,
-        String skinTextureHash,
+        Identifier skinTextureAsset,
+        PlayerModelType modelType,
         IslandId island,
         double x,
         double y,
@@ -28,7 +31,8 @@ public record SkyblockNpc(
         Objects.requireNonNull(displayName, "displayName");
         Objects.requireNonNull(nameColor, "nameColor");
         Objects.requireNonNull(subtitle, "subtitle");
-        Objects.requireNonNull(skinTextureHash, "skinTextureHash");
+        Objects.requireNonNull(skinTextureAsset, "skinTextureAsset");
+        Objects.requireNonNull(modelType, "modelType");
         Objects.requireNonNull(island, "island");
         Objects.requireNonNull(onInteract, "onInteract");
     }

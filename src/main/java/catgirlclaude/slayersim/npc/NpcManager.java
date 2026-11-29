@@ -1,60 +1,82 @@
 package catgirlclaude.slayersim.npc;
 
+import catgirlclaude.slayersim.Slayersim;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mixin.MannequinAccessor;
+import catgirlclaude.slayersim.mixin.ResolvableProfileAccessor;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.CentauriGui;
 import catgirlclaude.slayersim.ui.menu.HexGui;
 import catgirlclaude.slayersim.ui.menu.JaxShopGui;
 import catgirlclaude.slayersim.ui.menu.MaddoxGui;
-import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import catgirlclaude.slayersim.world.IslandId;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.datafixers.util.Either;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.component.ResolvableProfile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Lightweight server-side NPC manager backed by native MC 26.1 {@link Mannequin} entities.
  *
- * <p>NPCs are spawned dynamically in loaded island chunks, protected from damage,
- * cleaned up if stale entities load from disk, and invoke registered callbacks on
- * right-click or left-click.</p>
+ * <p>NPCs are spawned dynamically in loaded island chunks with bundled local skin textures,
+ * protected from damage, cleaned up if stale entities load from disk, rotated periodically
+ * toward nearby players, and invoke registered callbacks on right-click or left-click.</p>
  */
 public final class NpcManager {
 
     public static final String NPC_TAG = "slayersim_npc";
     public static final String NPC_ID_PREFIX = "slayersim_npc:";
 
-    public static final String SKIN_CENTAURI = "2f69ab2f4e7341ac262597083ca38ad01bfbbf8730fbfbdd10ca90aee337a2dd";
-    public static final String SKIN_HEX = "ad265b004b410052ff15bc09ac8c48e8ef0ca9aa66f37b44644175667f14f606";
-    public static final String SKIN_MAXWELL = "44cdf4a842c1dce3ad2cfae40366e539e9f4f057a39bdb777e3c19f2ea686e82";
-    public static final String SKIN_MADDOX = "738c687dd8887c509d55865ebb62ab6087ef743e9425cd5dc6b4c7b93b747ff2";
-    public static final String SKIN_JAX = "1db85032146106b19f0bed06caa03ab999f08079676804e6e0df2ff1d28e2cb1";
+    public static final int LOOK_UPDATE_INTERVAL_TICKS = 10;
+    public static final double LOOK_RANGE_BLOCKS = 5.0;
+    private static final double LOOK_RANGE_SQ = LOOK_RANGE_BLOCKS * LOOK_RANGE_BLOCKS;
+
+    public static final Identifier SKIN_CENTAURI = Slayersim.id("entity/npc/centauri");
+    public static final Identifier SKIN_HEX = Slayersim.id("entity/npc/hex");
+    public static final Identifier SKIN_MAXWELL = Slayersim.id("entity/npc/maxwell");
+    public static final Identifier SKIN_MADDOX = Slayersim.id("entity/npc/maddox");
+    public static final Identifier SKIN_JAX = Slayersim.id("entity/npc/jax");
 
     private static final Map<String, SkyblockNpc> DEFINITIONS = new LinkedHashMap<>();
     private static final Map<String, UUID> LIVE_ENTITY_IDS = new ConcurrentHashMap<>();
     private static final Map<UUID, String> ENTITY_TO_NPC_ID = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_NPC_INTERACT_TICK = new ConcurrentHashMap<>();
+
+    public record NpcRotation(float yaw, float pitch) {
+    }
+
+    public record LookTarget(double x, double y, double z, double eyeY) {
+    }
 
     private NpcManager() {
     }
@@ -67,6 +89,7 @@ public final class NpcManager {
                 ChatFormatting.LIGHT_PURPLE,
                 "CLICK (Sandbox)",
                 SKIN_CENTAURI,
+                PlayerModelType.WIDE,
                 IslandId.HUB,
                 -3.5, 77.0, -4.5,
                 -35.0f,
@@ -78,6 +101,7 @@ public final class NpcManager {
                 ChatFormatting.DARK_PURPLE,
                 "CLICK (Upgrades)",
                 SKIN_HEX,
+                PlayerModelType.WIDE,
                 IslandId.HUB,
                 3.5, 77.0, -4.5,
                 35.0f,
@@ -89,6 +113,7 @@ public final class NpcManager {
                 ChatFormatting.YELLOW,
                 "CLICK (Thaumaturgy)",
                 SKIN_MAXWELL,
+                PlayerModelType.SLIM,
                 IslandId.HUB,
                 -5.5, 77.0, -2.5,
                 -75.0f,
@@ -100,6 +125,7 @@ public final class NpcManager {
                 ChatFormatting.DARK_PURPLE,
                 "CLICK (Slayers)",
                 SKIN_MADDOX,
+                PlayerModelType.WIDE,
                 IslandId.HUB,
                 5.5, 77.0, -2.5,
                 75.0f,
@@ -108,12 +134,13 @@ public final class NpcManager {
         register(new SkyblockNpc(
                 "jax",
                 "Jax",
-                ChatFormatting.GREEN,
-                "CLICK (Arrow Shop)",
+                ChatFormatting.WHITE,
+                "CLICK",
                 SKIN_JAX,
+                PlayerModelType.WIDE,
                 IslandId.HUB,
-                3.5, 77.0, -7.0,
-                55.0f,
+                -40.5, 69.0, -92.5,
+                40.0f,
                 JaxShopGui::open
         ));
     }
@@ -191,11 +218,14 @@ public final class NpcManager {
     }
 
     public static void tick(MinecraftServer server) {
-        if (server.getTickCount() % 20L != 0L) {
-            return;
+        long tickCount = server.getTickCount();
+        if (tickCount % 20L == 0L) {
+            for (SkyblockNpc npc : all()) {
+                ensureSpawned(server, npc);
+            }
         }
-        for (SkyblockNpc npc : all()) {
-            ensureSpawned(server, npc);
+        if (tickCount % LOOK_UPDATE_INTERVAL_TICKS == 0L) {
+            updateRotations(server);
         }
     }
 
@@ -220,6 +250,108 @@ public final class NpcManager {
         LIVE_ENTITY_IDS.clear();
         ENTITY_TO_NPC_ID.clear();
         LAST_NPC_INTERACT_TICK.clear();
+    }
+
+    public static NpcRotation computeLookRotation(
+            double fromX,
+            double fromEyeY,
+            double fromZ,
+            double toX,
+            double toEyeY,
+            double toZ,
+            float fallbackYaw
+    ) {
+        double dx = toX - fromX;
+        double dy = toEyeY - fromEyeY;
+        double dz = toZ - fromZ;
+        double horizontalSq = dx * dx + dz * dz;
+        if (horizontalSq < 1e-8) {
+            float pitch = dy > 1e-4 ? -90.0f : (dy < -1e-4 ? 90.0f : 0.0f);
+            return new NpcRotation(Mth.wrapDegrees(fallbackYaw), pitch);
+        }
+        float yaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)));
+        float pitch = Mth.clamp((float) Math.toDegrees(-Math.atan2(dy, Math.sqrt(horizontalSq))), -90.0f, 90.0f);
+        return new NpcRotation(yaw, pitch);
+    }
+
+    public static NpcRotation computeTargetRotation(
+            double npcX,
+            double npcY,
+            double npcZ,
+            double npcEyeY,
+            float defaultYaw,
+            Iterable<LookTarget> targets
+    ) {
+        LookTarget nearest = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (LookTarget target : targets) {
+            double dx = target.x() - npcX;
+            double dy = target.y() - npcY;
+            double dz = target.z() - npcZ;
+            double distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq <= LOOK_RANGE_SQ && distSq < bestDistSq) {
+                bestDistSq = distSq;
+                nearest = target;
+            }
+        }
+        if (nearest == null) {
+            return new NpcRotation(defaultYaw, 0.0f);
+        }
+        return computeLookRotation(npcX, npcEyeY, npcZ, nearest.x(), nearest.eyeY(), nearest.z(), defaultYaw);
+    }
+
+    private static void updateRotations(MinecraftServer server) {
+        for (SkyblockNpc npc : all()) {
+            UUID entityUuid = LIVE_ENTITY_IDS.get(npc.id());
+            if (entityUuid == null) {
+                continue;
+            }
+            ServerLevel level = server.getLevel(npc.island().getDimensionKey());
+            if (level == null) {
+                continue;
+            }
+            Entity entity = level.getEntity(entityUuid);
+            if (!(entity instanceof Mannequin mannequin) || !mannequin.isAlive() || mannequin.isRemoved()) {
+                continue;
+            }
+
+            ServerPlayer nearest = null;
+            double bestDistSq = Double.MAX_VALUE;
+            for (ServerPlayer player : level.players()) {
+                if (player.isSpectator() || !player.isAlive()) {
+                    continue;
+                }
+                double distSq = mannequin.distanceToSqr(player);
+                if (distSq <= LOOK_RANGE_SQ && distSq < bestDistSq) {
+                    bestDistSq = distSq;
+                    nearest = player;
+                }
+            }
+
+            NpcRotation target = nearest != null
+                    ? computeLookRotation(
+                    mannequin.getX(), mannequin.getEyeY(), mannequin.getZ(),
+                    nearest.getX(), nearest.getEyeY(), nearest.getZ(),
+                    npc.yaw())
+                    : new NpcRotation(npc.yaw(), 0.0f);
+
+            mannequin.setYRot(target.yaw());
+            mannequin.setXRot(target.pitch());
+            mannequin.setYHeadRot(target.yaw());
+            mannequin.setYBodyRot(target.yaw());
+        }
+    }
+
+    private static ResolvableProfile buildBundledProfile(SkyblockNpc npc) {
+        UUID uuid = UUID.nameUUIDFromBytes(("slayersim:npc:" + npc.id()).getBytes(StandardCharsets.UTF_8));
+        GameProfile profile = new GameProfile(uuid, "", PropertyMap.EMPTY);
+        PlayerSkin.Patch skinPatch = PlayerSkin.Patch.create(
+                Optional.of(new ClientAsset.ResourceTexture(npc.skinTextureAsset())),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(npc.modelType())
+        );
+        return ResolvableProfileAccessor.slayersim$create(Either.left(profile), skinPatch);
     }
 
     private static void ensureSpawned(MinecraftServer server, SkyblockNpc npc) {
@@ -253,7 +385,7 @@ public final class NpcManager {
         mannequin.setNoGravity(true);
 
         MannequinAccessor accessor = (MannequinAccessor) mannequin;
-        accessor.slayersim$setProfile(MenuIcons.buildTexturedProfile(npc.skinTextureHash()));
+        accessor.slayersim$setProfile(buildBundledProfile(npc));
         accessor.slayersim$setImmovable(true);
         accessor.slayersim$setDescription(Component.literal(npc.subtitle()).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
         accessor.slayersim$setHideDescription(false);
@@ -261,11 +393,17 @@ public final class NpcManager {
         mannequin.addTag(NPC_TAG);
         mannequin.addTag(NPC_ID_PREFIX + npc.id());
 
+        // Register before addFreshEntity because ServerEntityEvents.ENTITY_LOAD can fire synchronously.
+        UUID mannequinUuid = mannequin.getUUID();
+        LIVE_ENTITY_IDS.put(npc.id(), mannequinUuid);
+        ENTITY_TO_NPC_ID.put(mannequinUuid, npc.id());
+
         if (level.addFreshEntity(mannequin)) {
-            LIVE_ENTITY_IDS.put(npc.id(), mannequin.getUUID());
-            ENTITY_TO_NPC_ID.put(mannequin.getUUID(), npc.id());
             SlayerSimLogger.verbose(SlayerSimLogger.Category.NPC,
                     "Spawned NPC '" + npc.id() + "' on " + npc.island().getId());
+        } else {
+            LIVE_ENTITY_IDS.remove(npc.id(), mannequinUuid);
+            ENTITY_TO_NPC_ID.remove(mannequinUuid);
         }
     }
 
