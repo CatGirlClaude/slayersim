@@ -1,10 +1,33 @@
 package catgirlclaude.slayersim.combat;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class PlayerDeathHandlerTest {
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    void unregisteredBrainMemoriesDoNotThrow() {
+        Brain<?> emptyBrain = new Brain<>();
+        UUID playerId = UUID.randomUUID();
+        assertFalse(PlayerDeathHandler.hasMatchingMemory(emptyBrain, MemoryModuleType.ANGRY_AT, playerId::equals));
+        assertFalse(PlayerDeathHandler.hasMatchingMemory(emptyBrain, MemoryModuleType.ATTACK_TARGET, e -> false));
+        assertFalse(PlayerDeathHandler.hasMatchingMemory(emptyBrain, MemoryModuleType.HURT_BY_ENTITY, e -> false));
+    }
 
     @Test
     void deathInvulnerabilityIsThreeSeconds() {

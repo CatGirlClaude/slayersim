@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"ClientboundPlayerInfoUpdatePacketAccessor",
+		"EnderManBehaviorMixin",
 		"LivingEntityCombatMixin",
 		"MannequinAccessor",
 		"PlayerInteractionPacketMixin",
@@ -12,6 +13,7 @@
 	],
 	"client": [
 		"client.ShortbowMissTimeMixin",
+		"client.SuppressExperimentalWarningMixin",
 		"client.TitleScreenRedirectMixin"
 	],
 	"injectors": {

@@ -27,7 +27,10 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Creeper;
@@ -474,6 +477,7 @@ public final class DamageEngine {
                             + " for " + String.format(Locale.ROOT, "%.0f", result.finalDamage()) + " damage");
             return result;
         }
+        provokeMobOnHit(attacker, target);
         if (ctx.type() == DamageType.MELEE) {
             applyClassicMeleeKnockback(attacker, target);
         }
@@ -597,6 +601,23 @@ public final class DamageEngine {
 
     public static void clearFerocityQueue() {
         FEROCITY_QUEUE.clear();
+    }
+
+    private static void provokeMobOnHit(ServerPlayer attacker, LivingEntity target) {
+        if (attacker == null || target == null || attacker.isCreative() || attacker.isSpectator() || !target.isAlive()) {
+            return;
+        }
+        target.setLastHurtByMob(attacker);
+        target.setLastHurtByPlayer(attacker, 100);
+        if (target instanceof Mob mob) {
+            if (mob instanceof NeutralMob neutralMob) {
+                neutralMob.setPersistentAngerTarget(EntityReference.of(attacker));
+                neutralMob.startPersistentAngerTimer();
+            }
+            if (mob.getTarget() == null || mob instanceof EnderMan) {
+                mob.setTarget(attacker);
+            }
+        }
     }
 
     private static void applyClassicMeleeKnockback(ServerPlayer attacker, LivingEntity target) {

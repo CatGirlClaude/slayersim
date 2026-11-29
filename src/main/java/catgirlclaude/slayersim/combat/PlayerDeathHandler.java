@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -137,15 +138,9 @@ public final class PlayerDeathHandler {
         }
 
         Brain<?> brain = mob.getBrain();
-        boolean brainAngry = brain.getMemory(MemoryModuleType.ANGRY_AT)
-                .map(playerId::equals)
-                .orElse(false);
-        boolean brainAttackTarget = brain.getMemory(MemoryModuleType.ATTACK_TARGET)
-                .map(e -> isSameEntity(e, playerId))
-                .orElse(false);
-        boolean brainHurtBy = brain.getMemory(MemoryModuleType.HURT_BY_ENTITY)
-                .map(e -> isSameEntity(e, playerId))
-                .orElse(false);
+        boolean brainAngry = hasMatchingMemory(brain, MemoryModuleType.ANGRY_AT, playerId::equals);
+        boolean brainAttackTarget = hasMatchingMemory(brain, MemoryModuleType.ATTACK_TARGET, e -> isSameEntity(e, playerId));
+        boolean brainHurtBy = hasMatchingMemory(brain, MemoryModuleType.HURT_BY_ENTITY, e -> isSameEntity(e, playerId));
 
         if (mob instanceof NeutralMob neutralMob && (neutralAngry || targetingPlayer || hurtByMob || hurtByPlayer)) {
             neutralMob.stopBeingAngry();
@@ -171,6 +166,13 @@ public final class PlayerDeathHandler {
             brain.eraseMemory(MemoryModuleType.HURT_BY_ENTITY);
             brain.eraseMemory(MemoryModuleType.HURT_BY);
         }
+    }
+
+    static <T> boolean hasMatchingMemory(Brain<?> brain, MemoryModuleType<T> module, Predicate<T> matcher) {
+        if (brain == null || module == null || !brain.hasMemoryValue(module)) {
+            return false;
+        }
+        return brain.getMemory(module).map(matcher::test).orElse(false);
     }
 
     private static boolean isSameEntity(Entity entity, UUID playerId) {
