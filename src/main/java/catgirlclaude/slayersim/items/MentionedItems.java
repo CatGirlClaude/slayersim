@@ -87,21 +87,7 @@ final class MentionedItems {
 
         material("WHEAT", "Wheat", Items.WHEAT, Rarity.COMMON, false, "", COLLECTION_ONLY);
         material("ENCHANTED_WHEAT", "Enchanted Wheat", Items.WHEAT, Rarity.UNCOMMON, true, "", COLLECTION_ONLY);
-        material("ENCHANTED_HAY_BLOCK", "Enchanted Hay Bale", Items.HAY_BLOCK, Rarity.UNCOMMON, true, "", List.of(
-                MenuIcons.plain("Legacy Item", ChatFormatting.DARK_GRAY),
-                Component.empty(),
-                MenuIcons.plain("This item is no longer used", ChatFormatting.GRAY),
-                MenuIcons.plain("throughout the game, and can be", ChatFormatting.GRAY),
-                MenuIcons.plain("exchanged in your Legacy Trades", ChatFormatting.GRAY),
-                MenuIcons.plain("menu, accessed through", ChatFormatting.GRAY),
-                MenuIcons.plain("/legacytrades.", ChatFormatting.GRAY),
-                Component.empty(),
-                MenuIcons.line(
-                        MenuIcons.bold("* ", ChatFormatting.DARK_GRAY),
-                        MenuIcons.text("Co-op Soulbound ", ChatFormatting.DARK_GRAY),
-                        MenuIcons.bold("*", ChatFormatting.DARK_GRAY)
-                )
-        ));
+        material("ENCHANTED_HAY_BLOCK", "Enchanted Hay Bale", Items.HAY_BLOCK, Rarity.UNCOMMON, true, "", COLLECTION_ONLY);
 
         // Hex upgrade items
         ItemRegistry.register(new SimpleSkyblockItem(
