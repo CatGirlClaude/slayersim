@@ -1,6 +1,8 @@
 package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.items.armor.FinalDestinationArmorItem;
+import catgirlclaude.slayersim.items.armor.ShadowAssassinArmorItem;
+import catgirlclaude.slayersim.items.armor.SkeletonMasterArmorItem;
 import catgirlclaude.slayersim.items.utility.WandOfAtonementItem;
 import catgirlclaude.slayersim.items.weapons.AspectOfTheVoidItem;
 import catgirlclaude.slayersim.items.weapons.AtomsplitKatanaItem;
@@ -44,6 +46,18 @@ public final class ItemRegistry {
         register(FinalDestinationArmorItem.chestplate());
         register(FinalDestinationArmorItem.leggings());
         register(FinalDestinationArmorItem.boots());
+        register(ShadowAssassinArmorItem.helmet(false));
+        register(ShadowAssassinArmorItem.chestplate(false));
+        register(ShadowAssassinArmorItem.leggings(false));
+        register(ShadowAssassinArmorItem.boots(false));
+        register(ShadowAssassinArmorItem.helmet(true));
+        register(ShadowAssassinArmorItem.chestplate(true));
+        register(ShadowAssassinArmorItem.leggings(true));
+        register(ShadowAssassinArmorItem.boots(true));
+        register(SkeletonMasterArmorItem.helmet());
+        register(SkeletonMasterArmorItem.chestplate());
+        register(SkeletonMasterArmorItem.leggings());
+        register(SkeletonMasterArmorItem.boots());
         register(new WandOfAtonementItem());
         MentionedItems.registerAll();
     }

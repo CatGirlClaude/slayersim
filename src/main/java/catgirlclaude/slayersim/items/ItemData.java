@@ -38,6 +38,8 @@ public final class ItemData {
     private final long kills;
     private final Attunement attunement;
     private final int stars;
+    private final int dungeonStatBoost;
+    private final DungeonFloor dungeonFloor;
     private final String uuid;
 
     private ItemData(Builder builder) {
@@ -51,6 +53,8 @@ public final class ItemData {
         this.kills = Math.max(0L, builder.kills);
         this.attunement = builder.attunement;
         this.stars = Math.max(0, builder.stars);
+        this.dungeonStatBoost = Math.clamp(builder.dungeonStatBoost, 0, 50);
+        this.dungeonFloor = builder.dungeonFloor;
         this.uuid = builder.uuid;
     }
 
@@ -106,6 +110,14 @@ public final class ItemData {
         return stars;
     }
 
+    public int dungeonStatBoost() {
+        return dungeonStatBoost;
+    }
+
+    public DungeonFloor dungeonFloor() {
+        return dungeonFloor;
+    }
+
     public String uuid() {
         return uuid;
     }
@@ -149,6 +161,12 @@ public final class ItemData {
         }
         if (stars > 0) {
             tag.putInt("stars", stars);
+        }
+        if (dungeonStatBoost > 0) {
+            tag.putInt("dungeon_stat_boost", dungeonStatBoost);
+        }
+        if (dungeonFloor != null) {
+            tag.putString("dungeon_floor", dungeonFloor.getCode());
         }
         if (uuid != null && !uuid.isEmpty()) {
             tag.putString("uuid", uuid);
@@ -202,6 +220,11 @@ public final class ItemData {
             builder.attunement(Attunement.fromId(attId));
         }
         builder.stars(tag.getIntOr("stars", 0));
+        builder.dungeonStatBoost(tag.getIntOr("dungeon_stat_boost", 0));
+        String floorCode = tag.getStringOr("dungeon_floor", "");
+        if (!floorCode.isEmpty()) {
+            builder.dungeonFloor(DungeonFloor.fromCode(floorCode));
+        }
 
         String uuid = tag.getStringOr("uuid", "");
         if (!uuid.isEmpty()) {
@@ -240,6 +263,8 @@ public final class ItemData {
         private long kills;
         private Attunement attunement;
         private int stars;
+        private int dungeonStatBoost;
+        private DungeonFloor dungeonFloor;
         private String uuid;
 
         private Builder(String id) {
@@ -257,6 +282,8 @@ public final class ItemData {
             this.kills = existing.kills;
             this.attunement = existing.attunement;
             this.stars = existing.stars;
+            this.dungeonStatBoost = existing.dungeonStatBoost;
+            this.dungeonFloor = existing.dungeonFloor;
             this.uuid = existing.uuid;
         }
 
@@ -328,6 +355,16 @@ public final class ItemData {
 
         public Builder stars(int stars) {
             this.stars = Math.max(0, stars);
+            return this;
+        }
+
+        public Builder dungeonStatBoost(int dungeonStatBoost) {
+            this.dungeonStatBoost = Math.clamp(dungeonStatBoost, 0, 50);
+            return this;
+        }
+
+        public Builder dungeonFloor(DungeonFloor dungeonFloor) {
+            this.dungeonFloor = dungeonFloor;
             return this;
         }
 

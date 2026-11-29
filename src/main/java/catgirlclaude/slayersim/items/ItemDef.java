@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 
 import java.util.ArrayList;
@@ -22,6 +23,9 @@ public record ItemDef(SkyblockItem item, ItemData data) {
 
     public Rarity effectiveRarity() {
         Rarity base = item.getBaseRarity();
+        if (item instanceof WearableItem w && w.isDungeonMobArmor() && data.dungeonStatBoost() >= 50) {
+            base = base.next();
+        }
         return data.recombobulated() ? base.next() : base;
     }
 
@@ -52,7 +56,19 @@ public record ItemDef(SkyblockItem item, ItemData data) {
     }
 
     public StatBlock computeBaseStats() {
-        return item.getBaseStats();
+        StatBlock base = item.getBaseStats();
+        if (data.dungeonStatBoost() <= 0) {
+            return base;
+        }
+        double mult = 1.0 + data.dungeonStatBoost() / 100.0;
+        StatBlock.Builder builder = StatBlock.builder();
+        for (Map.Entry<Stat, Double> entry : base.toMap().entrySet()) {
+            double val = entry.getValue();
+            if (Math.abs(val) > 1e-6) {
+                builder.set(entry.getKey(), Math.round(val * mult * 10.0) / 10.0);
+            }
+        }
+        return builder.build();
     }
 
     public StatBlock computeReforgeStats() {

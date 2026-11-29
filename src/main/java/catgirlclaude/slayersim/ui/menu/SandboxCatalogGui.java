@@ -1,33 +1,41 @@
 package catgirlclaude.slayersim.ui.menu;
 
-import catgirlclaude.slayersim.items.Enchant;
-import catgirlclaude.slayersim.items.GemstoneQuality;
-import catgirlclaude.slayersim.items.GemstoneSlot;
-import catgirlclaude.slayersim.items.GemstoneType;
-import catgirlclaude.slayersim.items.ItemCategory;
+import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.ItemData;
-import catgirlclaude.slayersim.items.ItemDef;
-import catgirlclaude.slayersim.items.ItemRegistry;
-import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.SkyblockItem;
-import catgirlclaude.slayersim.items.Upgrade;
-import catgirlclaude.slayersim.stats.Stat;
-import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.ArmorSetEntry;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.CatalogCategory;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.UpgradeFamily;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Alpha Centauri "Item Catalog" &amp; Quick Held-Item Modifier GUI (6x9).
+ * Revamped Alpha Centauri Item Catalog with categories, multi-tier upgrade submenus,
+ * armor set piece submenus (staying open on click), fragged set pairing, and Dungeon
+ * Mob Armor stat-boost &amp; floor-of-origin controls.
  */
 public final class SandboxCatalogGui {
+
+    private static final int[] GRID_SLOTS = {
+            10, 11, 12, 13, 14, 15, 16,
+            19, 20, 21, 22, 23, 24, 25,
+            28, 29, 30, 31, 32, 33, 34,
+            37, 38, 39, 40, 41, 42, 43
+    };
+
+    private static final int[] ARMOR_PIECE_SLOTS = {19, 21, 23, 25};
+
+    private static final int[] CATEGORY_SLOTS = {19, 21, 22, 23, 25, 31};
 
     private SandboxCatalogGui() {
     }
@@ -40,193 +48,395 @@ public final class SandboxCatalogGui {
                 "Item Catalog",
                 ChatFormatting.LIGHT_PURPLE,
                 List.of(
-                        MenuIcons.plain("Click any registered SkyBlock item", ChatFormatting.GRAY),
-                        MenuIcons.plain("to add a copy to your inventory.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Browse registered SkyBlock items by", ChatFormatting.GRAY),
+                        MenuIcons.plain("category, upgraded tiers, and armor sets.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Use /hex to customize upgrades!", ChatFormatting.DARK_GRAY)
+                        MenuIcons.plain("Click a category below to open!", ChatFormatting.YELLOW)
                 )
         ));
 
-        int slot = 10;
-        for (SkyblockItem item : ItemRegistry.allItems()) {
-            while (slot % 9 == 0 || slot % 9 == 8) {
-                slot++;
-            }
-            if (slot >= 35) {
-                break;
-            }
-            ItemStack preview = item.createItemStack();
-            gui.setSlot(slot++, preview, (p, s, action) -> {
-                ItemStack copy = item.createItemStack();
-                if (!p.getInventory().add(copy)) {
-                    p.drop(copy, false);
-                }
-                p.sendSystemMessage(MenuIcons.plain("Added " + item.getDisplayName() + " to inventory.", ChatFormatting.GREEN));
-            });
+        CatalogCategory[] cats = CatalogCategory.values();
+        for (int i = 0; i < cats.length && i < CATEGORY_SLOTS.length; i++) {
+            CatalogCategory cat = cats[i];
+            int count = cat == CatalogCategory.ARMOR
+                    ? CatalogModel.getArmorSets().size()
+                    : CatalogModel.getItemsForCategory(cat).size();
+            String unit = cat == CatalogCategory.ARMOR ? "Armor Sets" : "Entries";
+
+            gui.setSlot(CATEGORY_SLOTS[i], iconForCategory(cat, count, unit),
+                    (p, s, a) -> openCategory(p, cat, 0));
         }
-
-        // Row 4: Held item quick modifiers
-        gui.setSlot(37, MenuIcons.texturedHead(
-                MenuIcons.TEX_RECOMBOBULATOR,
-                "Recombobulate Held Item",
-                ChatFormatting.LIGHT_PURPLE,
-                List.of(
-                        MenuIcons.plain("Toggles Recombobulator 3000 on", ChatFormatting.GRAY),
-                        MenuIcons.plain("your main-hand item (+1 Rarity).", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().recombobulated(!def.data().recombobulated()).build(), "Toggled Recombobulator."));
-
-        gui.setSlot(38, MenuIcons.button(
-                Items.BOOK,
-                "Apply +15 Potato Books",
-                ChatFormatting.YELLOW,
-                List.of(
-                        MenuIcons.plain("Applies 10 Hot Potato Books +", ChatFormatting.GRAY),
-                        MenuIcons.plain("5 Fuming Potato Books.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS).build(), "Applied 15 Potato Books."));
-
-        gui.setSlot(39, MenuIcons.button(
-                Items.WRITABLE_BOOK,
-                "Toggle Art of War",
-                ChatFormatting.GOLD,
-                List.of(
-                        MenuIcons.line(
-                                MenuIcons.text("Grants ", ChatFormatting.GRAY),
-                                MenuIcons.text("+5 " + Stat.STRENGTH.getIcon() + " Strength", Stat.STRENGTH.getColor()),
-                                MenuIcons.text(" on weapons.", ChatFormatting.GRAY)
-                        ),
-                        Component.empty(),
-                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> modifyHeld(p, def -> def.data().toBuilder().artOfWar(!def.data().artOfWar()).build(), "Toggled The Art of War."));
-
-        gui.setSlot(40, MenuIcons.button(
-                Items.ANVIL,
-                "Cycle Reforge",
-                ChatFormatting.BLUE,
-                List.of(
-                        MenuIcons.plain("Cycles compatible Reforges for", ChatFormatting.GRAY),
-                        MenuIcons.plain("your held item.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to cycle!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> cycleReforge(p));
-
-        gui.setSlot(42, MenuIcons.button(
-                Items.GOLD_BLOCK,
-                "Max Out Held Item",
-                ChatFormatting.GOLD,
-                List.of(
-                        MenuIcons.plain("Recomb + 15 Potato Books + Art of War", ChatFormatting.GRAY),
-                        MenuIcons.plain("+ Top Reforge + Enchants + Perfect Gems.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to max!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> maxHeld(p));
 
         MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
 
-    @FunctionalInterface
-    private interface ItemUpdater {
-        ItemData update(ItemDef def);
-    }
-
-    private static void modifyHeld(ServerPlayer player, ItemUpdater updater, String feedback) {
-        ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
-        ItemDef def = ItemRegistry.resolve(held);
-        if (def == null) {
-            player.sendSystemMessage(MenuIcons.plain("Hold a SkyBlock item in your main hand first.", ChatFormatting.RED));
+    public static void openCategory(ServerPlayer player, CatalogCategory category, int pageIndex) {
+        if (category == CatalogCategory.ARMOR) {
+            openArmorCategory(player, pageIndex);
             return;
         }
-        def.item().rebuildItemStack(held, updater.update(def));
-        StatPipeline.invalidate(player.getUUID());
-        player.sendSystemMessage(MenuIcons.plain(feedback, ChatFormatting.GREEN));
-    }
 
-    private static void cycleReforge(ServerPlayer player) {
-        ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
-        ItemDef def = ItemRegistry.resolve(held);
-        if (def == null) {
-            player.sendSystemMessage(MenuIcons.plain("Hold a SkyBlock item in your main hand first.", ChatFormatting.RED));
-            return;
-        }
-        List<Reforge> compatible = Arrays.stream(Reforge.values())
-                .filter(r -> r.isApplicableTo(def.item().getCategory()))
-                .toList();
-        if (compatible.isEmpty()) {
-            player.sendSystemMessage(MenuIcons.plain("No reforges available for this category.", ChatFormatting.RED));
-            return;
-        }
-        Reforge current = def.getReforge();
-        int nextIdx = current == null ? 0 : (compatible.indexOf(current) + 1) % compatible.size();
-        Reforge next = compatible.get(nextIdx);
-        def.item().rebuildItemStack(held, def.data().toBuilder().reforge(next).build());
-        StatPipeline.invalidate(player.getUUID());
-        player.sendSystemMessage(MenuIcons.plain("Reforged to " + next.getDisplayName() + ".", ChatFormatting.GREEN));
-    }
+        List<SkyblockItem> items = CatalogModel.getItemsForCategory(category);
+        int totalPages = Math.max(1, (int) Math.ceil(items.size() / (double) GRID_SLOTS.length));
+        int page = Math.clamp(pageIndex, 0, totalPages - 1);
 
-    private static void maxHeld(ServerPlayer player) {
-        modifyHeld(player, def -> {
-            SkyblockItem item = def.item();
-            ItemCategory cat = item.getCategory();
-            ItemData.Builder b = def.data().toBuilder()
-                    .recombobulated(true)
-                    .potatoBooks(Upgrade.MAX_TOTAL_POTATO_BOOKS);
-            if (cat.isMeleeWeapon()) {
-                b.reforge(Reforge.FABLED)
-                        .artOfWar(true)
-                        .enchant(Enchant.SHARPNESS, 7)
-                        .enchant(Enchant.ENDER_SLAYER, 7)
-                        .enchant(Enchant.CRITICAL, 7)
-                        .enchant(Enchant.GIANT_KILLER, 7)
-                        .enchant(Enchant.PROSECUTE, 6)
-                        .enchant(Enchant.SYPHON, 5)
-                        .enchant(Enchant.LETHALITY, 6)
-                        .enchant(Enchant.MANA_STEAL, 3)
-                        .enchant(Enchant.VICIOUS, 5)
-                        .enchant(Enchant.ULTIMATE_WISE, 5);
-            } else if (cat.isBow()) {
-                b.reforge(Reforge.SPIRITUAL)
-                        .artOfWar(true)
-                        .enchant(Enchant.POWER, 7)
-                        .enchant(Enchant.OVERLOAD, 5)
-                        .enchant(Enchant.INFINITE_QUIVER, 10)
-                        .enchant(Enchant.SNIPE, 4)
-                        .enchant(Enchant.CUBISM, 6)
-                        .enchant(Enchant.PIERCING, 1)
-                        .enchant(Enchant.CRITICAL, 7)
-                        .enchant(Enchant.VICIOUS, 5)
-                        .enchant(Enchant.SOUL_EATER, 5);
-            } else if (cat.isArmor()) {
-                b.reforge(Reforge.ANCIENT)
-                        .enchant(Enchant.GROWTH, 7)
-                        .enchant(Enchant.PROTECTION, 7)
-                        .enchant(Enchant.REJUVENATE, 5)
-                        .enchant(Enchant.LEGION, 5);
-            } else if (cat == ItemCategory.WAND) {
-                b.enchant(Enchant.ULTIMATE_WISE, 5);
+        ServerGui gui = new ServerGui(6, Component.literal("Catalog ➜ " + category.getDisplayName()));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.CHEST,
+                category.getDisplayName() + " (" + (page + 1) + "/" + totalPages + ")",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(
+                        MenuIcons.plain(category.getDescription(), ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-Click: Stack or Upgraded Versions", ChatFormatting.AQUA),
+                        MenuIcons.plain("Shift-Left-Click: Fill empty inventory", ChatFormatting.GOLD)
+                )
+        ));
+
+        int start = page * GRID_SLOTS.length;
+        for (int i = 0; i < GRID_SLOTS.length; i++) {
+            int idx = start + i;
+            if (idx >= items.size()) {
+                break;
             }
-            List<GemstoneSlot.GemstoneSlotType> slots = item.getGemstoneSlotTypes();
-            for (int i = 0; i < slots.size(); i++) {
-                GemstoneType gem = switch (slots.get(i)) {
-                    case RUBY, DEFENSIVE -> GemstoneType.RUBY;
-                    case AMETHYST -> GemstoneType.AMETHYST;
-                    case OPAL -> GemstoneType.OPAL;
-                    case SAPPHIRE -> GemstoneType.SAPPHIRE;
-                    case ONYX -> GemstoneType.ONYX;
-                    default -> GemstoneType.JASPER;
-                };
-                b.gemstone(i, gem, GemstoneQuality.PERFECT);
+            SkyblockItem item = items.get(idx);
+            UpgradeFamily family = category == CatalogCategory.ITEMS
+                    ? CatalogModel.findUpgradeFamily(item.getSkyblockId())
+                    : null;
+
+            ItemStack preview = item.createItemStack();
+            if (family != null) {
+                List<SkyblockItem> tiers = family.resolveItems();
+                List<String> tierNames = tiers.stream().map(SkyblockItem::getDisplayName).toList();
+                appendPreviewLore(preview, List.of(
+                        Component.empty(),
+                        MenuIcons.plain("Upgraded Versions: " + String.join(", ", tierNames), ChatFormatting.AQUA),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-Click: Choose upgraded version", ChatFormatting.LIGHT_PURPLE),
+                        MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD)
+                ));
+            } else {
+                List<Component> hints = new ArrayList<>();
+                hints.add(Component.empty());
+                hints.add(MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW));
+                if (item.isStackable()) {
+                    hints.add(MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA));
+                }
+                hints.add(MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD));
+                appendPreviewLore(preview, hints);
             }
-            return b.build();
-        }, "Maxed out held SkyBlock item!");
+
+            gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
+                if (family != null && action == ServerGui.ClickAction.RIGHT) {
+                    openUpgradeFamily(p, family, category, page);
+                    return;
+                }
+                CatalogModel.giveCatalogItem(p, item, 0, null, action);
+            });
+        }
+
+        if (page > 0) {
+            gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))),
+                    (p, s, a) -> openCategory(p, category, page - 1));
+        }
+        MenuIcons.addNavigationRow(gui, 5, "Item Catalog", SandboxCatalogGui::open);
+        if (page + 1 < totalPages) {
+            gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))),
+                    (p, s, a) -> openCategory(p, category, page + 1));
+        }
+
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    private static void openArmorCategory(ServerPlayer player, int pageIndex) {
+        List<ArmorSetEntry> sets = CatalogModel.getArmorSets();
+        int totalPages = Math.max(1, (int) Math.ceil(sets.size() / (double) GRID_SLOTS.length));
+        int page = Math.clamp(pageIndex, 0, totalPages - 1);
+
+        ServerGui gui = new ServerGui(6, Component.literal("Catalog ➜ Armor"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.DIAMOND_CHESTPLATE,
+                "Armor Sets (" + (page + 1) + "/" + totalPages + ")",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(
+                        MenuIcons.plain("Armor sets are represented by their Helmet", ChatFormatting.GRAY),
+                        MenuIcons.plain("(or best piece). Fragged variants appear", ChatFormatting.GRAY),
+                        MenuIcons.plain("directly beside their base set.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: Give full set", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-Click: Open pieces & options submenu", ChatFormatting.AQUA)
+                )
+        ));
+
+        int start = page * GRID_SLOTS.length;
+        for (int i = 0; i < GRID_SLOTS.length; i++) {
+            int idx = start + i;
+            if (idx >= sets.size()) {
+                break;
+            }
+            ArmorSetEntry entry = sets.get(idx);
+            SkyblockItem rep = entry.representativePiece();
+            ItemStack preview = rep.createItemStack();
+            preview.set(DataComponents.CUSTOM_NAME, MenuIcons.text(entry.displayName(), rep.getBaseRarity().getColor()));
+
+            List<Component> extra = new ArrayList<>();
+            extra.add(Component.empty());
+            extra.add(MenuIcons.plain("Pieces in set (" + entry.pieces().size() + "):", ChatFormatting.GRAY));
+            for (SkyblockItem piece : entry.pieces()) {
+                extra.add(MenuIcons.plain("  • " + piece.getDisplayName(), piece.getBaseRarity().getColor()));
+            }
+            if (entry.fragged()) {
+                extra.add(MenuIcons.plain("⚚ Upgraded (Fragged) Variant", ChatFormatting.GOLD));
+            }
+            if (entry.dungeonMobArmor()) {
+                extra.add(MenuIcons.plain("Dungeon Mob Armor (Boost & Floor customizable)", ChatFormatting.LIGHT_PURPLE));
+            }
+            extra.add(Component.empty());
+            extra.add(MenuIcons.plain("Left-Click: Give full set", ChatFormatting.YELLOW));
+            extra.add(MenuIcons.plain("Right-Click: Choose pieces & options", ChatFormatting.AQUA));
+            appendPreviewLore(preview, extra);
+
+            gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
+                if (action == ServerGui.ClickAction.RIGHT) {
+                    openArmorSet(p, entry, page, 0, DungeonFloor.F7);
+                } else {
+                    CatalogModel.giveFullArmorSet(p, entry, 0, entry.dungeonMobArmor() ? DungeonFloor.F7 : null);
+                }
+            });
+        }
+
+        if (page > 0) {
+            gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))),
+                    (p, s, a) -> openArmorCategory(p, page - 1));
+        }
+        MenuIcons.addNavigationRow(gui, 5, "Item Catalog", SandboxCatalogGui::open);
+        if (page + 1 < totalPages) {
+            gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))),
+                    (p, s, a) -> openArmorCategory(p, page + 1));
+        }
+
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openUpgradeFamily(
+            ServerPlayer player,
+            UpgradeFamily family,
+            CatalogCategory backCategory,
+            int backPage
+    ) {
+        ServerGui gui = new ServerGui(6, Component.literal("Versions ➜ " + family.displayName()));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.CRAFTING_TABLE,
+                family.displayName() + " Tiers",
+                ChatFormatting.AQUA,
+                List.of(
+                        MenuIcons.plain("Select any upgraded version below.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA),
+                        MenuIcons.plain("Shift-Left-Click: Fill all empty slots", ChatFormatting.GOLD)
+                )
+        ));
+
+        List<SkyblockItem> tiers = family.resolveItems();
+        int startSlot = Math.max(19, 22 - tiers.size() / 2);
+        for (int i = 0; i < tiers.size() && i < 7; i++) {
+            SkyblockItem tierItem = tiers.get(i);
+            ItemStack preview = tierItem.createItemStack();
+            appendPreviewLore(preview, List.of(
+                    Component.empty(),
+                    MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
+                    MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA),
+                    MenuIcons.plain("Shift-Left-Click: Fill empty inventory", ChatFormatting.GOLD)
+            ));
+            gui.setSlot(startSlot + i, preview, (p, s, action) ->
+                    CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
+        }
+
+        MenuIcons.addNavigationRow(gui, 5, backCategory.getDisplayName(),
+                p -> openCategory(p, backCategory, backPage));
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openArmorSet(
+            ServerPlayer player,
+            ArmorSetEntry entry,
+            int backPage,
+            int statBoost,
+            DungeonFloor floor
+    ) {
+        int clampedBoost = Math.clamp(statBoost, 0, 50);
+        DungeonFloor activeFloor = floor != null ? floor : DungeonFloor.F7;
+
+        ServerGui gui = new ServerGui(6, Component.literal("Armor ➜ " + entry.displayName()));
+
+        List<Component> fullSetLore = new ArrayList<>();
+        fullSetLore.add(MenuIcons.plain("Gives all " + entry.pieces().size() + " pieces without closing.", ChatFormatting.GRAY));
+        if (entry.dungeonMobArmor()) {
+            fullSetLore.add(MenuIcons.kv("Stat Boost", clampedBoost + "% / 50%", ChatFormatting.GOLD));
+            fullSetLore.add(MenuIcons.kv("Floor of Origin", activeFloor.getDisplayName(), ChatFormatting.AQUA));
+        }
+        fullSetLore.add(Component.empty());
+        fullSetLore.add(MenuIcons.plain("Click to give full set!", ChatFormatting.YELLOW));
+
+        gui.setSlot(13, MenuIcons.button(
+                Items.NETHER_STAR,
+                "Give Full Set",
+                ChatFormatting.GOLD,
+                fullSetLore
+        ), (p, s, a) -> CatalogModel.giveFullArmorSet(
+                p, entry, clampedBoost, entry.dungeonMobArmor() ? activeFloor : null));
+
+        List<SkyblockItem> pieces = entry.pieces();
+        for (int i = 0; i < pieces.size() && i < ARMOR_PIECE_SLOTS.length; i++) {
+            SkyblockItem piece = pieces.get(i);
+            ItemData data = CatalogModel.buildPieceData(
+                    piece, clampedBoost, entry.dungeonMobArmor() ? activeFloor : null);
+            ItemStack preview = piece.createItemStack(data);
+            appendPreviewLore(preview, List.of(
+                    Component.empty(),
+                    MenuIcons.plain("Click to give piece (stays open)!", ChatFormatting.YELLOW),
+                    MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD)
+            ));
+            gui.setSlot(ARMOR_PIECE_SLOTS[i], preview, (p, s, action) -> {
+                ServerGui.ClickAction spawnAction = action == ServerGui.ClickAction.SHIFT_LEFT
+                        ? ServerGui.ClickAction.SHIFT_LEFT
+                        : ServerGui.ClickAction.LEFT;
+                CatalogModel.giveCatalogItem(
+                        p, piece, clampedBoost, entry.dungeonMobArmor() ? activeFloor : null, spawnAction);
+            });
+        }
+
+        if (entry.dungeonMobArmor()) {
+            // Row 3: Dungeon Stat Boost (0% - 50%) and Floor of Origin
+            gui.setSlot(28, MenuIcons.button(
+                    Items.RED_STAINED_GLASS,
+                    "-10% Stat Boost",
+                    ChatFormatting.RED,
+                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost - 10, activeFloor));
+
+            gui.setSlot(29, MenuIcons.button(
+                    Items.ORANGE_STAINED_GLASS,
+                    "-1% Stat Boost",
+                    ChatFormatting.GOLD,
+                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost - 1, activeFloor));
+
+            gui.setSlot(30, MenuIcons.button(
+                    Items.ANVIL,
+                    "Stat Boost: " + clampedBoost + "% / 50%",
+                    clampedBoost >= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN,
+                    List.of(
+                            MenuIcons.plain("Scales base item stats by +" + clampedBoost + "%.", ChatFormatting.GRAY),
+                            MenuIcons.plain("50% boost upgrades rarity by +1 tier!", ChatFormatting.LIGHT_PURPLE),
+                            Component.empty(),
+                            MenuIcons.plain("Right-Click: Toggle 0% / 50% max", ChatFormatting.YELLOW)
+                    )
+            ), (p, s, action) -> {
+                if (action == ServerGui.ClickAction.RIGHT) {
+                    int toggled = clampedBoost >= 50 ? 0 : 50;
+                    openArmorSet(p, entry, backPage, toggled, activeFloor);
+                }
+            });
+
+            gui.setSlot(31, MenuIcons.button(
+                    Items.LIME_STAINED_GLASS,
+                    "+1% Stat Boost",
+                    ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost + 1, activeFloor));
+
+            gui.setSlot(32, MenuIcons.button(
+                    Items.EMERALD_BLOCK,
+                    "+10% Stat Boost",
+                    ChatFormatting.AQUA,
+                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost + 10, activeFloor));
+
+            List<Component> floorLore = new ArrayList<>();
+            floorLore.add(MenuIcons.kv("Selected", activeFloor.getDisplayName() + " (" + activeFloor.getCode() + ")",
+                    activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.AQUA));
+            floorLore.add(Component.empty());
+            StringBuilder row = new StringBuilder();
+            for (DungeonFloor df : DungeonFloor.values()) {
+                if (!row.isEmpty()) {
+                    row.append(" ");
+                }
+                row.append(df == activeFloor ? "[" + df.getCode() + "]" : df.getCode());
+                if (df == DungeonFloor.F7 || df == DungeonFloor.M7) {
+                    floorLore.add(MenuIcons.plain(row.toString(), df.isMasterMode() ? ChatFormatting.RED : ChatFormatting.GRAY));
+                    row.setLength(0);
+                }
+            }
+            if (!row.isEmpty()) {
+                floorLore.add(MenuIcons.plain(row.toString(), ChatFormatting.GRAY));
+            }
+            floorLore.add(Component.empty());
+            floorLore.add(MenuIcons.plain("Left-Click: Next floor", ChatFormatting.YELLOW));
+            floorLore.add(MenuIcons.plain("Right-Click: Previous floor", ChatFormatting.AQUA));
+
+            gui.setSlot(34, MenuIcons.button(
+                    Items.MAP,
+                    "Floor of Origin: " + activeFloor.getCode(),
+                    activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.AQUA,
+                    floorLore
+            ), (p, s, action) -> {
+                DungeonFloor next = action == ServerGui.ClickAction.RIGHT
+                        ? activeFloor.previous()
+                        : activeFloor.next();
+                openArmorSet(p, entry, backPage, clampedBoost, next);
+            });
+        }
+
+        MenuIcons.addNavigationRow(gui, 5, "Armor Sets", p -> openArmorCategory(p, backPage));
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    private static ItemStack iconForCategory(CatalogCategory cat, int count, String unit) {
+        List<Component> lore = List.of(
+                MenuIcons.plain(cat.getDescription(), ChatFormatting.GRAY),
+                Component.empty(),
+                MenuIcons.kv(unit, Integer.toString(count), ChatFormatting.AQUA),
+                Component.empty(),
+                MenuIcons.plain("Click to browse!", ChatFormatting.YELLOW)
+        );
+        if (cat == CatalogCategory.ACCESSORIES) {
+            return MenuIcons.texturedHead(MenuIcons.TEX_BAGS, cat.getDisplayName(), ChatFormatting.GREEN, lore);
+        }
+        Item icon = switch (cat) {
+            case WEAPONS -> Items.DIAMOND_SWORD;
+            case ARMOR -> Items.DIAMOND_CHESTPLATE;
+            case ITEMS -> Items.WHEAT;
+            case UPGRADES -> Items.ENCHANTED_BOOK;
+            case EQUIPMENT -> Items.LEATHER_CHESTPLATE;
+            default -> Items.CHEST;
+        };
+        return MenuIcons.button(icon, cat.getDisplayName(), ChatFormatting.LIGHT_PURPLE, lore);
+    }
+
+    private static void appendPreviewLore(ItemStack stack, List<Component> extra) {
+        ItemLore existing = stack.get(DataComponents.LORE);
+        List<Component> combined = new ArrayList<>();
+        if (existing != null) {
+            combined.addAll(existing.lines());
+        }
+        combined.addAll(extra);
+        stack.set(DataComponents.LORE, new ItemLore(combined));
     }
 }
