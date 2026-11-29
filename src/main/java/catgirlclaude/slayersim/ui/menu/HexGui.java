@@ -49,8 +49,12 @@ public final class HexGui {
     private HexGui() {
     }
 
+    public static void openEmpty(ServerPlayer player) {
+        open(player, -1);
+    }
+
     public static void openHeld(ServerPlayer player) {
-        open(player, player.getInventory().getSelectedSlot());
+        openEmpty(player);
     }
 
     public static void open(ServerPlayer player, int targetInvSlot) {

@@ -59,7 +59,7 @@ public final class NpcAndHexCommands {
 
         dispatcher.register(Commands.literal("hex")
                 .executes(ctx -> {
-                    HexGui.openHeld(ctx.getSource().getPlayerOrException());
+                    HexGui.openEmpty(ctx.getSource().getPlayerOrException());
                     return 1;
                 })
                 .then(Commands.literal("free")

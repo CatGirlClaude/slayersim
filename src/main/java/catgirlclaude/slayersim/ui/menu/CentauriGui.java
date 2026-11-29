@@ -77,7 +77,7 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> HexGui.openHeld(p));
+        ), (p, s, a) -> HexGui.openEmpty(p));
 
         gui.setSlot(15, MenuIcons.button(
                 Items.BARREL,

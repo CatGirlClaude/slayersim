@@ -81,7 +81,7 @@ public final class NpcManager {
                 IslandId.HUB,
                 3.5, 77.0, -4.5,
                 35.0f,
-                HexGui::openHeld
+                HexGui::openEmpty
         ));
         register(new SkyblockNpc(
                 "maxwell",

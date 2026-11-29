@@ -24,16 +24,16 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PetsGui {
 
-    private record PetPreset(String id, String name, String rarity, int maxLevel, String textureHash, int rarityRank) {
+    private record PetMetadata(String id, String name, int maxLevel, String textureHash) {
     }
 
-    private static final List<PetPreset> PRESETS = List.of(
-            new PetPreset("enderman", "Enderman", "MYTHIC", 100, MenuIcons.TEX_PET_ENDERMAN, 5),
-            new PetPreset("ender_dragon", "Ender Dragon", "LEGENDARY", 100, MenuIcons.TEX_PET_ENDER_DRAGON, 4),
-            new PetPreset("golden_dragon", "Golden Dragon", "LEGENDARY", 200, MenuIcons.TEX_PET_GOLDEN_DRAGON, 4),
-            new PetPreset("blaze", "Blaze", "LEGENDARY", 100, MenuIcons.TEX_PET_BLAZE, 4),
-            new PetPreset("wisp", "Subzero Wisp", "LEGENDARY", 100, MenuIcons.TEX_PET_SUBZERO_WISP, 4),
-            new PetPreset("black_cat", "Black Cat", "MYTHIC", 100, MenuIcons.TEX_PET_BLACK_CAT, 5)
+    private static final List<PetMetadata> PET_METADATA = List.of(
+            new PetMetadata("enderman", "Enderman", 100, MenuIcons.TEX_PET_ENDERMAN),
+            new PetMetadata("ender_dragon", "Ender Dragon", 100, MenuIcons.TEX_PET_ENDER_DRAGON),
+            new PetMetadata("golden_dragon", "Golden Dragon", 200, MenuIcons.TEX_PET_GOLDEN_DRAGON),
+            new PetMetadata("blaze", "Blaze", 100, MenuIcons.TEX_PET_BLAZE),
+            new PetMetadata("wisp", "Subzero Wisp", 100, MenuIcons.TEX_PET_SUBZERO_WISP),
+            new PetMetadata("black_cat", "Black Cat", 100, MenuIcons.TEX_PET_BLACK_CAT)
     );
 
     private static final int[] PET_GRID_SLOTS = {
@@ -55,9 +55,9 @@ public final class PetsGui {
         if (petId == null || petId.isEmpty()) {
             return "None";
         }
-        for (PetPreset preset : PRESETS) {
-            if (preset.id().equalsIgnoreCase(petId)) {
-                return preset.name();
+        for (PetMetadata meta : PET_METADATA) {
+            if (meta.id().equalsIgnoreCase(petId)) {
+                return meta.name();
             }
         }
         return petId;
@@ -65,9 +65,9 @@ public final class PetsGui {
 
     public static String textureHash(String petId) {
         if (petId != null) {
-            for (PetPreset preset : PRESETS) {
-                if (preset.id().equalsIgnoreCase(petId)) {
-                    return preset.textureHash();
+            for (PetMetadata meta : PET_METADATA) {
+                if (meta.id().equalsIgnoreCase(petId)) {
+                    return meta.textureHash();
                 }
             }
         }
@@ -76,13 +76,27 @@ public final class PetsGui {
 
     public static int maxLevel(String petId) {
         if (petId != null) {
-            for (PetPreset preset : PRESETS) {
-                if (preset.id().equalsIgnoreCase(petId)) {
-                    return preset.maxLevel();
+            for (PetMetadata meta : PET_METADATA) {
+                if (meta.id().equalsIgnoreCase(petId)) {
+                    return meta.maxLevel();
                 }
             }
         }
         return 100;
+    }
+
+    private static int rarityRank(String rarity) {
+        if (rarity == null) {
+            return 0;
+        }
+        return switch (rarity.toUpperCase(Locale.ROOT)) {
+            case "UNCOMMON" -> 1;
+            case "RARE" -> 2;
+            case "EPIC" -> 3;
+            case "LEGENDARY" -> 4;
+            case "MYTHIC" -> 5;
+            default -> 0;
+        };
     }
 
     public static ChatFormatting rarityColor(String rarity) {
@@ -110,11 +124,16 @@ public final class PetsGui {
         Optional<PetStorage.PetRecord> activePet = storage.getActivePet();
 
         int sortIdx = SORT_MODE.getOrDefault(player.getUUID(), 0);
-        List<PetPreset> sorted = new ArrayList<>(PRESETS);
+        List<PetStorage.PetRecord> sorted = new ArrayList<>(storage.getOwnedPets());
         switch (sortIdx) {
-            case 0 -> sorted.sort(Comparator.comparingInt(PetPreset::rarityRank).reversed().thenComparing(PetPreset::name));
-            case 1 -> sorted.sort(Comparator.comparing(PetPreset::name));
-            case 2 -> sorted.sort(Comparator.comparing(PetPreset::name).reversed());
+            case 0 -> sorted.sort(Comparator.<PetStorage.PetRecord>comparingInt(p -> rarityRank(p.rarity()))
+                    .reversed()
+                    .thenComparing(p -> displayName(p.petTypeId())));
+            case 1 -> sorted.sort(Comparator.comparing(p -> displayName(p.petTypeId())));
+            case 2 -> sorted.sort(Comparator.<PetStorage.PetRecord, String>comparing(p -> displayName(p.petTypeId())).reversed());
+            case 3 -> sorted.sort(Comparator.comparingDouble(PetStorage.PetRecord::xp).reversed()
+                    .thenComparing(p -> displayName(p.petTypeId())));
+            case 4 -> sorted.sort(Comparator.comparing(p -> displayName(p.petTypeId())));
             default -> {
             }
         }
@@ -172,15 +191,18 @@ public final class PetsGui {
             if (idx >= sorted.size()) {
                 break;
             }
-            PetPreset preset = sorted.get(idx);
-            boolean active = preset.id().equals(activeId);
-            ChatFormatting color = rarityColor(preset.rarity());
+            PetStorage.PetRecord pet = sorted.get(idx);
+            String name = displayName(pet.petTypeId());
+            int level = maxLevel(pet.petTypeId());
+            String rarity = pet.rarity() == null ? "COMMON" : pet.rarity().toUpperCase(Locale.ROOT);
+            boolean active = pet.id().equals(activeId);
+            ChatFormatting color = rarityColor(rarity);
             Component title = MenuIcons.line(
-                    MenuIcons.text("[Lvl " + preset.maxLevel() + "] ", ChatFormatting.GRAY),
-                    MenuIcons.text(preset.name(), color)
+                    MenuIcons.text("[Lvl " + level + "] ", ChatFormatting.GRAY),
+                    MenuIcons.text(name, color)
             );
             gui.setSlot(PET_GRID_SLOTS[i], MenuIcons.texturedHead(
-                    preset.textureHash(),
+                    textureHash(pet.petTypeId()),
                     1,
                     title,
                     List.of(
@@ -189,9 +211,7 @@ public final class PetsGui {
                             MenuIcons.plain("Pet perks & stats scale", ChatFormatting.GRAY),
                             MenuIcons.plain("in Combat.", ChatFormatting.GRAY),
                             Component.empty(),
-                            MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA),
-                            Component.empty(),
-                            MenuIcons.bold(preset.rarity() + " PET", color),
+                            MenuIcons.bold(rarity + " PET", color),
                             Component.empty(),
                             active
                                     ? MenuIcons.plain("Click to despawn!", ChatFormatting.RED)
@@ -202,14 +222,7 @@ public final class PetsGui {
                 if (active) {
                     storage.setActivePetId(null);
                 } else {
-                    storage.addOrReplacePet(new PetStorage.PetRecord(
-                            preset.id(),
-                            preset.id(),
-                            preset.rarity(),
-                            0.0,
-                            Optional.empty()
-                    ));
-                    storage.setActivePetId(preset.id());
+                    storage.setActivePetId(pet.id());
                 }
                 profile.markDirty();
                 StatPipeline.invalidate(p.getUUID());
