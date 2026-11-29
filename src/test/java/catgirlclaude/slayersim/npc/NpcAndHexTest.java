@@ -26,18 +26,31 @@ class NpcAndHexTest {
     @Test
     void npcDefaultsRegisterCoreHubNpcsWithBundledSkinsAndHandlers() throws IOException {
         NpcManager.registerDefaults();
-        assertTrue(NpcManager.all().size() >= 4);
+        assertTrue(NpcManager.all().size() >= 75, "Expected at least 75 Hub NPCs, got " + NpcManager.all().size());
 
         for (String id : new String[]{"centauri", "hex", "maxwell", "maddox", "jax"}) {
             SkyblockNpc npc = NpcManager.get(id);
             assertNotNull(npc, "Missing default NPC: " + id);
-            assertEquals(IslandId.HUB, npc.island());
-            assertNotNull(npc.onInteract());
-
-            Identifier asset = npc.skinTextureAsset();
-            assertNotNull(asset, "Missing skin asset for NPC: " + id);
             PlayerModelType expectedModel = "maxwell".equals(id) ? PlayerModelType.SLIM : PlayerModelType.WIDE;
             assertEquals(expectedModel, npc.modelType(), "Unexpected model type for NPC: " + id);
+        }
+
+        for (String id : new String[]{
+                "banker", "bazaar", "bazaar_agent", "auction_master", "auction_agent_north",
+                "auction_agent_south", "bartender", "elizabeth", "clerk_seraphine",
+                "mayor_diaz", "minister_diana", "mort", "ophelia", "malik",
+                "wizard", "jacob", "anita", "kat", "bea", "builder", "weaponsmith"
+        }) {
+            assertNotNull(NpcManager.get(id), "Missing Hub placeholder NPC: " + id);
+        }
+
+        for (SkyblockNpc npc : NpcManager.all()) {
+            assertEquals(IslandId.HUB, npc.island(), "Unexpected island for NPC: " + npc.id());
+            assertNotNull(npc.onInteract(), "Missing handler for NPC: " + npc.id());
+            assertNotNull(npc.modelType(), "Missing modelType for NPC: " + npc.id());
+
+            Identifier asset = npc.skinTextureAsset();
+            assertNotNull(asset, "Missing skin asset for NPC: " + npc.id());
 
             String resourcePath = "assets/" + asset.getNamespace() + "/textures/" + asset.getPath() + ".png";
             try (InputStream in = getClass().getClassLoader().getResourceAsStream(resourcePath)) {
@@ -47,7 +60,7 @@ class NpcAndHexTest {
                 assertEquals(64, img.getWidth(), "Width mismatch for " + resourcePath);
                 assertEquals(64, img.getHeight(), "Height mismatch for " + resourcePath);
 
-                if ("centauri".equals(id)) {
+                if ("centauri".equals(npc.id())) {
                     int hatCornerAlpha = (img.getRGB(32, 0) >>> 24) & 0xFF;
                     int leftLegAlpha = (img.getRGB(20, 52) >>> 24) & 0xFF;
                     assertEquals(0, hatCornerAlpha, "Centauri legacy hat corner should be transparent");

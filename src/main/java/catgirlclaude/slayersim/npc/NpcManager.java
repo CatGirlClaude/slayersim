@@ -4,12 +4,6 @@ import catgirlclaude.slayersim.Slayersim;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mixin.MannequinAccessor;
 import catgirlclaude.slayersim.mixin.ResolvableProfileAccessor;
-import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
-import catgirlclaude.slayersim.ui.menu.CentauriGui;
-import catgirlclaude.slayersim.ui.menu.HexGui;
-import catgirlclaude.slayersim.ui.menu.JaxShopGui;
-import catgirlclaude.slayersim.ui.menu.MaddoxGui;
-import catgirlclaude.slayersim.world.IslandId;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.datafixers.util.Either;
@@ -31,7 +25,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.Mannequin;
-import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.component.ResolvableProfile;
 
@@ -44,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Lightweight server-side NPC manager backed by native MC 26.1 {@link Mannequin} entities.
@@ -83,66 +77,15 @@ public final class NpcManager {
 
     public static synchronized void registerDefaults() {
         DEFINITIONS.clear();
-        register(new SkyblockNpc(
-                "centauri",
-                "Centauri",
-                ChatFormatting.LIGHT_PURPLE,
-                "CLICK (Sandbox)",
-                SKIN_CENTAURI,
-                PlayerModelType.WIDE,
-                IslandId.HUB,
-                -3.5, 77.0, -4.5,
-                -35.0f,
-                CentauriGui::open
-        ));
-        register(new SkyblockNpc(
-                "hex",
-                "The Hex",
-                ChatFormatting.DARK_PURPLE,
-                "CLICK (Upgrades)",
-                SKIN_HEX,
-                PlayerModelType.WIDE,
-                IslandId.HUB,
-                3.5, 77.0, -4.5,
-                35.0f,
-                HexGui::openEmpty
-        ));
-        register(new SkyblockNpc(
-                "maxwell",
-                "Maxwell",
-                ChatFormatting.YELLOW,
-                "CLICK (Thaumaturgy)",
-                SKIN_MAXWELL,
-                PlayerModelType.SLIM,
-                IslandId.HUB,
-                -5.5, 77.0, -2.5,
-                -75.0f,
-                AccessoryBagGui::open
-        ));
-        register(new SkyblockNpc(
-                "maddox",
-                "Maddox the Slayer",
-                ChatFormatting.DARK_PURPLE,
-                "CLICK (Slayers)",
-                SKIN_MADDOX,
-                PlayerModelType.WIDE,
-                IslandId.HUB,
-                5.5, 77.0, -2.5,
-                75.0f,
-                MaddoxGui::open
-        ));
-        register(new SkyblockNpc(
-                "jax",
-                "Jax",
-                ChatFormatting.WHITE,
-                "CLICK",
-                SKIN_JAX,
-                PlayerModelType.WIDE,
-                IslandId.HUB,
-                -40.5, 69.0, -92.5,
-                40.0f,
-                JaxShopGui::open
-        ));
+        HubNpcCatalog.registerAll(NpcManager::register);
+    }
+
+    public static Consumer<ServerPlayer> placeholderInteraction(String displayName) {
+        return player -> player.sendSystemMessage(
+                Component.literal("[NPC] " + displayName).withStyle(ChatFormatting.YELLOW)
+                        .append(Component.literal(": ").withStyle(ChatFormatting.WHITE))
+                        .append(Component.literal("Coming soon!").withStyle(ChatFormatting.GRAY))
+        );
     }
 
     public static synchronized void register(SkyblockNpc npc) {
