@@ -21,6 +21,20 @@ class MenuThemeTest {
     }
 
     @Test
+    void reverseCycleOrderMatchesAllFiveThemesAndIsInverseOfNext() {
+        assertEquals(MenuTheme.VANILLA, MenuTheme.CRIMSON.previous());
+        assertEquals(MenuTheme.HUB, MenuTheme.VANILLA.previous());
+        assertEquals(MenuTheme.END, MenuTheme.HUB.previous());
+        assertEquals(MenuTheme.AQUATIC, MenuTheme.END.previous());
+        assertEquals(MenuTheme.CRIMSON, MenuTheme.AQUATIC.previous());
+
+        for (MenuTheme theme : MenuTheme.values()) {
+            assertEquals(theme, theme.next().previous());
+            assertEquals(theme, theme.previous().next());
+        }
+    }
+
+    @Test
     void customFlagIsTrueForCustomThemesAndFalseForVanilla() {
         assertTrue(MenuTheme.CRIMSON.isCustom());
         assertTrue(MenuTheme.AQUATIC.isCustom());

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -208,10 +209,14 @@ public final class SlayersimTitleScreen extends Screen {
     private static final class ThemeToggleButton extends Button {
 
         private ThemeToggleButton(int x, int y, int width, int height) {
-            super(x, y, width, height, createLabel(MenuThemeManager.getCurrentTheme()), button -> {
-                MenuTheme next = MenuThemeManager.cycleTheme();
-                button.setMessage(createLabel(next));
-            }, DEFAULT_NARRATION);
+            super(x, y, width, height, createLabel(MenuThemeManager.getCurrentTheme()), button -> {}, DEFAULT_NARRATION);
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            boolean reverse = input != null && input.hasShiftDown();
+            MenuTheme next = MenuThemeManager.cycleTheme(reverse);
+            this.setMessage(createLabel(next));
         }
 
         private static Component createLabel(MenuTheme theme) {

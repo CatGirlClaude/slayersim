@@ -281,6 +281,11 @@ public enum MenuTheme {
         return all[(this.ordinal() + 1) % all.length];
     }
 
+    public MenuTheme previous() {
+        MenuTheme[] all = values();
+        return all[(this.ordinal() + all.length - 1) % all.length];
+    }
+
     public static MenuTheme fromId(String id) {
         if (id == null) {
             return CRIMSON;

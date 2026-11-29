@@ -45,7 +45,11 @@ public final class MenuThemeManager {
     }
 
     public static MenuTheme cycleTheme() {
-        currentTheme = getCurrentTheme().next();
+        return cycleTheme(false);
+    }
+
+    public static MenuTheme cycleTheme(boolean reverse) {
+        currentTheme = reverse ? getCurrentTheme().previous() : getCurrentTheme().next();
         loaded = true;
         try {
             MenuTheme.writeToPath(getConfigPath(), currentTheme);

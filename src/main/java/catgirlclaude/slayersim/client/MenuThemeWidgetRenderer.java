@@ -141,6 +141,38 @@ public final class MenuThemeWidgetRenderer {
         g.fill(x, bottomY, x + width, bottomY + 2, shadowColor);
     }
 
+    public static void renderLoadingProgressBar(
+            GuiGraphicsExtractor g,
+            int x,
+            int y,
+            int width,
+            int height,
+            float progress,
+            MenuTheme theme
+    ) {
+        if (width <= 4) {
+            return;
+        }
+        Palette p = theme.palette();
+        float clamped = Math.max(0.0f, Math.min(1.0f, progress));
+        int barH = Math.max(height, 8);
+        int barY = y - (barH - height) / 2;
+
+        g.fillGradient(x + 1, barY + 1, x + width - 1, barY + barH - 1, p.sliderTrackTop(), p.sliderTrackBottom());
+        g.outline(x, barY, width, barH, p.btnHoverBorder());
+
+        int innerW = Math.max(0, width - 2);
+        int fillW = Math.round(innerW * clamped);
+        if (fillW > 0) {
+            int fillRight = x + 1 + fillW;
+            g.fillGradient(x + 1, barY + 1, fillRight, barY + barH - 1, p.sliderFillLeft(), p.sliderFillRight());
+            g.fill(x + 1, barY + 1, fillRight, barY + 2, p.gleamHover());
+            if (fillW > 2) {
+                g.fill(fillRight - 2, barY + 1, fillRight, barY + barH - 1, p.dividerPip());
+            }
+        }
+    }
+
     public static int scaleAlpha(int argb, float alpha) {
         float clamped = Math.max(0.0f, Math.min(1.0f, alpha));
         int baseA = (argb >>> 24) & 0xFF;
