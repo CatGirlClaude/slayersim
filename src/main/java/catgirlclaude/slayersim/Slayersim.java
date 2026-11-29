@@ -27,6 +27,7 @@ import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.IslandId;
 import catgirlclaude.slayersim.world.IslandRegistry;
+import catgirlclaude.slayersim.world.PendingJoinQueue;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import catgirlclaude.slayersim.world.WarpManager;
 import catgirlclaude.slayersim.world.WarpPoint;
@@ -114,8 +115,9 @@ public class Slayersim implements ModInitializer {
                 targetWarpId = resumeWarp != null ? resumeWarp.id() : "is";
             }
 
-            // Defer cross-dimension warp until PlayerList.placeNewPlayer finishes registering the player
-            server.execute(() -> {
+            // MinecraftServer.execute runs synchronously on the server thread, so queue until END_SERVER_TICK
+            // after PlayerList.placeNewPlayer finishes registering the player in their initial ServerLevel.
+            PendingJoinQueue.schedule(player.getUUID(), () -> {
                 if (player.hasDisconnected() || player.isRemoved()) {
                     return;
                 }
@@ -144,6 +146,7 @@ public class Slayersim implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.getPlayer();
+            PendingJoinQueue.cancel(player.getUUID());
             StatPipeline.invalidate(player.getUUID());
             PlayerVitals.remove(player.getUUID());
             PlayerBuffManager.clearPlayer(player.getUUID());
@@ -165,6 +168,7 @@ public class Slayersim implements ModInitializer {
             if (!SkyblockWorldScope.isActive()) {
                 return;
             }
+            PendingJoinQueue.drainAll();
             PlayerBuffManager.tick(server);
             long tick = server.getTickCount();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -193,6 +197,7 @@ public class Slayersim implements ModInitializer {
         );
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            PendingJoinQueue.clear();
             StatPipeline.clearCache();
             PlayerVitals.clearAll();
             PlayerBuffManager.clearAll();
