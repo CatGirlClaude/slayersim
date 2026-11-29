@@ -66,8 +66,7 @@ public final class SkyblockMenuGui {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         StatBlock stats = StatPipeline.getStats(player);
 
-        int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
-        double skillAvg = SkillsGui.computeSkillAverage(combatLevel);
+        double skillAvg = SkillsGui.computeSkillAverage(profile);
         int skyblockXp = computeSkyblockXp(profile);
         int skyblockLevel = skyblockXp / 100;
         int xpIntoLevel = skyblockXp % 100;
@@ -94,7 +93,7 @@ public final class SkyblockMenuGui {
                         MenuIcons.statLine(Stat.CRIT_CHANCE, stats.get(Stat.CRIT_CHANCE)),
                         MenuIcons.statLine(Stat.HEALTH, stats.get(Stat.HEALTH)),
                         MenuIcons.statLine(Stat.INTELLIGENCE, stats.get(Stat.INTELLIGENCE)),
-                        MenuIcons.plain("and more...", ChatFormatting.DARK_GRAY),
+                        MenuIcons.plain(" and more...", ChatFormatting.DARK_GRAY),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /stats", ChatFormatting.DARK_GRAY),
                         Component.empty(),
@@ -128,8 +127,9 @@ public final class SkyblockMenuGui {
                 ChatFormatting.GREEN,
                 List.of(
                         MenuIcons.plain("View all of the items available in", ChatFormatting.GRAY),
-                        MenuIcons.plain("SkyBlock. Collect more of an item", ChatFormatting.GRAY),
-                        MenuIcons.plain("to unlock rewards on your profile!", ChatFormatting.GRAY),
+                        MenuIcons.plain("SkyBlock. Collect more of an item to", ChatFormatting.GRAY),
+                        MenuIcons.plain("unlock rewards on your way to", ChatFormatting.GRAY),
+                        MenuIcons.plain("becoming a master of SkyBlock!", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.line(
                                 MenuIcons.text("Collections Unlocked: ", ChatFormatting.GRAY),
@@ -214,13 +214,27 @@ public final class SkyblockMenuGui {
                 "Quests & Chapters",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("View your active quests,", ChatFormatting.GRAY),
-                        MenuIcons.plain("progress, and rewards.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Each island has its own series of", ChatFormatting.GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("Chapters ", ChatFormatting.AQUA),
+                                MenuIcons.text("for you to complete!", ChatFormatting.GRAY)
+                        ),
                         Component.empty(),
-                        MenuIcons.plain("Use Chapters to figure out", ChatFormatting.GRAY),
-                        MenuIcons.plain("what's next on your journey!", ChatFormatting.GRAY),
+                        MenuIcons.plain("Complete tasks within a Chapter to", ChatFormatting.GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("earn small ", ChatFormatting.GRAY),
+                                MenuIcons.text("rewards", ChatFormatting.GOLD),
+                                MenuIcons.text(", or complete", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.plain("entire Chapters to earn big ones!", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Also accessible via /quests", ChatFormatting.DARK_GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("Some islands also have ", ChatFormatting.GRAY),
+                                MenuIcons.text("Quests ", ChatFormatting.GREEN),
+                                MenuIcons.text("for", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.plain("you to complete! Some items can only", ChatFormatting.GRAY),
+                        MenuIcons.plain("be obtained through Quests.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -231,11 +245,10 @@ public final class SkyblockMenuGui {
                 "Calendar and Events",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("View the SkyBlock Calendar,", ChatFormatting.GRAY),
-                        MenuIcons.plain("upcoming events, and seasons!", ChatFormatting.GRAY),
+                        MenuIcons.plain("View the SkyBlock Calendar, upcoming", ChatFormatting.GRAY),
+                        MenuIcons.plain("events, and event rewards!", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.kv("Date", ScoreboardManager.formatSkyblockDate(clockTime), ChatFormatting.GREEN),
-                        MenuIcons.kv("Time", ScoreboardManager.formatSkyblockTime(clockTime), ChatFormatting.AQUA),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /calendar", ChatFormatting.DARK_GRAY),
                         Component.empty(),
@@ -248,9 +261,9 @@ public final class SkyblockMenuGui {
                 "Storage",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Store global items that you want", ChatFormatting.GRAY),
-                        MenuIcons.plain("to access at any time from", ChatFormatting.GRAY),
-                        MenuIcons.plain("anywhere here.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Store global items that you want to", ChatFormatting.GRAY),
+                        MenuIcons.plain("access at any time from anywhere", ChatFormatting.GRAY),
+                        MenuIcons.plain("here.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /storage", ChatFormatting.DARK_GRAY),
                         Component.empty(),
@@ -275,15 +288,17 @@ public final class SkyblockMenuGui {
 
         List<Component> petLore = new ArrayList<>();
         petLore.add(MenuIcons.plain("View and manage all of your Pets.", ChatFormatting.GRAY));
-        petLore.add(MenuIcons.plain("Level up your pets faster by", ChatFormatting.GRAY));
-        petLore.add(MenuIcons.plain("gaining xp in their favorite skill!", ChatFormatting.GRAY));
+        petLore.add(Component.empty());
+        petLore.add(MenuIcons.plain("Level up your pets faster by gaining", ChatFormatting.GRAY));
+        petLore.add(MenuIcons.plain("XP in their favorite skill!", ChatFormatting.GRAY));
         petLore.add(Component.empty());
         if (activePet.isPresent()) {
             PetStorage.PetRecord pet = activePet.get();
             petLore.add(MenuIcons.kv("Selected pet",
                     PetsGui.displayName(pet.petTypeId()),
                     PetsGui.rarityColor(pet.rarity())));
-            petLore.add(MenuIcons.plain("MAX LEVEL", ChatFormatting.AQUA));
+            petLore.add(Component.empty());
+            petLore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
         } else {
             petLore.add(MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
         }
@@ -313,7 +328,7 @@ public final class SkyblockMenuGui {
         ), (p, slot, action) -> openPortableCraftingTable(p));
 
         gui.setSlot(SLOT_LOADOUTS, MenuIcons.button(
-                Items.ARMOR_STAND,
+                Items.BARREL,
                 "Loadouts",
                 ChatFormatting.GREEN,
                 List.of(
@@ -333,9 +348,8 @@ public final class SkyblockMenuGui {
                 ChatFormatting.GREEN,
                 List.of(
                         MenuIcons.plain("Contact your Banker from anywhere.", ChatFormatting.GRAY),
-                        MenuIcons.plain("No cooldown!", ChatFormatting.GOLD),
                         Component.empty(),
-                        MenuIcons.kv("Purse", String.format(Locale.ROOT, "%,.0f Coins", profile.getPurse()), ChatFormatting.GOLD),
+                        MenuIcons.plain("No cooldown!", ChatFormatting.GOLD),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /bank", ChatFormatting.DARK_GRAY),
                         Component.empty(),
@@ -383,7 +397,7 @@ public final class SkyblockMenuGui {
                                 MenuIcons.text("/", ChatFormatting.GOLD),
                                 MenuIcons.text("1", ChatFormatting.YELLOW)
                         ),
-                        MenuIcons.kv("Playing on", "Sandbox", ChatFormatting.GREEN),
+                        MenuIcons.kv("Playing on", "SkyBlock", ChatFormatting.GREEN),
                         Component.empty(),
                         MenuIcons.plain("Play with friends using /coopadd <name>!", ChatFormatting.AQUA),
                         Component.empty(),
@@ -410,8 +424,7 @@ public final class SkyblockMenuGui {
 
         gui.setSlot(SLOT_BOOSTER_COOKIE, MenuIcons.button(
                 Items.COOKIE,
-                "Booster Cookie",
-                ChatFormatting.GOLD,
+                MenuIcons.text("Booster Cookie", ChatFormatting.GOLD),
                 List.of(
                         MenuIcons.line(
                                 MenuIcons.text("Obtain the ", ChatFormatting.GRAY),
@@ -420,13 +433,16 @@ public final class SkyblockMenuGui {
                         ),
                         MenuIcons.plain("Cookies in the hub's Community Shop.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.kv("Duration", "Sandbox (Active)", ChatFormatting.GREEN),
+                        profile.isSandboxMode()
+                                ? MenuIcons.kv("Duration", "Unlimited", ChatFormatting.GREEN)
+                                : MenuIcons.kv("Duration", "Not active!", ChatFormatting.RED),
                         MenuIcons.kv("Bits Available", "0", ChatFormatting.AQUA),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /boostercookie", ChatFormatting.DARK_GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                )
+                ),
+                profile.isSandboxMode()
         ));
 
         gui.fillEmpty(ServerGui.glassPaneFiller());
