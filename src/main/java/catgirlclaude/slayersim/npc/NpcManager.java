@@ -54,6 +54,7 @@ public final class NpcManager {
     private static final Map<String, SkyblockNpc> DEFINITIONS = new LinkedHashMap<>();
     private static final Map<String, UUID> LIVE_ENTITY_IDS = new ConcurrentHashMap<>();
     private static final Map<UUID, String> ENTITY_TO_NPC_ID = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_NPC_INTERACT_TICK = new ConcurrentHashMap<>();
 
     private NpcManager() {
     }
@@ -153,6 +154,7 @@ public final class NpcManager {
         if (npc == null) {
             return InteractionResult.PASS;
         }
+        LAST_NPC_INTERACT_TICK.put(player.getUUID(), (long) player.level().getServer().getTickCount());
         player.level().playSound(
                 null,
                 entity.getX(), entity.getY(), entity.getZ(),
@@ -163,7 +165,19 @@ public final class NpcManager {
         SlayerSimLogger.verbose(SlayerSimLogger.Category.NPC,
                 player.getName().getString() + " interacted with NPC '" + npc.id() + "'");
         npc.onInteract().accept(player);
-        return InteractionResult.SUCCESS_SERVER;
+        return InteractionResult.CONSUME;
+    }
+
+    public static boolean wasInteractedThisTick(ServerPlayer player) {
+        if (player == null || player.level().getServer() == null) {
+            return false;
+        }
+        Long tick = LAST_NPC_INTERACT_TICK.get(player.getUUID());
+        return tick != null && tick == (long) player.level().getServer().getTickCount();
+    }
+
+    public static void clearPlayer(UUID playerId) {
+        LAST_NPC_INTERACT_TICK.remove(playerId);
     }
 
     public static boolean isNpc(Entity entity) {
@@ -205,6 +219,7 @@ public final class NpcManager {
         }
         LIVE_ENTITY_IDS.clear();
         ENTITY_TO_NPC_ID.clear();
+        LAST_NPC_INTERACT_TICK.clear();
     }
 
     private static void ensureSpawned(MinecraftServer server, SkyblockNpc npc) {

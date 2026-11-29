@@ -265,6 +265,9 @@ public final class DamageEngine {
             LivingEntity target,
             float vanillaAmount
     ) {
+        if (ShortbowManager.isShortbow(attacker.getItemInHand(InteractionHand.MAIN_HAND))) {
+            return false;
+        }
         if (!(target.level() instanceof ServerLevel level)) {
             return false;
         }

@@ -131,6 +131,7 @@ public class Slayersim implements ModInitializer {
             PlayerBuffManager.clearPlayer(player.getUUID());
             AbilityDispatcher.clearPlayer(player.getUUID());
             ShortbowManager.clearPlayer(player.getUUID());
+            NpcManager.clearPlayer(player.getUUID());
             ActionBarManager.clearPlayer(player.getUUID());
             ScoreboardManager.removePlayer(player);
             TabListManager.removePlayer(player);

@@ -35,18 +35,21 @@ public final class SkyblockMenuItem {
             }
             if (isMenuStar(sp.getItemInHand(hand))) {
                 SkyblockMenuGui.open(sp);
-                return InteractionResult.SUCCESS_SERVER;
+                return InteractionResult.CONSUME;
             }
             return InteractionResult.PASS;
         });
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
-            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+            if (hand != InteractionHand.MAIN_HAND || !isMenuStar(player.getItemInHand(hand))) {
                 return InteractionResult.PASS;
             }
-            if (isMenuStar(sp.getItemInHand(hand))) {
+            if (level.isClientSide()) {
+                return InteractionResult.CONSUME;
+            }
+            if (player instanceof ServerPlayer sp) {
                 SkyblockMenuGui.open(sp);
-                return InteractionResult.SUCCESS_SERVER;
+                return InteractionResult.CONSUME;
             }
             return InteractionResult.PASS;
         });

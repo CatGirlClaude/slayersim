@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.npc.NpcManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -34,19 +35,37 @@ public final class AbilityDispatcher {
 
     public static void register() {
         UseItemCallback.EVENT.register((player, level, hand) -> {
+            // Keep client PASS so MultiPlayerGameModeMixin.interactItem always sends ServerboundUseItemPacket
             if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
                 return InteractionResult.PASS;
             }
-            boolean handled = dispatch(sp, sp.getItemInHand(hand), resolveRightClick(sp));
-            return handled ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+            ItemStack stack = sp.getItemInHand(hand);
+            if (NpcManager.wasInteractedThisTick(sp) || sp.containerMenu != sp.inventoryMenu) {
+                return hasRightClickAbility(stack, sp.isShiftKeyDown()) ? InteractionResult.CONSUME : InteractionResult.PASS;
+            }
+            boolean handled = dispatch(sp, stack, resolveRightClick(sp));
+            return handled ? InteractionResult.CONSUME : InteractionResult.PASS;
         });
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
-            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+            if (hand != InteractionHand.MAIN_HAND) {
                 return InteractionResult.PASS;
             }
-            boolean handled = dispatch(sp, sp.getItemInHand(hand), resolveRightClick(sp));
-            return handled ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+            if (!player.isShiftKeyDown() && InteractionGuards.isRightClickInteractiveBlock(level, hitResult.getBlockPos())) {
+                return InteractionResult.PASS;
+            }
+            ItemStack stack = player.getItemInHand(hand);
+            if (level.isClientSide()) {
+                return hasRightClickAbility(stack, player.isShiftKeyDown()) ? InteractionResult.CONSUME : InteractionResult.PASS;
+            }
+            if (!(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            if (NpcManager.wasInteractedThisTick(sp) || sp.containerMenu != sp.inventoryMenu) {
+                return hasRightClickAbility(stack, sp.isShiftKeyDown()) ? InteractionResult.CONSUME : InteractionResult.PASS;
+            }
+            boolean handled = dispatch(sp, stack, resolveRightClick(sp));
+            return handled ? InteractionResult.CONSUME : InteractionResult.PASS;
         });
 
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
@@ -54,7 +73,7 @@ public final class AbilityDispatcher {
                 return InteractionResult.PASS;
             }
             boolean handled = dispatch(sp, sp.getItemInHand(hand), resolveLeftClick(sp));
-            return handled ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+            return handled ? InteractionResult.CONSUME : InteractionResult.PASS;
         });
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
@@ -64,6 +83,46 @@ public final class AbilityDispatcher {
             dispatch(sp, sp.getItemInHand(hand), resolveLeftClick(sp));
             return InteractionResult.PASS;
         });
+    }
+
+    public static boolean hasRightClickAbility(ItemStack stack, boolean sneaking) {
+        return hasRightClickAbility(ItemRegistry.resolve(stack), sneaking);
+    }
+
+    public static boolean hasRightClickAbility(ItemDef def, boolean sneaking) {
+        if (def == null || !(def.item() instanceof AbilityItem abilityItem)) {
+            return false;
+        }
+        AbilityItem.AbilityTrigger trigger = sneaking
+                ? AbilityItem.AbilityTrigger.SHIFT_RIGHT_CLICK
+                : AbilityItem.AbilityTrigger.RIGHT_CLICK;
+        return resolveAbility(abilityItem, def.data(), trigger) != null;
+    }
+
+    private static AbilityItem.AbilityDefinition resolveAbility(
+            AbilityItem abilityItem,
+            ItemData data,
+            AbilityItem.AbilityTrigger trigger
+    ) {
+        AbilityItem.AbilityDefinition ability = abilityItem.getAbilities(data).stream()
+                .filter(a -> a.trigger() == trigger)
+                .findFirst()
+                .orElse(null);
+
+        // Fallback: if player sneaks and item only defines non-sneak trigger, allow firing it
+        if (ability == null && trigger == AbilityItem.AbilityTrigger.SHIFT_RIGHT_CLICK) {
+            ability = abilityItem.getAbilities(data).stream()
+                    .filter(a -> a.trigger() == AbilityItem.AbilityTrigger.RIGHT_CLICK)
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (ability == null && trigger == AbilityItem.AbilityTrigger.SHIFT_LEFT_CLICK) {
+            ability = abilityItem.getAbilities(data).stream()
+                    .filter(a -> a.trigger() == AbilityItem.AbilityTrigger.LEFT_CLICK)
+                    .findFirst()
+                    .orElse(null);
+        }
+        return ability;
     }
 
     private static AbilityItem.AbilityTrigger resolveRightClick(ServerPlayer player) {
@@ -84,24 +143,7 @@ public final class AbilityDispatcher {
             return false;
         }
 
-        AbilityItem.AbilityDefinition ability = abilityItem.getAbilities(def.data()).stream()
-                .filter(a -> a.trigger() == trigger)
-                .findFirst()
-                .orElse(null);
-
-        // Fallback: if player sneaks and item only defines non-sneak trigger, allow firing it
-        if (ability == null && trigger == AbilityItem.AbilityTrigger.SHIFT_RIGHT_CLICK) {
-            ability = abilityItem.getAbilities(def.data()).stream()
-                    .filter(a -> a.trigger() == AbilityItem.AbilityTrigger.RIGHT_CLICK)
-                    .findFirst()
-                    .orElse(null);
-        }
-        if (ability == null && trigger == AbilityItem.AbilityTrigger.SHIFT_LEFT_CLICK) {
-            ability = abilityItem.getAbilities(def.data()).stream()
-                    .filter(a -> a.trigger() == AbilityItem.AbilityTrigger.LEFT_CLICK)
-                    .findFirst()
-                    .orElse(null);
-        }
+        AbilityItem.AbilityDefinition ability = resolveAbility(abilityItem, def.data(), trigger);
         if (ability == null) {
             return false;
         }

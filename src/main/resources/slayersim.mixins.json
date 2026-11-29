@@ -6,10 +6,12 @@
 		"ClientboundPlayerInfoUpdatePacketAccessor",
 		"LivingEntityCombatMixin",
 		"MannequinAccessor",
+		"PlayerInteractionPacketMixin",
 		"SkyblockArrowMixin",
 		"SkyblockMenuSlotMixin"
 	],
 	"client": [
+		"client.ShortbowMissTimeMixin",
 		"client.TitleScreenRedirectMixin"
 	],
 	"injectors": {

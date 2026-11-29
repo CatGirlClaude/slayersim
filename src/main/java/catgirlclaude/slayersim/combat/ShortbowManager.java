@@ -6,6 +6,7 @@ import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.items.BowItem;
 import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.items.InteractionGuards;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
@@ -29,7 +30,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -62,6 +66,7 @@ public final class ShortbowManager {
 
     private static final Map<UUID, Long> LAST_CLICK_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> NEXT_SHOT_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> SUPPRESSED_SWING_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, ShotMetadata> ACTIVE_ARROWS = new ConcurrentHashMap<>();
 
     private ShortbowManager() {
@@ -72,44 +77,126 @@ public final class ShortbowManager {
         return Math.max(4, (int) Math.round(Math.max(1, baseCooldownTicks) / (1.0 + clampedAs / 100.0)));
     }
 
+    public static boolean isShortbow(ItemStack stack) {
+        return isShortbow(ItemRegistry.resolve(stack));
+    }
+
+    public static boolean isShortbow(ItemDef def) {
+        return def != null && def.item() instanceof BowItem bowItem && bowItem.isShortbow();
+    }
+
+    public static boolean shouldAllowLeftClickEntity(Entity entity) {
+        return entity == null
+                || NpcManager.isNpc(entity)
+                || entity instanceof Mannequin
+                || entity instanceof ArmorStand
+                || !(entity instanceof LivingEntity);
+    }
+
+    public static void suppressSwingThisTick(ServerPlayer player) {
+        if (player != null && player.level().getServer() != null) {
+            SUPPRESSED_SWING_TICK.put(player.getUUID(), (long) player.level().getServer().getTickCount());
+        }
+    }
+
+    public static boolean isSwingSuppressedThisTick(ServerPlayer player) {
+        if (player == null || player.level().getServer() == null) {
+            return false;
+        }
+        return isTickSuppressed(SUPPRESSED_SWING_TICK.get(player.getUUID()), player.level().getServer().getTickCount());
+    }
+
+    static boolean isTickSuppressed(Long suppressedTick, long currentTick) {
+        return suppressedTick != null && suppressedTick == currentTick;
+    }
+
+    public static void onPlayerSwing(ServerPlayer player) {
+        if (player == null
+                || player.isSpectator()
+                || player.containerMenu != player.inventoryMenu
+                || NpcManager.wasInteractedThisTick(player)
+                || isSwingSuppressedThisTick(player)) {
+            return;
+        }
+        tryHandleShortbowClick(player, player.getMainHandItem());
+    }
+
     public static void register() {
         UseItemCallback.EVENT.register((player, level, hand) -> {
+            // Keep client PASS so MultiPlayerGameModeMixin.interactItem sends ServerboundUseItemPacket
             if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
                 return InteractionResult.PASS;
             }
-            return tryHandleShortbowClick(sp, sp.getItemInHand(hand))
-                    ? InteractionResult.SUCCESS_SERVER
+            ItemStack stack = sp.getItemInHand(hand);
+            if (NpcManager.wasInteractedThisTick(sp) || sp.containerMenu != sp.inventoryMenu) {
+                return isShortbow(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
+            }
+            return tryHandleShortbowClick(sp, stack)
+                    ? InteractionResult.CONSUME
                     : InteractionResult.PASS;
         });
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
-            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+            if (hand != InteractionHand.MAIN_HAND) {
                 return InteractionResult.PASS;
             }
-            return tryHandleShortbowClick(sp, sp.getItemInHand(hand))
-                    ? InteractionResult.SUCCESS_SERVER
+            if (!player.isShiftKeyDown() && InteractionGuards.isRightClickInteractiveBlock(level, hitResult.getBlockPos())) {
+                return InteractionResult.PASS;
+            }
+            ItemStack stack = player.getItemInHand(hand);
+            if (level.isClientSide()) {
+                return isShortbow(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
+            }
+            if (!(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            if (NpcManager.wasInteractedThisTick(sp) || sp.containerMenu != sp.inventoryMenu) {
+                return isShortbow(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
+            }
+            return tryHandleShortbowClick(sp, stack)
+                    ? InteractionResult.CONSUME
                     : InteractionResult.PASS;
         });
 
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
-            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+            if (hand != InteractionHand.MAIN_HAND || !isShortbow(player.getItemInHand(hand))) {
                 return InteractionResult.PASS;
             }
-            return tryHandleShortbowClick(sp, sp.getItemInHand(hand))
-                    ? InteractionResult.SUCCESS_SERVER
-                    : InteractionResult.PASS;
+            if (InteractionGuards.isLeftClickInteractiveBlock(level.getBlockState(pos).getBlock())) {
+                if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                    suppressSwingThisTick(sp);
+                }
+                return InteractionResult.PASS;
+            }
+            if (level.isClientSide()) {
+                return InteractionResult.CONSUME;
+            }
+            if (player instanceof ServerPlayer sp) {
+                tryHandleShortbowClick(sp, sp.getItemInHand(hand));
+                return InteractionResult.CONSUME;
+            }
+            return InteractionResult.PASS;
         });
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
-            if (level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
+            if (hand != InteractionHand.MAIN_HAND || !isShortbow(player.getItemInHand(hand))) {
                 return InteractionResult.PASS;
             }
-            if (NpcManager.isNpc(entity)) {
+            if (shouldAllowLeftClickEntity(entity)) {
+                if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                    suppressSwingThisTick(sp);
+                }
                 return InteractionResult.PASS;
             }
-            return tryHandleShortbowClick(sp, sp.getItemInHand(hand))
-                    ? InteractionResult.SUCCESS_SERVER
-                    : InteractionResult.PASS;
+            if (level.isClientSide()) {
+                // SUCCESS sends ServerboundAttackPacket while cancelling local client melee prediction
+                return InteractionResult.SUCCESS;
+            }
+            if (player instanceof ServerPlayer sp) {
+                tryHandleShortbowClick(sp, sp.getItemInHand(hand));
+                return InteractionResult.CONSUME;
+            }
+            return InteractionResult.PASS;
         });
     }
 
@@ -137,8 +224,9 @@ public final class ShortbowManager {
         );
         ArrowType firedArrow = quiver.consumeOneArrow(saveChance, ThreadLocalRandom.current()::nextDouble);
         if (firedArrow == null) {
-            player.sendSystemMessage(Component.literal("You don't have any arrows in your Quiver! Visit Jax in the Hub (/jax).")
-                    .withStyle(ChatFormatting.RED));
+            // why would this be a thing ???
+            //player.sendSystemMessage(Component.literal("You don't have any arrows in your Quiver! Visit Jax in the Hub (/jax).")
+            //        .withStyle(ChatFormatting.RED));
             return true;
         }
         profile.markDirty();
@@ -294,11 +382,13 @@ public final class ShortbowManager {
     public static void clearPlayer(UUID playerId) {
         LAST_CLICK_TICK.remove(playerId);
         NEXT_SHOT_TICK.remove(playerId);
+        SUPPRESSED_SWING_TICK.remove(playerId);
     }
 
     public static void clearAll() {
         LAST_CLICK_TICK.clear();
         NEXT_SHOT_TICK.clear();
+        SUPPRESSED_SWING_TICK.clear();
         ACTIVE_ARROWS.clear();
     }
 }
