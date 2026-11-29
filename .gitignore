@@ -40,5 +40,5 @@ replay_*.log
 *.hprof
 *.jfr
 
-# Local captured Hypixel SkyBlock GUI references (untracked)
+# Local Hypixel Skyblock references (assets mainly)
 reference/

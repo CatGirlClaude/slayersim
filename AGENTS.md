@@ -43,7 +43,7 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 **Mandatory order of operations** whenever you are not 100% certain about any Hypixel SkyBlock mechanic, formula, stat value, boss phase, drop chance, or item behavior:
 
 1. **CHECK THE WIKI FIRST**: the preferred source is **`https://hypixelskyblock.minecraft.wiki/`**. Verify exact numbers, formulas, cooldowns, mana/soulflow costs, HP thresholds, and boss/item behavior there.
-2. **EXACT ITEM DATA (full SkyBlock item list)**: use **`https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO`** as the reference for exact SkyBlock item IDs, stats, lore, recipes, skull textures, and item metadata.
+2. **EXACT ITEM DATA (full SkyBlock item list)**: use **`./reference/neurepo`** as the reference for exact SkyBlock item IDs, stats, lore, recipes, skull textures, and item metadata.
 3. **NEXT CHECK CODE INSPIRATION (for item/damage architecture)**: repository `https://github.com/strad-dev/m7` (architectural reference — see Section 4). Remember that `m7` targets Dungeons (Catacombs scaling), so **do not copy** dungeon multipliers or M7-specific assumptions into outside-Dungeon Slayers!
 4. **FINALLY ASK THE USER**: if an issue is ambiguous, missing from the wiki, or involves a mod design decision (e.g., exact item list, progression vs. sandbox mode, warp coordinates on provided maps) — **ask instead of guessing**.
 5. **Verify Minecraft 26.1 / Fabric APIs**: before using an uncertain MC/Fabric class signature or adding any external dependency, inspect official docs (`docs.fabricmc.net`) or decompiled Gradle sources (`./gradlew genSources`) / bytecode via `javap`.
