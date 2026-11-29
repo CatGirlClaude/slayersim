@@ -78,4 +78,17 @@ class CalamityBackgroundStateTest {
         assertEquals(0xFFAA2244, CalamityBackgroundState.withAlpha(0x11AA2244, 999));
         assertEquals(0x80AA2244, CalamityBackgroundState.withAlpha(0xFFAA2244, 128));
     }
+
+    @Test
+    void speedScaleControlsParticleTravelSpeed() {
+        CalamityBackgroundState fastState = new CalamityBackgroundState();
+        CalamityBackgroundState calmState = new CalamityBackgroundState();
+
+        fastState.update(0.05f, 0.0f, 0.0f, MenuTheme.CRIMSON.particleSpeedScale());
+        calmState.update(0.05f, 0.0f, 0.0f, MenuTheme.AQUATIC.particleSpeedScale());
+
+        float fastDeltaY = Math.abs(fastState.getParticles().get(0).normY - new CalamityBackgroundState().getParticles().get(0).normY);
+        float calmDeltaY = Math.abs(calmState.getParticles().get(0).normY - new CalamityBackgroundState().getParticles().get(0).normY);
+        assertTrue(calmDeltaY < fastDeltaY, "Calm aquatic particle travel should be slower than crimson");
+    }
 }

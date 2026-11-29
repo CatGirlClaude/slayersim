@@ -188,7 +188,17 @@ public final class CalamityBackgroundState {
      * Advances animations, parallax damping, clouds, and drifting ember/ash particles.
      */
     public void update(float dtSeconds, float targetMouseNormX, float targetMouseNormY) {
+        update(dtSeconds, targetMouseNormX, targetMouseNormY, 1.0f);
+    }
+
+    /**
+     * Advances animations, parallax damping, clouds, and drifting ember/ash particles
+     * using the supplied theme speed multiplier.
+     */
+    public void update(float dtSeconds, float targetMouseNormX, float targetMouseNormY, float speedScale) {
         float dt = Math.max(0.0f, Math.min(dtSeconds, MAX_DT_SECONDS));
+        float clampedScale = clamp(speedScale, 0.25f, 2.0f);
+        float cloudScale = 0.5f + 0.5f * clampedScale;
         this.timeSeconds += dt;
 
         float clampedTargetX = clamp(targetMouseNormX, -1.0f, 1.0f);
@@ -198,24 +208,25 @@ public final class CalamityBackgroundState {
         this.mouseParallaxY += (clampedTargetY - this.mouseParallaxY) * lerpFactor;
 
         for (Cloud cloud : clouds) {
-            cloud.normX -= cloud.speed * dt;
+            cloud.normX -= cloud.speed * dt * cloudScale;
             if (cloud.normX < -0.35f) {
                 cloud.normX = 1.15f;
             }
         }
 
+        float particleDt = dt * clampedScale;
         for (EmberParticle p : particles) {
             if (p.kind == ParticleKind.ASH) {
-                p.normX += (p.vx + (float) Math.sin(this.timeSeconds * p.swayFreq + p.phase) * p.swayAmp) * dt;
-                p.normY += (p.vy + (float) Math.cos(this.timeSeconds * p.swayFreq * 0.7f + p.phase) * 0.008f) * dt;
+                p.normX += (p.vx + (float) Math.sin(this.timeSeconds * p.swayFreq + p.phase) * p.swayAmp) * particleDt;
+                p.normY += (p.vy + (float) Math.cos(this.timeSeconds * p.swayFreq * 0.7f + p.phase) * 0.008f) * particleDt;
                 if (p.normY > 1.05f) {
                     p.normY = -0.04f;
                 } else if (p.normY < -0.05f) {
                     p.normY = 1.04f;
                 }
             } else {
-                p.normX += (p.vx + (float) Math.sin(this.timeSeconds * p.swayFreq + p.phase) * p.swayAmp) * dt;
-                p.normY += p.vy * dt;
+                p.normX += (p.vx + (float) Math.sin(this.timeSeconds * p.swayFreq + p.phase) * p.swayAmp) * particleDt;
+                p.normY += p.vy * particleDt;
                 if (p.normY < -0.05f) {
                     p.normY = 1.04f;
                 }

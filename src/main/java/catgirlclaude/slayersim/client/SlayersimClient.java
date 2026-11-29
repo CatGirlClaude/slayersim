@@ -11,6 +11,7 @@ public final class SlayersimClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        MenuThemeManager.loadSavedTheme();
         Slayersim.LOGGER.info("SlayerSim optional client layer initialized.");
     }
 }

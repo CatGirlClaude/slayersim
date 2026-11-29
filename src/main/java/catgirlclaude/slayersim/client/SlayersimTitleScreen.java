@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.client;
 
+import catgirlclaude.slayersim.client.MenuTheme.Palette;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -18,12 +19,9 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /**
  * Revamped SlayerSim title screen featuring a Terraria Calamity-inspired
- * animated background and a clean player-focused menu.
+ * animated background, a clean player-focused menu, and a theme switcher.
  */
 public final class SlayersimTitleScreen extends Screen {
-
-    private final CalamityBackgroundState backgroundState = new CalamityBackgroundState();
-    private final CalamityBackgroundRenderer backgroundRenderer = new CalamityBackgroundRenderer(this.backgroundState);
 
     public SlayersimTitleScreen() {
         super(Component.literal("SlayerSim"));
@@ -42,33 +40,39 @@ public final class SlayersimTitleScreen extends Screen {
         int leftX = centerX - buttonWidth / 2;
         int topY = Math.max(92, Math.min(this.height - 110, this.height / 2 - 22));
 
-        this.addRenderableWidget(new CalamityMenuButton(
+        this.addRenderableWidget(new ThemedMenuButton(
                 leftX, topY, buttonWidth, 24,
                 Component.literal("Play SkyBlock").withStyle(ChatFormatting.BOLD),
                 button -> launchDedicatedSkyblockWorld(),
                 true
         ));
 
-        this.addRenderableWidget(new CalamityMenuButton(
+        this.addRenderableWidget(new ThemedMenuButton(
                 leftX, topY + 30, buttonWidth, 20,
                 Component.literal("Singleplayer"),
                 button -> this.minecraft.setScreen(new SelectWorldScreen(this)),
                 false
         ));
 
-        this.addRenderableWidget(new CalamityMenuButton(
+        this.addRenderableWidget(new ThemedMenuButton(
                 leftX, topY + 56, buttonWidth, 20,
                 Component.literal("Options"),
                 button -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options, false)),
                 false
         ));
 
-        this.addRenderableWidget(new CalamityMenuButton(
+        this.addRenderableWidget(new ThemedMenuButton(
                 leftX, topY + 82, buttonWidth, 20,
                 Component.literal("Quit"),
                 button -> this.minecraft.stop(),
                 false
         ));
+
+        int toggleW = 122;
+        int toggleH = 20;
+        int toggleX = Math.max(8, this.width - toggleW - 10);
+        int toggleY = Math.max(8, this.height - toggleH - 10);
+        this.addRenderableWidget(new ThemeToggleButton(toggleX, toggleY, toggleW, toggleH));
     }
 
     private void launchDedicatedSkyblockWorld() {
@@ -99,14 +103,19 @@ public final class SlayersimTitleScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.backgroundRenderer.render(guiGraphics, this.width, this.height, mouseX, mouseY);
+        if (MenuThemeManager.isCustomThemeActive()) {
+            MenuThemeManager.renderSharedBackground(guiGraphics, this.width, this.height, mouseX, mouseY, false);
+        } else {
+            this.extractPanorama(guiGraphics, partialTick);
+        }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        MenuTheme theme = MenuThemeManager.getCurrentTheme();
         int centerX = this.width / 2;
         int topY = Math.max(92, Math.min(this.height - 110, this.height / 2 - 22));
-        float bob = (float) Math.sin(this.backgroundState.getTimeSeconds() * 1.15f) * 2.0f;
+        float bob = (float) Math.sin(MenuThemeManager.getSharedState().getTimeSeconds() * 1.15f) * 2.0f;
         float scale = this.width < 320 ? 2.2f : 3.0f;
         float titleY = Math.max(24.0f, topY - 62.0f);
 
@@ -115,27 +124,36 @@ public final class SlayersimTitleScreen extends Screen {
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate((float) centerX, titleY + bob);
         guiGraphics.pose().scale(scale);
-        guiGraphics.centeredText(this.font, titleText, 1, 2, 0xDD1A0408);
-        guiGraphics.centeredText(this.font, titleText, 0, 1, 0x88A82414);
-        guiGraphics.centeredText(this.font, titleText, 0, 0, 0xFFF7C95C);
+        if (theme.isCustom()) {
+            Palette p = theme.palette();
+            guiGraphics.centeredText(this.font, titleText, 1, 2, p.titleShadowDark());
+            guiGraphics.centeredText(this.font, titleText, 0, 1, p.titleShadowGlow());
+            guiGraphics.centeredText(this.font, titleText, 0, 0, p.titleColor());
+        } else {
+            guiGraphics.centeredText(this.font, titleText, 1, 2, 0xDD1A1408);
+            guiGraphics.centeredText(this.font, titleText, 0, 0, 0xFFFFD859);
+        }
         guiGraphics.pose().popMatrix();
 
-        int dividerY = (int) (titleY + 30.0f + bob);
-        int halfSpan = this.width < 320 ? 78 : 112;
-        guiGraphics.fill(centerX - halfSpan, dividerY, centerX - 36, dividerY + 1, 0x667A1A1E);
-        guiGraphics.fill(centerX + 36, dividerY, centerX + halfSpan, dividerY + 1, 0x667A1A1E);
-        guiGraphics.fill(centerX - 36, dividerY, centerX + 36, dividerY + 1, 0xCCBA381E);
-        guiGraphics.fill(centerX - 16, dividerY, centerX + 16, dividerY + 1, 0xFFF5B841);
-        guiGraphics.fill(centerX - 1, dividerY - 1, centerX + 2, dividerY + 2, 0xFFFFE082);
+        if (theme.isCustom()) {
+            Palette p = theme.palette();
+            int dividerY = (int) (titleY + 30.0f + bob);
+            int halfSpan = this.width < 320 ? 78 : 112;
+            guiGraphics.fill(centerX - halfSpan, dividerY, centerX - 36, dividerY + 1, p.dividerOuter());
+            guiGraphics.fill(centerX + 36, dividerY, centerX + halfSpan, dividerY + 1, p.dividerOuter());
+            guiGraphics.fill(centerX - 36, dividerY, centerX + 36, dividerY + 1, p.dividerMid());
+            guiGraphics.fill(centerX - 16, dividerY, centerX + 16, dividerY + 1, p.dividerCenter());
+            guiGraphics.fill(centerX - 1, dividerY - 1, centerX + 2, dividerY + 2, p.dividerPip());
+        }
 
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
-    private static final class CalamityMenuButton extends Button {
+    private static final class ThemedMenuButton extends Button {
 
         private final boolean primary;
 
-        private CalamityMenuButton(
+        private ThemedMenuButton(
                 int x,
                 int y,
                 int width,
@@ -150,43 +168,84 @@ public final class SlayersimTitleScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+            MenuTheme theme = MenuThemeManager.getCurrentTheme();
+            if (!theme.isCustom()) {
+                this.extractDefaultSprite(g);
+                this.extractDefaultLabel(g.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
+                return;
+            }
+
+            boolean highlighted = this.isHoveredOrFocused();
+            MenuThemeWidgetRenderer.renderButtonFrame(
+                    g,
+                    this.getX(),
+                    this.getY(),
+                    this.getWidth(),
+                    this.getHeight(),
+                    this.active,
+                    highlighted,
+                    this.primary,
+                    this.alpha,
+                    theme
+            );
+
+            Palette p = theme.palette();
+            int labelColor;
+            if (!this.active) {
+                labelColor = p.disabledLabel();
+            } else if (highlighted) {
+                labelColor = this.primary ? p.primaryHoverLabel() : p.btnHoverLabel();
+            } else {
+                labelColor = this.primary ? p.primaryLabel() : p.btnLabel();
+            }
+
+            Font font = Minecraft.getInstance().font;
+            int textY = this.getY() + (this.getHeight() - 8) / 2;
+            g.centeredText(font, this.getMessage(), this.getX() + this.getWidth() / 2, textY, labelColor);
+        }
+    }
+
+    private static final class ThemeToggleButton extends Button {
+
+        private ThemeToggleButton(int x, int y, int width, int height) {
+            super(x, y, width, height, createLabel(MenuThemeManager.getCurrentTheme()), button -> {
+                MenuTheme next = MenuThemeManager.cycleTheme();
+                button.setMessage(createLabel(next));
+            }, DEFAULT_NARRATION);
+        }
+
+        private static Component createLabel(MenuTheme theme) {
+            return Component.literal("Theme: " + theme.displayName());
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+            MenuTheme theme = MenuThemeManager.getCurrentTheme();
             int x = this.getX();
             int y = this.getY();
             int w = this.getWidth();
             int h = this.getHeight();
             boolean highlighted = this.isHoveredOrFocused();
 
-            int topFill;
-            int bottomFill;
-            int borderColor;
             int labelColor;
-
-            if (highlighted) {
-                topFill = this.primary ? 0xDD4A1415 : 0xD43D1017;
-                bottomFill = this.primary ? 0xEE6E2219 : 0xE85E1B1A;
-                borderColor = this.primary ? 0xFFFFD066 : 0xFFFF9A36;
-                labelColor = this.primary ? 0xFFFFE58F : 0xFFFFFFFF;
+            if (theme.isCustom()) {
+                MenuThemeWidgetRenderer.renderButtonFrame(g, x, y, w, h, this.active, highlighted, false, this.alpha, theme);
+                Palette p = theme.palette();
+                labelColor = highlighted ? p.btnHoverLabel() : p.btnLabel();
             } else {
-                topFill = this.primary ? 0xCC210A0E : 0xB811050A;
-                bottomFill = this.primary ? 0xE0361114 : 0xD41D0810;
-                borderColor = this.primary ? 0xCC9E3C1E : 0xAA5E1C24;
-                labelColor = this.primary ? 0xFFFFCA5C : 0xFFE8D8C8;
+                this.extractDefaultSprite(g);
+                labelColor = 0xFFFFFFFF;
             }
 
-            g.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, topFill, bottomFill);
-            g.outline(x, y, w, h, borderColor);
-            g.fill(x + 2, y + 1, x + w - 2, y + 2, highlighted ? 0x55FFD080 : 0x28FF8844);
-
-            if (highlighted) {
-                int midY = y + h / 2;
-                int pipColor = this.primary ? 0xFFFFE082 : 0xFFFF9A36;
-                g.fill(x + 6, midY - 1, x + 9, midY + 2, pipColor);
-                g.fill(x + w - 9, midY - 1, x + w - 6, midY + 2, pipColor);
-            }
+            int swatchX = x + 7;
+            int swatchY = y + (h - 8) / 2;
+            g.fill(swatchX - 1, swatchY - 1, swatchX + 9, swatchY + 9, 0xCC000000);
+            g.fill(swatchX, swatchY, swatchX + 8, swatchY + 8, theme.swatchColor());
+            g.fill(swatchX, swatchY, swatchX + 8, swatchY + 1, 0x44FFFFFF);
 
             Font font = Minecraft.getInstance().font;
             int textY = y + (h - 8) / 2;
-            g.centeredText(font, this.getMessage(), x + w / 2, textY, labelColor);
+            g.text(font, this.getMessage(), x + 20, textY, labelColor);
         }
     }
 }

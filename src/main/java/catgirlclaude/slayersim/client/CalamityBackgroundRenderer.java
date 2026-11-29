@@ -4,12 +4,13 @@ import catgirlclaude.slayersim.client.CalamityBackgroundState.Cloud;
 import catgirlclaude.slayersim.client.CalamityBackgroundState.EmberParticle;
 import catgirlclaude.slayersim.client.CalamityBackgroundState.ParticleKind;
 import catgirlclaude.slayersim.client.CalamityBackgroundState.Star;
+import catgirlclaude.slayersim.client.MenuTheme.Palette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Renders an animated Terraria Calamity-inspired main menu background:
- * deep volcanic crimson sky, blood eclipse, backlit ash clouds, three
- * seamless parallax crag/spire silhouettes, glowing embers, and drifting ash.
+ * Renders an animated Terraria Calamity-inspired main menu background driven by a {@link MenuTheme}:
+ * multi-band sky, celestial orb/eclipse, backlit clouds, three seamless parallax crag/spire silhouettes,
+ * glowing motes/embers, and drifting ash.
  */
 public final class CalamityBackgroundRenderer {
 
@@ -23,9 +24,15 @@ public final class CalamityBackgroundRenderer {
     }
 
     public void render(GuiGraphicsExtractor guiGraphics, int width, int height, int mouseX, int mouseY) {
+        render(guiGraphics, width, height, mouseX, mouseY, MenuTheme.CRIMSON);
+    }
+
+    public void render(GuiGraphicsExtractor guiGraphics, int width, int height, int mouseX, int mouseY, MenuTheme theme) {
         if (width <= 0 || height <= 0) {
             return;
         }
+        MenuTheme activeTheme = theme != null ? theme : MenuTheme.CRIMSON;
+        Palette p = activeTheme.palette();
 
         long now = System.nanoTime();
         float dt = 0.0f;
@@ -36,43 +43,43 @@ public final class CalamityBackgroundRenderer {
 
         float targetMouseX = (mouseX / (float) width) * 2.0f - 1.0f;
         float targetMouseY = (mouseY / (float) height) * 2.0f - 1.0f;
-        this.state.update(dt, targetMouseX, targetMouseY);
+        this.state.update(dt, targetMouseX, targetMouseY, activeTheme.particleSpeedScale());
 
         float time = this.state.getTimeSeconds();
         float px = this.state.getMouseParallaxX();
         float py = this.state.getMouseParallaxY();
 
-        renderSky(guiGraphics, width, height, time);
-        renderStars(guiGraphics, width, height, time, px, py);
-        renderBloodEclipse(guiGraphics, width, height, time, px, py);
-        renderCloudLayer(guiGraphics, width, height, px, py, false);
-        renderFarMountains(guiGraphics, width, height, time, px, py);
-        renderCloudLayer(guiGraphics, width, height, px, py, true);
-        renderMidCragsAndSpires(guiGraphics, width, height, time, px, py);
-        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.MIDGROUND_SPARK);
-        renderForegroundCliffs(guiGraphics, width, height, time, px, py);
-        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.ASH);
-        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.FOREGROUND_EMBER);
-        renderVignette(guiGraphics, width, height);
+        renderSky(guiGraphics, width, height, time, p);
+        renderStars(guiGraphics, width, height, time, px, py, p);
+        renderCelestialOrb(guiGraphics, width, height, time, px, py, activeTheme.celestialOffsetCore(), p);
+        renderCloudLayer(guiGraphics, width, height, px, py, false, p);
+        renderFarMountains(guiGraphics, width, height, time, px, py, p);
+        renderCloudLayer(guiGraphics, width, height, px, py, true, p);
+        renderMidCragsAndSpires(guiGraphics, width, height, time, px, py, p);
+        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.MIDGROUND_SPARK, p);
+        renderForegroundCliffs(guiGraphics, width, height, time, px, py, p);
+        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.ASH, p);
+        renderParticles(guiGraphics, width, height, time, px, py, ParticleKind.FOREGROUND_EMBER, p);
+        renderVignette(guiGraphics, width, height, p);
     }
 
-    private void renderSky(GuiGraphicsExtractor g, int width, int height, float time) {
+    private void renderSky(GuiGraphicsExtractor g, int width, int height, float time, Palette p) {
         float horizonPulse = 0.5f + 0.5f * (float) Math.sin(time * 0.85f);
-        int moltenHorizon = CalamityBackgroundState.lerpArgb(0xFFB32D19, 0xFFD94B1E, horizonPulse);
+        int horizonColor = CalamityBackgroundState.lerpArgb(p.horizonA(), p.horizonB(), horizonPulse);
 
         int y1 = (int) (height * 0.24f);
         int y2 = (int) (height * 0.50f);
         int y3 = (int) (height * 0.72f);
         int y4 = (int) (height * 0.88f);
 
-        g.fillGradient(0, 0, width, y1, 0xFF07030A, 0xFF140610);
-        g.fillGradient(0, y1, width, y2, 0xFF140610, 0xFF330A13);
-        g.fillGradient(0, y2, width, y3, 0xFF330A13, 0xFF6B1519);
-        g.fillGradient(0, y3, width, y4, 0xFF6B1519, moltenHorizon);
-        g.fillGradient(0, y4, width, height, moltenHorizon, 0xFF470C10);
+        g.fillGradient(0, 0, width, y1, p.sky0(), p.sky1());
+        g.fillGradient(0, y1, width, y2, p.sky1(), p.sky2());
+        g.fillGradient(0, y2, width, y3, p.sky2(), p.sky3());
+        g.fillGradient(0, y3, width, y4, p.sky3(), horizonColor);
+        g.fillGradient(0, y4, width, height, horizonColor, p.chasmBottom());
     }
 
-    private void renderStars(GuiGraphicsExtractor g, int width, int height, float time, float px, float py) {
+    private void renderStars(GuiGraphicsExtractor g, int width, int height, float time, float px, float py, Palette p) {
         for (Star star : this.state.getStars()) {
             int sx = (int) (star.normX() * width - px * 2.5f);
             int sy = (int) (star.normY() * height - py * 1.5f);
@@ -85,28 +92,39 @@ public final class CalamityBackgroundRenderer {
             if (alpha <= 8) {
                 continue;
             }
-            int baseRgb = star.crimsonTint() ? 0x00E06868 : 0x00EEDDD6;
+            int baseRgb = star.crimsonTint() ? p.starAccentRgb() : p.starPrimaryRgb();
             int color = CalamityBackgroundState.withAlpha(baseRgb, alpha);
             g.fill(sx, sy, sx + star.size(), sy + star.size(), color);
         }
     }
 
-    private void renderBloodEclipse(GuiGraphicsExtractor g, int width, int height, float time, float px, float py) {
+    private void renderCelestialOrb(
+            GuiGraphicsExtractor g,
+            int width,
+            int height,
+            float time,
+            float px,
+            float py,
+            boolean offsetCore,
+            Palette p
+    ) {
         int cx = snap((int) (width * 0.77f - px * 5.0f));
         int cy = snap((int) (height * 0.21f - py * 3.0f));
         int baseRadius = Math.max(16, Math.min(width, height) / 15);
         int r = snap(baseRadius);
 
         float pulse = 0.5f + 0.5f * (float) Math.sin(time * 1.3f);
-        int outerHaloColor = CalamityBackgroundState.withAlpha(0x00C82018, 18 + Math.round(12 * pulse));
-        int midGlowColor = CalamityBackgroundState.withAlpha(0x00E03A1A, 34 + Math.round(16 * pulse));
-        int coronaColor = CalamityBackgroundState.withAlpha(0x00FF6E24, 96 + Math.round(28 * pulse));
+        int outerHaloColor = CalamityBackgroundState.withAlpha(p.orbOuterRgb(), 18 + Math.round(12 * pulse));
+        int midGlowColor = CalamityBackgroundState.withAlpha(p.orbMidRgb(), 34 + Math.round(16 * pulse));
+        int coronaColor = CalamityBackgroundState.withAlpha(p.orbCoronaRgb(), 96 + Math.round(28 * pulse));
 
         drawPixelCircle(g, cx, cy, snap((int) (r * 2.4f)), outerHaloColor);
         drawPixelCircle(g, cx, cy, snap((int) (r * 1.65f)), midGlowColor);
         drawPixelCircle(g, cx, cy, snap((int) (r * 1.18f)), coronaColor);
-        drawPixelCircle(g, cx, cy, snap((int) (r * 1.04f)), 0xFFE84C1E);
-        drawPixelCircle(g, cx - PIXEL_STEP, cy + PIXEL_STEP, snap((int) (r * 0.90f)), 0xFF0C0308);
+        drawPixelCircle(g, cx, cy, snap((int) (r * 1.04f)), p.orbRimArgb());
+        int coreCx = offsetCore ? cx - PIXEL_STEP : cx;
+        int coreCy = offsetCore ? cy + PIXEL_STEP : cy;
+        drawPixelCircle(g, coreCx, coreCy, snap((int) (r * 0.90f)), p.orbCoreArgb());
     }
 
     private void drawPixelCircle(GuiGraphicsExtractor g, int cx, int cy, int radius, int color) {
@@ -126,11 +144,19 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderCloudLayer(GuiGraphicsExtractor g, int width, int height, float px, float py, boolean nearLayer) {
+    private void renderCloudLayer(
+            GuiGraphicsExtractor g,
+            int width,
+            int height,
+            float px,
+            float py,
+            boolean nearLayer,
+            Palette p
+    ) {
         float parallaxScaleX = nearLayer ? 12.0f : 6.0f;
         float parallaxScaleY = nearLayer ? 5.0f : 3.0f;
-        int bodyColor = nearLayer ? 0xBB1E0811 : 0x9916070F;
-        int rimColor = nearLayer ? 0x99E04820 : 0x66A8291A;
+        int bodyColor = nearLayer ? p.nearCloudBody() : p.farCloudBody();
+        int rimColor = nearLayer ? p.nearCloudRim() : p.farCloudRim();
 
         for (Cloud cloud : this.state.getClouds()) {
             if (cloud.nearLayer != nearLayer) {
@@ -162,7 +188,15 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderFarMountains(GuiGraphicsExtractor g, int width, int height, float time, float px, float py) {
+    private void renderFarMountains(
+            GuiGraphicsExtractor g,
+            int width,
+            int height,
+            float time,
+            float px,
+            float py,
+            Palette p
+    ) {
         float scrollOffset = time * 6.0f + px * 8.0f;
         int baseY = (int) (height * 0.62f - py * 3.0f);
         int amp = Math.max(28, (int) (height * 0.30f));
@@ -171,29 +205,37 @@ public final class CalamityBackgroundRenderer {
             float h = this.state.sampleTerrainHeight(x + scrollOffset, 0);
             int topY = snap(baseY - (int) (h * amp));
             if (topY < height) {
-                g.fill(x, topY, x + PIXEL_STEP, height, 0xFF260911);
-                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, 0x44A82B1E);
+                g.fill(x, topY, x + PIXEL_STEP, height, p.farMountainFill());
+                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, p.farMountainRim());
             }
         }
 
         int mistTop = (int) (height * 0.50f);
-        g.fillGradient(0, mistTop, width, height, 0x005A1416, 0x4C8C1F18);
+        g.fillGradient(0, mistTop, width, height, p.farMistTop(), p.farMistBottom());
     }
 
-    private void renderMidCragsAndSpires(GuiGraphicsExtractor g, int width, int height, float time, float px, float py) {
+    private void renderMidCragsAndSpires(
+            GuiGraphicsExtractor g,
+            int width,
+            int height,
+            float time,
+            float px,
+            float py,
+            Palette p
+    ) {
         float scrollOffset = time * 15.0f + px * 18.0f;
         int baseY = (int) (height * 0.74f - py * 5.0f);
         int amp = Math.max(26, (int) (height * 0.24f));
         float flicker = 0.65f + 0.35f * (float) Math.sin(time * 4.2f);
-        int ruinGlow = CalamityBackgroundState.withAlpha(0x00FF6E1E, Math.round(185 * flicker));
+        int ruinGlow = CalamityBackgroundState.withAlpha(p.ruinGlowRgb(), Math.round(185 * flicker));
 
         for (int x = 0; x < width; x += PIXEL_STEP) {
             float worldX = x + scrollOffset;
             float h = this.state.sampleTerrainHeight(worldX, 1);
             int topY = snap(baseY - (int) (h * amp));
             if (topY < height) {
-                g.fill(x, topY, x + PIXEL_STEP, height, 0xFF16050A);
-                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, 0x66CC3A1C);
+                g.fill(x, topY, x + PIXEL_STEP, height, p.midCragFill());
+                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, p.midCragRim());
 
                 for (int slit = 1; slit <= 3; slit++) {
                     if (this.state.hasRuinEmberWindow(worldX, slit)) {
@@ -207,7 +249,15 @@ public final class CalamityBackgroundRenderer {
         }
     }
 
-    private void renderForegroundCliffs(GuiGraphicsExtractor g, int width, int height, float time, float px, float py) {
+    private void renderForegroundCliffs(
+            GuiGraphicsExtractor g,
+            int width,
+            int height,
+            float time,
+            float px,
+            float py,
+            Palette p
+    ) {
         float scrollOffset = time * 30.0f + px * 32.0f;
         int baseY = (int) (height * 0.87f - py * 8.0f);
         int amp = Math.max(20, (int) (height * 0.16f));
@@ -218,17 +268,17 @@ public final class CalamityBackgroundRenderer {
             float h = this.state.sampleTerrainHeight(worldX, 2);
             int topY = snap(baseY - (int) (h * amp));
             if (topY < height) {
-                g.fill(x, topY, x + PIXEL_STEP, height, 0xFF0B0307);
-                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, 0x557A1A1A);
+                g.fill(x, topY, x + PIXEL_STEP, height, p.nearCliffFill());
+                g.fill(x, topY, x + PIXEL_STEP, topY + PIXEL_STEP, p.nearCliffRim());
 
                 float fissure = this.state.sampleMagmaFissure(worldX);
                 if (fissure > 0.32f) {
                     int crackTop = Math.max(topY + 6, height - Math.round((fissure - 0.25f) * 26.0f));
                     if (crackTop < height) {
-                        int crackColor = CalamityBackgroundState.withAlpha(0x00FF4D1A, Math.round(180 * magmaPulse));
+                        int crackColor = CalamityBackgroundState.withAlpha(p.fissureRgb(), Math.round(180 * magmaPulse));
                         g.fill(x, crackTop, x + PIXEL_STEP, height, crackColor);
                         if (fissure > 0.65f && crackTop + 3 < height) {
-                            g.fill(x, crackTop + 2, x + PIXEL_STEP, height, 0xEEFFA833);
+                            g.fill(x, crackTop + 2, x + PIXEL_STEP, height, p.fissureCoreArgb());
                         }
                     }
                 }
@@ -243,7 +293,8 @@ public final class CalamityBackgroundRenderer {
             float time,
             float px,
             float py,
-            ParticleKind targetKind
+            ParticleKind targetKind,
+            Palette p
     ) {
         float parallaxScale = switch (targetKind) {
             case MIDGROUND_SPARK -> 22.0f;
@@ -251,42 +302,44 @@ public final class CalamityBackgroundRenderer {
             case FOREGROUND_EMBER -> 38.0f;
         };
 
-        for (EmberParticle p : this.state.getParticles()) {
-            if (p.kind != targetKind) {
+        for (EmberParticle particle : this.state.getParticles()) {
+            if (particle.kind != targetKind) {
                 continue;
             }
-            int x = (int) (p.normX * width - px * parallaxScale);
-            int y = (int) (p.normY * height - py * (parallaxScale * 0.4f));
+            int x = (int) (particle.normX * width - px * parallaxScale);
+            int y = (int) (particle.normY * height - py * (parallaxScale * 0.4f));
             if (x < -4 || x > width + 4 || y < -4 || y > height + 4) {
                 continue;
             }
 
-            if (p.kind == ParticleKind.ASH) {
-                int ashColor = p.size > 1 ? 0x882E121A : 0x774A2026;
-                g.fill(x, y, x + p.size, y + p.size, ashColor);
+            if (particle.kind == ParticleKind.ASH) {
+                int ashColor = particle.size > 1 ? p.ashLargeArgb() : p.ashSmallArgb();
+                g.fill(x, y, x + particle.size, y + particle.size, ashColor);
                 continue;
             }
 
-            float shimmer = 0.55f + 0.45f * (float) Math.sin(time * 5.0f + p.phase);
-            int coreRgb = p.heat > 0.78f ? 0x00FFD25A : (p.heat > 0.45f ? 0x00FF7B24 : 0x00E0341E);
+            float shimmer = 0.55f + 0.45f * (float) Math.sin(time * 5.0f + particle.phase);
+            int coreRgb = particle.heat > 0.78f
+                    ? p.emberHotRgb()
+                    : (particle.heat > 0.45f ? p.emberWarmRgb() : p.emberCoolRgb());
 
-            if (p.kind == ParticleKind.FOREGROUND_EMBER) {
+            if (particle.kind == ParticleKind.FOREGROUND_EMBER) {
                 int bloomAlpha = Math.round(72 * shimmer);
-                int bloomColor = CalamityBackgroundState.withAlpha(0x00FF541A, bloomAlpha);
-                g.fill(x - 1, y - 1, x + p.size + 1, y + p.size + 1, bloomColor);
+                int bloomColor = CalamityBackgroundState.withAlpha(p.emberBloomRgb(), bloomAlpha);
+                g.fill(x - 1, y - 1, x + particle.size + 1, y + particle.size + 1, bloomColor);
 
                 int coreAlpha = Math.round(215 * shimmer + 35);
-                g.fill(x, y, x + p.size, y + p.size, CalamityBackgroundState.withAlpha(coreRgb, coreAlpha));
+                g.fill(x, y, x + particle.size, y + particle.size, CalamityBackgroundState.withAlpha(coreRgb, coreAlpha));
             } else {
                 int sparkAlpha = Math.round(165 * shimmer + 25);
-                g.fill(x, y, x + p.size, y + p.size, CalamityBackgroundState.withAlpha(coreRgb, sparkAlpha));
+                g.fill(x, y, x + particle.size, y + particle.size, CalamityBackgroundState.withAlpha(coreRgb, sparkAlpha));
             }
         }
     }
 
-    private void renderVignette(GuiGraphicsExtractor g, int width, int height) {
+    private void renderVignette(GuiGraphicsExtractor g, int width, int height, Palette p) {
         int topBand = Math.max(16, (int) (height * 0.12f));
-        g.fillGradient(0, 0, width, topBand, 0x66050208, 0x00050208);
+        g.fillGradient(0, 0, width, topBand, p.vignetteTop(), p.vignetteTop() & 0x00FFFFFF);
     }
 
     private static int snap(int value) {
