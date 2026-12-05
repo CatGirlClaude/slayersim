@@ -1,0 +1,148 @@
+package catgirlclaude.slayersim.mixin;
+
+import catgirlclaude.slayersim.world.IslandProtectionManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerPlayerGameMode;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Enforces Survival block-break and block-place protection on islands without
+ * {@link catgirlclaude.slayersim.world.IslandTag#ALLOW_BLOCK_EDITING} while keeping
+ * players in Survival mode (not Adventure) and preserving item abilities / Shortbows.
+ */
+@Mixin(ServerPlayerGameMode.class)
+public abstract class ServerPlayerGameModeMixin {
+
+    @Shadow
+    protected ServerLevel level;
+
+    @Shadow
+    @Final
+    protected ServerPlayer player;
+
+    @Inject(
+            method = "handleBlockBreakAction",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/server/level/ServerPlayer;blockActionRestricted(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/GameType;)Z"
+            ),
+            cancellable = true
+    )
+    private void slayersim$cancelProtectedBlockBreakAction(
+            BlockPos pos,
+            ServerboundPlayerActionPacket.Action action,
+            Direction direction,
+            int maxBuildHeight,
+            int sequence,
+            CallbackInfo ci
+    ) {
+        if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
+            IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, direction);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
+    private void slayersim$cancelProtectedDestroyBlock(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
+            IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, null);
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(
+            method = "useItemOn",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"
+            ),
+            cancellable = true
+    )
+    private void slayersim$guardMutatingBlockInteraction(
+            ServerPlayer player,
+            Level level,
+            ItemStack stack,
+            InteractionHand hand,
+            BlockHitResult hitResult,
+            CallbackInfoReturnable<InteractionResult> cir
+    ) {
+        if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
+            return;
+        }
+        BlockPos pos = hitResult.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (IslandProtectionManager.isAllowedProtectedBlockInteraction(level, pos, state)) {
+            return;
+        }
+        if (IslandProtectionManager.isWorldModifyingUseOnItem(stack)) {
+            IslandProtectionManager.resyncProtectedPlace(player, level, pos, hitResult.getDirection());
+            cir.setReturnValue(InteractionResult.FAIL);
+        } else {
+            player.connection.send(new ClientboundBlockUpdatePacket(pos, state));
+            cir.setReturnValue(InteractionResult.PASS);
+        }
+    }
+
+    @Inject(
+            method = "useItemOn",
+            at = @At(value = "NEW", target = "net/minecraft/world/item/context/UseOnContext"),
+            cancellable = true
+    )
+    private void slayersim$guardWorldModifyingUseOn(
+            ServerPlayer player,
+            Level level,
+            ItemStack stack,
+            InteractionHand hand,
+            BlockHitResult hitResult,
+            CallbackInfoReturnable<InteractionResult> cir
+    ) {
+        if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
+            return;
+        }
+        if (IslandProtectionManager.isWorldModifyingUseOnItem(stack)) {
+            IslandProtectionManager.resyncProtectedPlace(player, level, hitResult.getBlockPos(), hitResult.getDirection());
+            cir.setReturnValue(InteractionResult.FAIL);
+        } else {
+            cir.setReturnValue(InteractionResult.PASS);
+        }
+    }
+
+    @Inject(
+            method = "useItem",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/item/ItemStack;use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"
+            ),
+            cancellable = true
+    )
+    private void slayersim$guardWorldModifyingUseItem(
+            ServerPlayer player,
+            Level level,
+            ItemStack stack,
+            InteractionHand hand,
+            CallbackInfoReturnable<InteractionResult> cir
+    ) {
+        if (IslandProtectionManager.shouldRestrictBlockEditing(player)
+                && IslandProtectionManager.isWorldModifyingUseItem(stack)) {
+            player.inventoryMenu.sendAllDataToRemote();
+            cir.setReturnValue(InteractionResult.FAIL);
+        }
+    }
+}

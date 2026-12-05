@@ -7,12 +7,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * SkyBlock island dimensions registered by SlayerSim.
  */
 public enum IslandId {
     HUB("hub", "Hub", "Stillmap - Hub"),
-    PRIVATE_ISLAND("private_island", "Private Island", "Stillmap - Private Island"),
+    PRIVATE_ISLAND("private_island", "Private Island", "Stillmap - Private Island", IslandTag.ALLOW_BLOCK_EDITING),
     THE_END("the_end", "The End", "Stillmap - The End"),
     CRIMSON_ISLE("crimson_isle", "Crimson Isle", "Stillmap - crimson island");
 
@@ -20,12 +24,18 @@ public enum IslandId {
     private final String displayName;
     private final String stillmapSaveName;
     private final ResourceKey<Level> dimensionKey;
+    private final Set<IslandTag> tags;
 
-    IslandId(String id, String displayName, String stillmapSaveName) {
+    IslandId(String id, String displayName, String stillmapSaveName, IslandTag... tags) {
         this.id = id;
         this.displayName = displayName;
         this.stillmapSaveName = stillmapSaveName;
         this.dimensionKey = ResourceKey.create(Registries.DIMENSION, Slayersim.id(id));
+        EnumSet<IslandTag> tagSet = EnumSet.noneOf(IslandTag.class);
+        if (tags != null) {
+            Collections.addAll(tagSet, tags);
+        }
+        this.tags = Collections.unmodifiableSet(tagSet);
     }
 
     public String getId() {
@@ -55,6 +65,14 @@ public enum IslandId {
 
     public ResourceKey<Level> getDimensionKey() {
         return dimensionKey;
+    }
+
+    public Set<IslandTag> getTags() {
+        return tags;
+    }
+
+    public boolean hasTag(IslandTag tag) {
+        return tag != null && tags.contains(tag);
     }
 
     public static IslandId fromDimension(ResourceKey<Level> key) {

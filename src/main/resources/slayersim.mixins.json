@@ -5,10 +5,13 @@
 	"mixins": [
 		"ClientboundPlayerInfoUpdatePacketAccessor",
 		"EnderManBehaviorMixin",
+		"FarmlandBlockMixin",
+		"IslandTickMixin",
 		"LivingEntityCombatMixin",
 		"MannequinAccessor",
 		"PlayerInteractionPacketMixin",
 		"ResolvableProfileAccessor",
+		"ServerPlayerGameModeMixin",
 		"SkyblockArrowMixin",
 		"SkyblockMenuSlotMixin"
 	],

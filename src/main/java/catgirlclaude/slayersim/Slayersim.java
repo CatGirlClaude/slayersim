@@ -26,6 +26,7 @@ import catgirlclaude.slayersim.ui.ScoreboardManager;
 import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.IslandId;
+import catgirlclaude.slayersim.world.IslandProtectionManager;
 import catgirlclaude.slayersim.world.IslandRegistry;
 import catgirlclaude.slayersim.world.PendingJoinQueue;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
@@ -63,6 +64,7 @@ public class Slayersim implements ModInitializer {
                 return;
             }
             ProfileManager.getProfile(player).setLastIslandId(island.getId());
+            IslandProtectionManager.syncPlayer(player);
             ScoreboardManager.updatePlayer(player);
             TabListManager.updatePlayer(player);
         });
@@ -125,6 +127,7 @@ public class Slayersim implements ModInitializer {
                 if (firstJoin || currentIsland != targetIsland) {
                     WarpManager.warp(player, targetWarpId);
                 }
+                IslandProtectionManager.syncPlayer(player);
                 ScoreboardManager.initPlayer(player);
                 TabListManager.initPlayer(player);
                 StatBlock latestStats = StatPipeline.getStats(player);
@@ -147,6 +150,7 @@ public class Slayersim implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.getPlayer();
             PendingJoinQueue.cancel(player.getUUID());
+            IslandProtectionManager.clearPlayer(player);
             StatPipeline.invalidate(player.getUUID());
             PlayerVitals.remove(player.getUUID());
             PlayerBuffManager.clearPlayer(player.getUUID());
@@ -172,6 +176,7 @@ public class Slayersim implements ModInitializer {
             PlayerBuffManager.tick(server);
             long tick = server.getTickCount();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                IslandProtectionManager.syncPlayer(player);
                 StatBlock stats = StatPipeline.getStats(player);
                 SkyblockProfile profile = ProfileManager.getProfile(player);
                 PlayerVitals.tick(player, stats);
