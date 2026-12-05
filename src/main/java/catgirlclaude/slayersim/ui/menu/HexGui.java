@@ -872,7 +872,7 @@ public final class HexGui {
     private static ItemStack emptyHexBorderPane() {
         Component obfuscated = obfuscatedHexTitle();
         return MenuIcons.button(
-                Items.GRAY_STAINED_GLASS_PANE,
+                Items.STAINED_GLASS_PANE.gray(),
                 obfuscated,
                 List.of(
                         MenuIcons.plain("Upgrade an item with a variety of", ChatFormatting.GRAY),
@@ -902,7 +902,7 @@ public final class HexGui {
         lore.add(MenuIcons.plain("The Hex - Your one-stop shop for", ChatFormatting.DARK_GRAY));
         lore.add(MenuIcons.plain("personal refinement!", ChatFormatting.DARK_GRAY));
         lore.add(obfuscated);
-        return MenuIcons.button(Items.PURPLE_STAINED_GLASS_PANE, obfuscated, lore);
+        return MenuIcons.button(Items.STAINED_GLASS_PANE.purple(), obfuscated, lore);
     }
 
     private static Component obfuscatedHexTitle() {

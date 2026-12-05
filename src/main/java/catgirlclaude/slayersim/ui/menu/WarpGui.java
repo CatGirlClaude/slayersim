@@ -246,7 +246,7 @@ public final class WarpGui {
         MenuIcons.addNavigationRow(gui, 5, "SkyBlock Menu", SkyblockMenuGui::open);
 
         gui.setSlot(50, MenuIcons.button(
-                advanced ? Items.LIME_DYE : Items.GRAY_DYE,
+                advanced ? Items.DYE.lime() : Items.DYE.gray(),
                 "Advanced Mode",
                 ChatFormatting.GREEN,
                 List.of(

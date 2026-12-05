@@ -228,7 +228,7 @@ public final class SkillsGui {
 
             Item icon = milestone
                     ? Items.DIAMOND_HELMET
-                    : (unlocked ? Items.LIME_STAINED_GLASS_PANE : (inProgress ? Items.YELLOW_STAINED_GLASS_PANE : Items.RED_STAINED_GLASS_PANE));
+                    : (unlocked ? Items.STAINED_GLASS_PANE.lime() : (inProgress ? Items.STAINED_GLASS_PANE.yellow() : Items.STAINED_GLASS_PANE.red()));
             int stackCount = milestone ? 1 : lvl;
             ChatFormatting nameColor = unlocked ? ChatFormatting.GREEN : (inProgress ? ChatFormatting.YELLOW : ChatFormatting.RED);
 

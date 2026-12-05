@@ -50,7 +50,7 @@ public final class TabListManager {
 
     /**
      * Mojang-signed solid #606060 gray skin (face 100% solid RGB(96,96,96), transparent hat layer)
-     * matching Hypixel's blank gray tab list avatars. The Mojang signature is required because MC 26.1
+     * matching Hypixel's blank gray tab list avatars. The Mojang signature is required because MC 26.1+
      * enforces {@code requireSecure = true} for all non-local player entries.
      */
     public static final String EMPTY_GRAY_SKIN_VALUE =

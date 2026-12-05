@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * Per-player virtual Hypixel SkyBlock sidebar scoreboard built on native MC 26.1 packets.
+ * Per-player virtual Hypixel SkyBlock sidebar scoreboard built on native MC 26.2 packets.
  */
 public final class ScoreboardManager {
 

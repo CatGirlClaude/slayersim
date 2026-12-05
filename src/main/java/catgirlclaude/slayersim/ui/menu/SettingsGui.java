@@ -216,7 +216,7 @@ public final class SettingsGui {
         ServerGui gui = new ServerGui(4, Component.literal("Personal Settings"));
 
         gui.setSlot(12, MenuIcons.button(
-                verbose ? Items.LIME_DYE : Items.GRAY_DYE,
+                verbose ? Items.DYE.lime() : Items.DYE.gray(),
                 MenuIcons.text("Verbose Combat", verbose ? ChatFormatting.GREEN : ChatFormatting.RED),
                 List.of(
                         MenuIcons.plain("Prints detailed damage formula", ChatFormatting.GRAY),

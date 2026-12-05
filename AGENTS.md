@@ -1,7 +1,7 @@
 # SlayerSim — Agent Instructions
 
 ## 1. Project Goal
-**SlayerSim** (`slayersim`) is a server-side Fabric mod for **Minecraft 26.1** acting as a singleplayer **simulator / sandbox** of selected **Hypixel SkyBlock** mechanics, focused on combat and Slayers:
+**SlayerSim** (`slayersim`) is a server-side Fabric mod for **Minecraft 26.2** acting as a singleplayer **simulator / sandbox** of selected **Hypixel SkyBlock** mechanics, focused on combat and Slayers:
 - **Game mode: Sandbox** — instant access to an item catalog, equipment configuration (reforges, enchantments, upgrades, gemstones, kill counters), Magical Power / Power Stones / Tuning Points, Pets, Skill levels, and Slayer levels (inspired by `/m7loadout` from `strad-dev/m7`), while fully supporting the normal Slayer gameplay loop (quests, Combat XP, minibosses, bosses, drops, RNG Meter) as well as quick testing shortcuts.
 - **Enderman Slayer (Voidgloom Seraph)** — Tiers I–IV,
 - **Blaze Slayer (Inferno Demonlord)** — Tiers I–IV,
@@ -14,19 +14,23 @@ The full roadmap, phase breakdown, and module structure are in [`PLAN.md`](PLAN.
 
 ---
 
-## 2. Technical Environment and Invariants (Minecraft 26.1 / Fabric)
+## 2. Technical Environment and Invariants (Minecraft 26.2 / Fabric)
 Verified against the current project skeleton (`gradle.properties`, `build.gradle`, `fabric.mod.json`):
 
-- **Minecraft**: `26.1` (**unobfuscated** — official Mojang names directly in code, no remapping and no `mappings` configuration).
-- **Fabric Loader**: `0.20.1` | **Fabric API**: `0.145.1+26.1` | **Fabric Loom**: `1.19-SNAPSHOT` (`net.fabricmc.fabric-loom`).
+- **Minecraft**: `26.2` (**unobfuscated** — official Mojang names directly in code, no remapping and no `mappings` configuration).
+- **Fabric Loader**: `0.20.1` | **Fabric API**: `0.161.1+26.2` | **Fabric Loom**: `1.19-SNAPSHOT` (`net.fabricmc.fabric-loom`).
 - **Java**: `25` (`JavaVersion.VERSION_25`, `options.release = 25`) | **Gradle**: `9.8.2`.
 - **Mod ID / base package**: `slayersim` / `catgirlclaude.slayersim` (main class: `Slayersim`).
-- **Gradle dependencies in 26.1**: use standard configurations (`implementation`, `compileOnly`, `include`), **never** deprecated `modImplementation` or `remapJar`.
-- **MC 26.1 class naming**: official Mojang names (e.g., `net.minecraft.resources.Identifier`, `ServerLevel`, `ServerPlayer`, `DataComponents`, `CompoundTag`). Do not use Yarn names (`ResourceLocation` -> `Identifier`, `ServerWorld` -> `ServerLevel`, `NbtCompound` -> `CompoundTag`).
+- **Gradle dependencies in 26.2**: use standard configurations (`implementation`, `compileOnly`, `include`), **never** deprecated `modImplementation` or `remapJar`.
+- **MC 26.2 class naming & API conventions**: official Mojang names (e.g., `net.minecraft.resources.Identifier`, `ServerLevel`, `ServerPlayer`, `DataComponents`, `CompoundTag`). Do not use Yarn names (`ResourceLocation` -> `Identifier`, `ServerWorld` -> `ServerLevel`, `NbtCompound` -> `CompoundTag`). Additionally, in MC 26.2:
+  - Vanilla entity type constants live in `EntityTypes` (e.g., `EntityTypes.ENDERMAN`, `EntityTypes.TEXT_DISPLAY`, `EntityTypes.MANNEQUIN`), not `EntityType`.
+  - Colored item families on `Items` use `ColorCollection<Item>` (e.g., `Items.DYE.lime()`, `Items.STAINED_GLASS.red()`, `Items.STAINED_GLASS_PANE.black()`).
+  - `Slime` and `MagmaCube` live in `net.minecraft.world.entity.monster.cubemob`.
+  - Client screen transitions use `minecraft.gui.setScreen(...)` (mixin target `Gui#setScreen`, not `Minecraft#setScreen`), HUD methods such as `extractDeferredSubtitles()` live on `minecraft.gui.hud`, and flat world dimensions use `registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions()`.
 
 ### Server-First Architecture, Optional Client Layer & Zero-Dependencies Principle
-- **Zero external dependencies**: the mod's only runtime dependency is `fabric-api` (plus JUnit in `testImplementation`). **Do not add** third-party libraries (e.g., SGui, Polymer, Fantasy) — build all UI and dimension mechanics using native Minecraft `26.1` + Fabric API.
-- The mod is designed for **singleplayer** (integrated server inside the Minecraft client), and **all core gameplay logic, combat, stats, items, worlds, Slayers, and in-game UI** must remain **strictly server-side** using native MC `26.1` server mechanisms. Client-side code must **never** become a backbone or hard requirement for the mod's gameplay.
+- **Zero external dependencies**: the mod's only runtime dependency is `fabric-api` (plus JUnit in `testImplementation`). **Do not add** third-party libraries (e.g., SGui, Polymer, Fantasy) — build all UI and dimension mechanics using native Minecraft `26.2` + Fabric API.
+- The mod is designed for **singleplayer** (integrated server inside the Minecraft client), and **all core gameplay logic, combat, stats, items, worlds, Slayers, and in-game UI** must remain **strictly server-side** using native MC `26.2` server mechanisms. Client-side code must **never** become a backbone or hard requirement for the mod's gameplay.
 - In `fabric.mod.json`, **`"environment": "*"` must be preserved** (setting `"server"` would block loading the mod in singleplayer!).
 - **Optional client-side layer (`client/` package)**: non-vital client-side code (`catgirlclaude.slayersim.client`, `client` entrypoint / client mixins) is permitted strictly for launcher/UX polish (e.g., revamped main title screen, `"Play SkyBlock"` entry flow) and future optional enhancements. Server-side packages must **never** import `net.minecraft.client.*`.
 - Implement all core in-game UI and visual effects exclusively via native server-side mechanisms:
@@ -46,7 +50,7 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 2. **EXACT ITEM DATA (full SkyBlock item list)**: use **`./reference/neurepo`** as the reference for exact SkyBlock item IDs, stats, lore, recipes, skull textures, and item metadata.
 3. **NEXT CHECK CODE INSPIRATION (for item/damage architecture)**: repository `https://github.com/strad-dev/m7` (architectural reference — see Section 4). Remember that `m7` targets Dungeons (Catacombs scaling), so **do not copy** dungeon multipliers or M7-specific assumptions into outside-Dungeon Slayers!
 4. **FINALLY ASK THE USER**: if an issue is ambiguous, missing from the wiki, or involves a mod design decision (e.g., exact item list, progression vs. sandbox mode, warp coordinates on provided maps) — **ask instead of guessing**.
-5. **Verify Minecraft 26.1 / Fabric APIs**: before using an uncertain MC/Fabric class signature or adding any external dependency, inspect official docs (`docs.fabricmc.net`) or decompiled Gradle sources (`./gradlew genSources`) / bytecode via `javap`.
+5. **Verify Minecraft 26.2 / Fabric APIs**: before using an uncertain MC/Fabric class signature or adding any external dependency, inspect official docs (`docs.fabricmc.net`) or decompiled Gradle sources (`./gradlew genSources`) / bytecode via `javap`.
 
 ### Local GUI Reference Captures (`reference/guis/`)
 - The workspace contains a local, untracked **`reference/guis/`** folder (ignored via `.gitignore`) with captured live Hypixel SkyBlock GUI dumps (`*.md` and `*.json`), detailing exact container sizes, titles, slot indices, vanilla item IDs, custom skull Mojang texture hashes, legacy formatting codes, lore wording, and click interactions.
@@ -56,7 +60,7 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 
 ---
 
-## 4. Architectural Conventions (Inspired by `strad-dev/m7`, Adapted to Fabric 26.1)
+## 4. Architectural Conventions (Inspired by `strad-dev/m7`, Adapted to Fabric 26.2)
 
 ### 4.1 Item System (`items/`)
 - **One file = one base item**: each custom item implements `SkyblockItem` and (optionally) capability interfaces:
@@ -102,7 +106,7 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 
 ### 4.4 Worlds and Warps (`world/`)
 - Initial islands: **Hub** (`slayersim:hub`), **The End** (`slayersim:the_end`), **Crimson Isle** (`slayersim:crimson_isle`). The architecture must make adding more islands straightforward.
-- Island maps come from Anvil region files (`r.X.Z.mca`) extracted by the author from the **Bobby** mod (MC `26.1`). When importing, copy only `*.mca` files (ignore `.meta` and `last_access`) and never modify the source directory.
+- Island maps come from Anvil region files (`r.X.Z.mca`) extracted by the author from the **Bobby** mod (MC `26.1+`). When importing, copy only `*.mca` files (ignore `.meta` and `last_access`) and never modify the source directory.
 - Every island dimension **must use a void generator** with the matching `dimension_type` (Overworld for Hub, End for The End, Nether for Crimson Isle) so vanilla terrain never generates outside the `.mca` chunks.
 - Manage worlds as separate dimensions (`ServerLevel`) with a configurable registry of islands, sub-areas (bounding boxes for scoreboard location names and mob spawners), and warps.
 - Every warp must work both via `/warp <name>` and via registered prefixless aliases (e.g., `/end`, `/hub`, `/crimson`, `/sepulture`).
@@ -124,4 +128,4 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 - **Code hygiene**:
   - Do not leave dead template code behind (`ExampleMixin` must be removed once real mixins are added).
   - Keep mixins minimal and surgical (prefer Fabric API events when sufficient; use mixins only where Fabric API lacks a hook, such as intercepting the full damage pipeline or ticking/equipment hooks).
-  - Do not add external dependencies without checking Minecraft `26.1` compatibility and getting user approval.
+  - Do not add external dependencies without checking Minecraft `26.2` compatibility and getting user approval.

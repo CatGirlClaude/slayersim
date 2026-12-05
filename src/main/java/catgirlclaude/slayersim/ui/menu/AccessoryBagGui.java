@@ -104,7 +104,7 @@ public final class AccessoryBagGui {
                         : MenuIcons.plain("Click to select power!", ChatFormatting.YELLOW));
             }
 
-            Item item = selected ? Items.LIME_STAINED_GLASS_PANE : iconForPower(stone);
+            Item item = selected ? Items.STAINED_GLASS_PANE.lime() : iconForPower(stone);
             ItemStack powerButton = MenuIcons.button(
                     item,
                     MenuIcons.text(stone.getDisplayName(), ChatFormatting.GREEN),

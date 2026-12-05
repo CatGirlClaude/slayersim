@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Definition of a server-side SkyBlock NPC rendered via a native MC 26.1 {@code Mannequin}.
+ * Definition of a server-side SkyBlock NPC rendered via a native MC 26.2 {@code Mannequin}.
  */
 public record SkyblockNpc(
         String id,

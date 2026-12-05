@@ -150,11 +150,11 @@ public final class CentauriSkillsGui {
         ));
 
         // Row 1: Relative level adjustments
-        setLevelDeltaButton(gui, profile, skill, 10, -10, Items.RED_STAINED_GLASS, ChatFormatting.RED);
-        setLevelDeltaButton(gui, profile, skill, 11, -5, Items.ORANGE_STAINED_GLASS, ChatFormatting.GOLD);
-        setLevelDeltaButton(gui, profile, skill, 12, -1, Items.YELLOW_STAINED_GLASS, ChatFormatting.YELLOW);
-        setLevelDeltaButton(gui, profile, skill, 14, 1, Items.LIME_STAINED_GLASS, ChatFormatting.GREEN);
-        setLevelDeltaButton(gui, profile, skill, 15, 5, Items.GREEN_STAINED_GLASS, ChatFormatting.DARK_GREEN);
+        setLevelDeltaButton(gui, profile, skill, 10, -10, Items.STAINED_GLASS.red(), ChatFormatting.RED);
+        setLevelDeltaButton(gui, profile, skill, 11, -5, Items.STAINED_GLASS.orange(), ChatFormatting.GOLD);
+        setLevelDeltaButton(gui, profile, skill, 12, -1, Items.STAINED_GLASS.yellow(), ChatFormatting.YELLOW);
+        setLevelDeltaButton(gui, profile, skill, 14, 1, Items.STAINED_GLASS.lime(), ChatFormatting.GREEN);
+        setLevelDeltaButton(gui, profile, skill, 15, 5, Items.STAINED_GLASS.green(), ChatFormatting.DARK_GREEN);
         setLevelDeltaButton(gui, profile, skill, 16, 10, Items.EMERALD_BLOCK, ChatFormatting.AQUA);
 
         // Row 2: Direct level presets

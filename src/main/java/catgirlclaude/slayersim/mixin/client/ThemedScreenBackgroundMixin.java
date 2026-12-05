@@ -39,7 +39,7 @@ public abstract class ThemedScreenBackgroundMixin {
     ) {
         if (!this.isInGameUi() && MenuThemeManager.shouldApplyCustomTheme(this.minecraft)) {
             MenuThemeManager.renderSharedBackground(guiGraphics, this.width, this.height, mouseX, mouseY, true);
-            this.minecraft.gui.extractDeferredSubtitles();
+            this.minecraft.gui.hud.extractDeferredSubtitles();
             ci.cancel();
         }
     }

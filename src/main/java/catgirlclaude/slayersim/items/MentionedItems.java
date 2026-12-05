@@ -81,8 +81,8 @@ final class MentionedItems {
         material("STRING", "String", Items.STRING, Rarity.COMMON, false, "", COLLECTION_ONLY);
         material("ENCHANTED_STRING", "Enchanted String", Items.STRING, Rarity.UNCOMMON, true, "", COLLECTION_ONLY);
 
-        material("INK_SACK-2", "Cactus Green", Items.GREEN_DYE, Rarity.COMMON, false, "", List.of());
-        material("ENCHANTED_CACTUS_GREEN", "Enchanted Cactus Green", Items.GREEN_DYE, Rarity.UNCOMMON, true, "", BREWING_AND_COLLECTION);
+        material("INK_SACK-2", "Cactus Green", Items.DYE.green(), Rarity.COMMON, false, "", List.of());
+        material("ENCHANTED_CACTUS_GREEN", "Enchanted Cactus Green", Items.DYE.green(), Rarity.UNCOMMON, true, "", BREWING_AND_COLLECTION);
         material("ENCHANTED_CACTUS", "Enchanted Cactus", Items.CACTUS, Rarity.RARE, true, "", BREWING_AND_COLLECTION);
 
         material("WHEAT", "Wheat", Items.WHEAT, Rarity.COMMON, false, "", COLLECTION_ONLY);

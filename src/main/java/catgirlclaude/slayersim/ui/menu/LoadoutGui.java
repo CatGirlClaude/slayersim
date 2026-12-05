@@ -161,7 +161,7 @@ public final class LoadoutGui {
             ItemStack item = eq.getEquipment(eqTypes[i]);
             gui.setSlot(1 + i, 1,
                     item.isEmpty()
-                            ? MenuIcons.button(Items.LIGHT_GRAY_STAINED_GLASS_PANE, EQ_LABELS[i], ChatFormatting.GRAY,
+                            ? MenuIcons.button(Items.STAINED_GLASS_PANE.lightGray(), EQ_LABELS[i], ChatFormatting.GRAY,
                                     List.of(MenuIcons.plain("Click to view Equipment!", ChatFormatting.YELLOW)))
                             : item.copy(),
                     (p, s, a) -> EquipmentGui.open(p));
@@ -172,7 +172,7 @@ public final class LoadoutGui {
             ItemStack item = player.getItemBySlot(EquipmentStorage.ARMOR_SLOTS[i]);
             gui.setSlot(1 + i, 2,
                     item.isEmpty()
-                            ? MenuIcons.button(Items.LIGHT_GRAY_STAINED_GLASS_PANE, ARMOR_LABELS[i], ChatFormatting.GRAY,
+                            ? MenuIcons.button(Items.STAINED_GLASS_PANE.lightGray(), ARMOR_LABELS[i], ChatFormatting.GRAY,
                                     List.of(MenuIcons.plain("Click to open Armor Sets!", ChatFormatting.YELLOW)))
                             : item.copy(),
                     (p, s, a) -> WardrobeGui.open(p, 0));
@@ -190,7 +190,7 @@ public final class LoadoutGui {
                         ),
                         List.of(MenuIcons.plain("Click to open Pets!", ChatFormatting.YELLOW)),
                         false))
-                .orElseGet(() -> MenuIcons.button(Items.LIGHT_GRAY_STAINED_GLASS_PANE, "No Active Pet", ChatFormatting.GRAY,
+                .orElseGet(() -> MenuIcons.button(Items.STAINED_GLASS_PANE.lightGray(), "No Active Pet", ChatFormatting.GRAY,
                         List.of(MenuIcons.plain("Click to open Pets!", ChatFormatting.YELLOW)))),
                 (p, s, a) -> PetsGui.open(p));
 
@@ -273,7 +273,7 @@ public final class LoadoutGui {
                         MenuIcons.plain("before you can equip it!", ChatFormatting.RED)
                 );
                 gui.setSlot(slot, MenuIcons.button(
-                        Items.GRAY_DYE,
+                        Items.DYE.gray(),
                         "Loadout " + displayNum,
                         ChatFormatting.GREEN,
                         emptyLore
@@ -313,20 +313,20 @@ public final class LoadoutGui {
         for (int i = 0; i < EquipmentStorage.EQUIPMENT_SLOTS; i++) {
             ItemStack item = preset.equipment().get(i);
             gui.setSlot(1 + i, 1, item.isEmpty()
-                    ? MenuIcons.button(Items.LIGHT_GRAY_STAINED_GLASS_PANE, EQ_LABELS[i], ChatFormatting.GRAY, List.of())
+                    ? MenuIcons.button(Items.STAINED_GLASS_PANE.lightGray(), EQ_LABELS[i], ChatFormatting.GRAY, List.of())
                     : item.copy());
         }
         for (int i = 0; i < EquipmentStorage.ARMOR_PIECES; i++) {
             ItemStack item = preset.armor().get(i);
             gui.setSlot(1 + i, 2, item.isEmpty()
-                    ? MenuIcons.button(Items.LIGHT_GRAY_STAINED_GLASS_PANE, ARMOR_LABELS[i], ChatFormatting.GRAY, List.of())
+                    ? MenuIcons.button(Items.STAINED_GLASS_PANE.lightGray(), ARMOR_LABELS[i], ChatFormatting.GRAY, List.of())
                     : item.copy());
         }
 
         String petName = preset.activePetId().map(PetsGui::displayName).orElse("None");
         gui.setSlot(21, preset.activePetId()
                 .map(petId -> MenuIcons.texturedHead(PetsGui.textureHash(petId), petName, ChatFormatting.GOLD, List.of()))
-                .orElseGet(() -> MenuIcons.button(Items.LIGHT_GRAY_STAINED_GLASS_PANE, "No Pet", ChatFormatting.GRAY, List.of())));
+                .orElseGet(() -> MenuIcons.button(Items.STAINED_GLASS_PANE.lightGray(), "No Pet", ChatFormatting.GRAY, List.of())));
 
         gui.setSlot(23, MenuIcons.texturedHead(MenuIcons.TEX_HOTM, "Heart of the Mountain Slot", ChatFormatting.GREEN,
                 List.of(

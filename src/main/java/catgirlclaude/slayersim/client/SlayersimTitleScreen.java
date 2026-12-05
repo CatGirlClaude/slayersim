@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -51,14 +52,14 @@ public final class SlayersimTitleScreen extends Screen {
         this.addRenderableWidget(new ThemedMenuButton(
                 leftX, topY + 30, buttonWidth, 20,
                 Component.literal("Singleplayer"),
-                button -> this.minecraft.setScreen(new SelectWorldScreen(this)),
+                button -> this.minecraft.gui.setScreen(new SelectWorldScreen(this)),
                 false
         ));
 
         this.addRenderableWidget(new ThemedMenuButton(
                 leftX, topY + 56, buttonWidth, 20,
                 Component.literal("Options"),
-                button -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options, false)),
+                button -> this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options, false)),
                 false
         ));
 
@@ -82,7 +83,7 @@ public final class SlayersimTitleScreen extends Screen {
         }
         String folder = SkyblockWorldScope.DEDICATED_WORLD_FOLDER;
         if (this.minecraft.getLevelSource().levelExists(folder)) {
-            this.minecraft.createWorldOpenFlows().openWorld(folder, () -> this.minecraft.setScreen(this));
+            this.minecraft.createWorldOpenFlows().openWorld(folder, () -> this.minecraft.gui.setScreen(this));
             return;
         }
         LevelSettings settings = new LevelSettings(
@@ -97,7 +98,7 @@ public final class SlayersimTitleScreen extends Screen {
                 folder,
                 settings,
                 worldOptions,
-                WorldPresets::createFlatWorldDimensions,
+                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
                 this
         );
     }

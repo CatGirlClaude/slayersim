@@ -197,7 +197,7 @@ public class ServerGui {
     public static final TooltipDisplay HIDDEN_TOOLTIP = new TooltipDisplay(true, new LinkedHashSet<>());
 
     public static ItemStack glassPaneFiller() {
-        return hiddenTooltipPane(Items.BLACK_STAINED_GLASS_PANE);
+        return hiddenTooltipPane(Items.STAINED_GLASS_PANE.black());
     }
 
     public static ItemStack hiddenTooltipPane(Item item) {

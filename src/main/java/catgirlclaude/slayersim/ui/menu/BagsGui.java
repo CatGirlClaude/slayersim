@@ -132,7 +132,7 @@ public final class BagsGui {
 
         // Slot 24: Time Pocket
         gui.setSlot(24, MenuIcons.button(
-                Items.GRAY_DYE,
+                Items.DYE.gray(),
                 "Time Pocket",
                 ChatFormatting.RED,
                 List.of(

@@ -173,7 +173,7 @@ public final class PetsGui {
         ));
 
         gui.setSlot(7, MenuIcons.button(
-                Items.YELLOW_DYE,
+                Items.DYE.yellow(),
                 "Exp Sharing",
                 ChatFormatting.GOLD,
                 List.of(

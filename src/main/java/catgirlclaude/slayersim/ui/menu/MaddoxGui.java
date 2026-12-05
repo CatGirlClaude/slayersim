@@ -96,7 +96,7 @@ public final class MaddoxGui {
         }
 
         gui.setSlot(28, MenuIcons.button(
-                Items.GRAY_DYE,
+                Items.DYE.gray(),
                 "Auto-Slayer",
                 ChatFormatting.AQUA,
                 List.of(

@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.combat.MobHealthManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 
@@ -82,9 +83,9 @@ public enum SkyblockMobType {
      */
     public EntityType<? extends LivingEntity> getEntityType() {
         return switch (this) {
-            case ENDERMAN, ZEALOT, ZEALOT_BRUISER, VOIDLING_FANATIC, VOIDLING_EXTREMIST -> EntityType.ENDERMAN;
-            case BLAZE, SMOLDERING_BLAZE, MILLENIA_AGED_BLAZE -> EntityType.BLAZE;
-            case WITHER_SPECTRE -> EntityType.WITHER_SKELETON;
+            case ENDERMAN, ZEALOT, ZEALOT_BRUISER, VOIDLING_FANATIC, VOIDLING_EXTREMIST -> EntityTypes.ENDERMAN;
+            case BLAZE, SMOLDERING_BLAZE, MILLENIA_AGED_BLAZE -> EntityTypes.BLAZE;
+            case WITHER_SPECTRE -> EntityTypes.WITHER_SKELETON;
         };
     }
 

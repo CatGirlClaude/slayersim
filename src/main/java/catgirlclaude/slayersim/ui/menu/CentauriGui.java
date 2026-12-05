@@ -458,7 +458,7 @@ public final class CentauriGui {
 
         boolean verbose = profile.isVerboseCombat();
         gui.setSlot(41, MenuIcons.button(
-                verbose ? Items.LIME_DYE : Items.GRAY_DYE,
+                verbose ? Items.DYE.lime() : Items.DYE.gray(),
                 MenuIcons.text("Verbose Combat", verbose ? ChatFormatting.GREEN : ChatFormatting.RED),
                 List.of(
                         MenuIcons.plain("Toggle damage math breakdown in chat.", ChatFormatting.GRAY),

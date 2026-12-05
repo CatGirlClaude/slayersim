@@ -9,7 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Vector3f;
 
@@ -54,7 +54,7 @@ public final class DamageNumbers {
         double offsetY = target.getBbHeight() * 0.65 + rng.nextDouble() * 0.45;
         double offsetZ = (rng.nextDouble() - 0.5) * 0.8;
 
-        Display.TextDisplay display = new Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
+        Display.TextDisplay display = new Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level);
         display.setPos(target.getX() + offsetX, target.getY() + offsetY, target.getZ() + offsetZ);
         display.setText(formatNumber(result.finalDamage(), result.type(), result.critical()));
         display.setBillboardConstraints(Display.BillboardConstraints.CENTER);

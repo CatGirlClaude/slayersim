@@ -324,14 +324,14 @@ public final class SandboxCatalogGui {
         if (entry.dungeonMobArmor()) {
             // Row 3: Dungeon Stat Boost (0% - 50%) and Floor of Origin
             gui.setSlot(28, MenuIcons.button(
-                    Items.RED_STAINED_GLASS,
+                    Items.STAINED_GLASS.red(),
                     "-10% Stat Boost",
                     ChatFormatting.RED,
                     List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
             ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost - 10, activeFloor));
 
             gui.setSlot(29, MenuIcons.button(
-                    Items.ORANGE_STAINED_GLASS,
+                    Items.STAINED_GLASS.orange(),
                     "-1% Stat Boost",
                     ChatFormatting.GOLD,
                     List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
@@ -355,7 +355,7 @@ public final class SandboxCatalogGui {
             });
 
             gui.setSlot(31, MenuIcons.button(
-                    Items.LIME_STAINED_GLASS,
+                    Items.STAINED_GLASS.lime(),
                     "+1% Stat Boost",
                     ChatFormatting.GREEN,
                     List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))

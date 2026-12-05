@@ -65,7 +65,7 @@ public final class EquipmentGui {
             int row = 1 + i;
             if (equipped.isEmpty()) {
                 gui.setSlot(row, 1, MenuIcons.button(
-                        Items.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        Items.STAINED_GLASS_PANE.lightGray(),
                         "Empty Equipment Slot",
                         ChatFormatting.GRAY,
                         List.of(
@@ -95,7 +95,7 @@ public final class EquipmentGui {
             ItemStack worn = player.getItemBySlot(armorSlot);
             if (worn.isEmpty()) {
                 gui.setSlot(1 + i, 2, MenuIcons.button(
-                        Items.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        Items.STAINED_GLASS_PANE.lightGray(),
                         "Empty Armor Slot",
                         ChatFormatting.GRAY,
                         List.of(
@@ -153,7 +153,7 @@ public final class EquipmentGui {
             ), (p, s, a) -> PetsGui.open(p));
         } else {
             gui.setSlot(47, MenuIcons.button(
-                    Items.LIGHT_GRAY_STAINED_GLASS_PANE,
+                    Items.STAINED_GLASS_PANE.lightGray(),
                     "No Active Pet",
                     ChatFormatting.GRAY,
                     List.of(
@@ -533,7 +533,7 @@ public final class EquipmentGui {
                             Component.empty(),
                             MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                     )),
-                    statCard(Items.RED_DYE, Stat.FEROCITY, fero, List.of(
+                    statCard(Items.DYE.red(), Stat.FEROCITY, fero, List.of(
                             MenuIcons.plain("Ferocity grants percent chance to", ChatFormatting.GRAY),
                             MenuIcons.plain("double-strike enemies. Increments of", ChatFormatting.GRAY),
                             MenuIcons.plain("100 increases the base number of", ChatFormatting.GRAY),

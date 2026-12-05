@@ -29,15 +29,15 @@ public final class WardrobeGui {
     private static final int TOTAL_PAGES = 3;
     private static final String[] PIECE_NAMES = {"Helmet", "Chestplate", "Leggings", "Boots"};
     private static final Item[] COLUMN_PANES = {
-            Items.RED_STAINED_GLASS_PANE,
-            Items.ORANGE_STAINED_GLASS_PANE,
-            Items.YELLOW_STAINED_GLASS_PANE,
-            Items.LIME_STAINED_GLASS_PANE,
-            Items.GREEN_STAINED_GLASS_PANE,
-            Items.LIGHT_BLUE_STAINED_GLASS_PANE,
-            Items.BLUE_STAINED_GLASS_PANE,
-            Items.PURPLE_STAINED_GLASS_PANE,
-            Items.PINK_STAINED_GLASS_PANE
+            Items.STAINED_GLASS_PANE.red(),
+            Items.STAINED_GLASS_PANE.orange(),
+            Items.STAINED_GLASS_PANE.yellow(),
+            Items.STAINED_GLASS_PANE.lime(),
+            Items.STAINED_GLASS_PANE.green(),
+            Items.STAINED_GLASS_PANE.lightBlue(),
+            Items.STAINED_GLASS_PANE.blue(),
+            Items.STAINED_GLASS_PANE.purple(),
+            Items.STAINED_GLASS_PANE.pink()
     };
 
     private WardrobeGui() {
@@ -78,14 +78,14 @@ public final class WardrobeGui {
                 );
                 for (int pieceIdx = 0; pieceIdx < EquipmentStorage.ARMOR_PIECES; pieceIdx++) {
                     gui.setSlot(pieceIdx, col, MenuIcons.button(
-                            Items.BLACK_STAINED_GLASS_PANE,
+                            Items.STAINED_GLASS_PANE.black(),
                             "Slot " + slotNum + " Locked",
                             ChatFormatting.RED,
                             lockedLore
                     ));
                 }
                 gui.setSlot(4, col, MenuIcons.button(
-                        Items.RED_DYE,
+                        Items.DYE.red(),
                         MenuIcons.line(
                                 MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                                 MenuIcons.text(" Locked", ChatFormatting.RED)
@@ -150,7 +150,7 @@ public final class WardrobeGui {
             Component title;
             List<Component> lore;
             if (isEquipped) {
-                dye = Items.LIME_DYE;
+                dye = Items.DYE.lime();
                 title = MenuIcons.line(
                         MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                         MenuIcons.text(" Equipped", ChatFormatting.GREEN)
@@ -161,7 +161,7 @@ public final class WardrobeGui {
                         MenuIcons.plain("Click to unequip!", ChatFormatting.YELLOW)
                 );
             } else if (!empty) {
-                dye = Items.GRAY_DYE;
+                dye = Items.DYE.gray();
                 title = MenuIcons.line(
                         MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                         MenuIcons.text(" Ready", ChatFormatting.GREEN)
@@ -172,7 +172,7 @@ public final class WardrobeGui {
                         MenuIcons.plain("Click to equip!", ChatFormatting.YELLOW)
                 );
             } else {
-                dye = Items.GRAY_DYE;
+                dye = Items.DYE.gray();
                 title = MenuIcons.line(
                         MenuIcons.text("Slot " + slotNum + ":", ChatFormatting.WHITE),
                         MenuIcons.text(" Empty", ChatFormatting.DARK_GRAY)
