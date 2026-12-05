@@ -95,7 +95,7 @@ public final class JaxShopGui {
         swapperButton.set(DataComponents.TOOLTIP_STYLE, Rarity.UNCOMMON.getTooltipStyleId());
         gui.setSlot(10, swapperButton, (p, s, a) -> {
             if (profile.getPurse() + 1e-6 < 1_000.0) {
-                p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need 1,000 Coins (use /centauri).", ChatFormatting.RED));
+                p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need 1,000 Coins.", ChatFormatting.RED));
                 return;
             }
             profile.setPurse(Math.max(0.0, profile.getPurse() - 1_000.0));
@@ -157,7 +157,7 @@ public final class JaxShopGui {
                         SkyblockItem reqItem = ItemRegistry.get(reqId);
                         String reqName = reqItem != null ? reqItem.getDisplayName() : reqId;
                         p.sendSystemMessage(MenuIcons.plain(
-                                "You need " + type.getCostItemAmountPer64() + "x " + reqName + " (grab from /centauri)!",
+                                "You need " + type.getCostItemAmountPer64() + "x " + reqName + "!",
                                 ChatFormatting.RED
                         ));
                         return;
@@ -165,7 +165,7 @@ public final class JaxShopGui {
                 } else {
                     bought = buyArrows(profile, type, requested);
                     if (bought <= 0) {
-                        p.sendSystemMessage(MenuIcons.plain("Not enough coins! Need coins? Open Centauri (/centauri).", ChatFormatting.RED));
+                        p.sendSystemMessage(MenuIcons.plain("You don't have enough coins!", ChatFormatting.RED));
                         return;
                     }
                 }
@@ -183,8 +183,8 @@ public final class JaxShopGui {
                 "Sell Item",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Click items in your inventory to", ChatFormatting.GRAY),
-                        MenuIcons.plain("sell them to this Shop!", ChatFormatting.GRAY)
+                        MenuIcons.plain("Click items in your inventory to sell", ChatFormatting.GRAY),
+                        MenuIcons.plain("them to this Shop!", ChatFormatting.GRAY)
                 )
         ));
 

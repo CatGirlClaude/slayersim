@@ -30,7 +30,16 @@ public final class SettingsGui {
                 ChatFormatting.GREEN,
                 List.of(
                         MenuIcons.plain("General settings related to your", ChatFormatting.GRAY),
-                        MenuIcons.plain("gameplay experience.", ChatFormatting.GRAY),
+                        MenuIcons.plain("experience.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Includes:", ChatFormatting.GRAY),
+                        includeItem(false, "Double Tap to Drop"),
+                        includeItem(true, "Profile Viewer"),
+                        includeItem(true, "Player Trading"),
+                        includeItem(true, "Weather Visuals & Audio"),
+                        includeItem(false, "Inventory Full Notifications"),
+                        includeItem(false, "Pickup Arrows with Full Quiver"),
+                        includeItem(false, "Confirm breaking ungrown Mutations"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -41,8 +50,18 @@ public final class SettingsGui {
                 "Comms Settings",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Settings related to player", ChatFormatting.GRAY),
-                        MenuIcons.plain("communication and invites.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Tweak notifications and invites you", ChatFormatting.GRAY),
+                        MenuIcons.plain("get from other players.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Includes:", ChatFormatting.GRAY),
+                        includeItem(true, "Death Messages"),
+                        includeItem(true, "Guesting Invites"),
+                        includeItem(true, "Guesting Notifications"),
+                        includeItem(true, "Co-op Invites"),
+                        includeItem(true, "Co-op Travel Notifications"),
+                        includeItem(true, "Bid Notifications"),
+                        includeItem(true, "Outbid Notifications"),
+                        includeItem(true, "Fill Notifications"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -53,8 +72,16 @@ public final class SettingsGui {
                 "User Interface Settings",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Customize menus and overlays", ChatFormatting.GRAY),
-                        MenuIcons.plain("across SkyBlock.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Tweak how information is displayed to", ChatFormatting.GRAY),
+                        MenuIcons.plain("you.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Includes:", ChatFormatting.GRAY),
+                        includeItem(true, "Player List Info"),
+                        includeItem(true, "Skill Numerals"),
+                        includeItem(true, "Dynamic Slayer Sidebar"),
+                        includeItem(true, "SkyBlock Levels in Chat"),
+                        includeItem(false, "Zones in Action Bar"),
+                        includeItem(true, "Advanced Supercraft"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -65,8 +92,13 @@ public final class SettingsGui {
                 "Fishing Settings",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Configure fishing notifications", ChatFormatting.GRAY),
-                        MenuIcons.plain("and Sea Creature settings.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Tweak settings related to fishing.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Includes:", ChatFormatting.GRAY),
+                        includeItem(false, "Sea Creature Chat"),
+                        includeItem(true, "Fishing Status Holograms"),
+                        includeItem(true, "Fishing Timer"),
+                        includeItem(false, "Fishing Sound"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -78,8 +110,15 @@ public final class SettingsGui {
                 "Sounds Settings",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Adjust SkyBlock sound effects", ChatFormatting.GRAY),
-                        MenuIcons.plain("and chimes.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Edit details about music and sounds", ChatFormatting.GRAY),
+                        MenuIcons.plain("that you hear.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Includes:", ChatFormatting.GRAY),
+                        includeItem(false, "Play Music"),
+                        includeItem(false, "Ability Cooldown Sounds"),
+                        includeItem(true, "Rare Drop Sounds"),
+                        includeItem(true, "Menu Sounds"),
+                        includeItem(true, "Ferocity Sounds"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -90,8 +129,17 @@ public final class SettingsGui {
                 "Chat Settings",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Configure chat messages and", ChatFormatting.GRAY),
-                        MenuIcons.plain("ability alerts.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Tweak chat feedback messages you", ChatFormatting.GRAY),
+                        MenuIcons.plain("get from certain items.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Includes:", ChatFormatting.GRAY),
+                        includeItem(false, "Ability Chat"),
+                        includeItem(false, "Ability Cooldown Chat"),
+                        includeItem(true, "Pristine Chat"),
+                        includeItem(true, "Compact Chat"),
+                        includeItem(true, "Auto-Recombobulator Chat"),
+                        includeItem(true, "Sack Notifications"),
+                        includeItem(false, "Fire Sale Notifications"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -102,8 +150,14 @@ public final class SettingsGui {
                 "API Settings",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Configure external API access", ChatFormatting.GRAY),
-                        MenuIcons.plain("for your SkyBlock profile.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Edit settings regarding third-party", ChatFormatting.GRAY),
+                        MenuIcons.plain("access to your SkyBlock profile.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("The Hypixel API lets apps and", ChatFormatting.GRAY),
+                        MenuIcons.plain("websites display your player info", ChatFormatting.GRAY),
+                        MenuIcons.plain("and games progress.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("API settings apply to your current profile only!", ChatFormatting.AQUA),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -117,6 +171,9 @@ public final class SettingsGui {
                         MenuIcons.plain("Edit SkyBlock settings regarding", ChatFormatting.GRAY),
                         MenuIcons.plain("your island.", ChatFormatting.GRAY),
                         Component.empty(),
+                        MenuIcons.plain("Island settings are shared with your", ChatFormatting.AQUA),
+                        MenuIcons.plain("co-op partners!", ChatFormatting.AQUA),
+                        Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
         ));
@@ -127,8 +184,7 @@ public final class SettingsGui {
                 "Island Management",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Manage visitors, co-op members,", ChatFormatting.GRAY),
-                        MenuIcons.plain("and Private Island rules.", ChatFormatting.GRAY),
+                        MenuIcons.plain("View and manage island settings!", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -141,8 +197,8 @@ public final class SettingsGui {
                 "Tablist Widgets",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Customize widgets displayed on", ChatFormatting.GRAY),
-                        MenuIcons.plain("the 4x20 SkyBlock Tab List.", ChatFormatting.GRAY),
+                        MenuIcons.plain("View and manage Tablist Widget", ChatFormatting.GRAY),
+                        MenuIcons.plain("settings.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
@@ -183,7 +239,7 @@ public final class SettingsGui {
                 MenuIcons.text("Free-Hex Mode", ChatFormatting.LIGHT_PURPLE),
                 List.of(
                         MenuIcons.plain("Bypass coin & material costs in", ChatFormatting.GRAY),
-                        MenuIcons.plain("The Hex (/hex).", ChatFormatting.GRAY),
+                        MenuIcons.plain("The Hex.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.kv("Status",
                                 freeHex ? SkyblockIcons.CHECK + " Enabled" : SkyblockIcons.CROSS + " Disabled",
@@ -200,5 +256,13 @@ public final class SettingsGui {
         MenuIcons.addNavigationRow(gui, 3, "Settings", SettingsGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    private static Component includeItem(boolean enabled, String label) {
+        return MenuIcons.line(
+                MenuIcons.text((enabled ? SkyblockIcons.CHECK : SkyblockIcons.CROSS) + " ",
+                        enabled ? ChatFormatting.GREEN : ChatFormatting.RED),
+                MenuIcons.text(label, ChatFormatting.GRAY)
+        );
     }
 }
