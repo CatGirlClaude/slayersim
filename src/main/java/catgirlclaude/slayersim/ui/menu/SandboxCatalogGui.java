@@ -109,27 +109,7 @@ public final class SandboxCatalogGui {
                     : null;
 
             ItemStack preview = item.createItemStack();
-            if (family != null) {
-                List<SkyblockItem> tiers = family.resolveItems();
-                List<String> tierNames = tiers.stream().map(SkyblockItem::getDisplayName).toList();
-                appendPreviewLore(preview, List.of(
-                        Component.empty(),
-                        MenuIcons.plain("Upgraded Versions: " + String.join(", ", tierNames), ChatFormatting.AQUA),
-                        Component.empty(),
-                        MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Choose upgraded version", ChatFormatting.LIGHT_PURPLE),
-                        MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD)
-                ));
-            } else {
-                List<Component> hints = new ArrayList<>();
-                hints.add(Component.empty());
-                hints.add(MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW));
-                if (item.isStackable()) {
-                    hints.add(MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA));
-                }
-                hints.add(MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD));
-                appendPreviewLore(preview, hints);
-            }
+            appendPreviewLore(preview, buildCategoryPreviewHints(item, family));
 
             gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
                 if (family != null && action == ServerGui.ClickAction.RIGHT) {
@@ -428,6 +408,25 @@ public final class SandboxCatalogGui {
             default -> Items.CHEST;
         };
         return MenuIcons.button(icon, cat.getDisplayName(), ChatFormatting.LIGHT_PURPLE, lore);
+    }
+
+    static List<Component> buildCategoryPreviewHints(SkyblockItem item, UpgradeFamily family) {
+        if (family != null) {
+            return List.of(
+                    Component.empty(),
+                    MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
+                    MenuIcons.plain("Right-Click: Choose upgraded version", ChatFormatting.LIGHT_PURPLE),
+                    MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD)
+            );
+        }
+        List<Component> hints = new ArrayList<>();
+        hints.add(Component.empty());
+        hints.add(MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW));
+        if (item != null && item.isStackable()) {
+            hints.add(MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA));
+        }
+        hints.add(MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD));
+        return hints;
     }
 
     private static void appendPreviewLore(ItemStack stack, List<Component> extra) {

@@ -115,7 +115,7 @@ public final class CatalogModel {
             new UpgradeFamily("sand", "Sand", List.of("SAND", "ENCHANTED_SAND")),
             new UpgradeFamily("gunpowder", "Gunpowder", List.of("SULPHUR", "ENCHANTED_GUNPOWDER", "ENCHANTED_FIREWORK_ROCKET")),
             new UpgradeFamily("string", "String", List.of("STRING", "ENCHANTED_STRING")),
-            new UpgradeFamily("cactus", "Cactus Green", List.of("INK_SACK-2", "ENCHANTED_CACTUS_GREEN", "ENCHANTED_CACTUS"))
+            new UpgradeFamily("cactus", "Cactus", List.of("CACTUS", "ENCHANTED_CACTUS_GREEN", "ENCHANTED_CACTUS"))
     );
 
     private static final Map<String, UpgradeFamily> ITEM_ID_TO_FAMILY = buildFamilyLookup();

@@ -29,6 +29,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CatalogModelTest {
@@ -143,5 +144,36 @@ class CatalogModelTest {
 
         occupied[SkyblockMenuItem.HOTBAR_SLOT] = true;
         assertEquals(34, CatalogModel.countEmptyInventorySlotsExcludingMenu(occupied));
+    }
+
+    @Test
+    void cactusUpgradeFamilyStartsFromCactusAndCatalogHintsOmitUpgradedVersionsSummary() {
+        SkyblockItem cactus = ItemRegistry.get("CACTUS");
+        assertNotNull(cactus);
+        assertEquals("Cactus", cactus.getDisplayName());
+        assertEquals(Items.CACTUS, cactus.getVanillaItem());
+        assertEquals(Rarity.COMMON, cactus.getBaseRarity());
+        assertNull(ItemRegistry.get("INK_SACK-2"));
+
+        UpgradeFamily cactusFamily = CatalogModel.findUpgradeFamily("CACTUS");
+        assertNotNull(cactusFamily);
+        assertEquals("Cactus", cactusFamily.displayName());
+        assertEquals(List.of("CACTUS", "ENCHANTED_CACTUS_GREEN", "ENCHANTED_CACTUS"), cactusFamily.itemIds());
+        assertEquals(cactusFamily, CatalogModel.findUpgradeFamily("ENCHANTED_CACTUS_GREEN"));
+        assertEquals(cactusFamily, CatalogModel.findUpgradeFamily("ENCHANTED_CACTUS"));
+        assertEquals(3, cactusFamily.resolveItems().size());
+
+        List<SkyblockItem> items = CatalogModel.getItemsForCategory(CatalogCategory.ITEMS);
+        assertTrue(items.stream().anyMatch(i -> i.getSkyblockId().equals("CACTUS")));
+        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CACTUS_GREEN")));
+        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CACTUS")));
+        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("INK_SACK-2")));
+
+        List<String> familyHints = SandboxCatalogGui.buildCategoryPreviewHints(cactus, cactusFamily).stream()
+                .map(Component::getString)
+                .toList();
+        assertFalse(familyHints.stream().anyMatch(line -> line.contains("Upgraded Versions")),
+                "Category preview lore must not list Upgraded Versions");
+        assertTrue(familyHints.stream().anyMatch(line -> line.contains("Choose upgraded version")));
     }
 }
