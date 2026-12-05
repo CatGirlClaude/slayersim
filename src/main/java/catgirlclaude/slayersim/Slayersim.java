@@ -25,6 +25,7 @@ import catgirlclaude.slayersim.ui.ActionBarManager;
 import catgirlclaude.slayersim.ui.ScoreboardManager;
 import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
+import catgirlclaude.slayersim.world.BreakableBlockManager;
 import catgirlclaude.slayersim.world.IslandId;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
 import catgirlclaude.slayersim.world.IslandRegistry;
@@ -64,6 +65,7 @@ public class Slayersim implements ModInitializer {
                 return;
             }
             ProfileManager.getProfile(player).setLastIslandId(island.getId());
+            BreakableBlockManager.clearPlayer(player);
             IslandProtectionManager.syncPlayer(player);
             ScoreboardManager.updatePlayer(player);
             TabListManager.updatePlayer(player);
@@ -150,6 +152,7 @@ public class Slayersim implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.getPlayer();
             PendingJoinQueue.cancel(player.getUUID());
+            BreakableBlockManager.clearPlayer(player);
             IslandProtectionManager.clearPlayer(player);
             StatPipeline.invalidate(player.getUUID());
             PlayerVitals.remove(player.getUUID());
@@ -188,6 +191,7 @@ public class Slayersim implements ModInitializer {
                 }
             }
             MobSpawnerManager.tick(server);
+            BreakableBlockManager.tick(server);
             NpcManager.tick(server);
             DamageEngine.tickFerocityQueue(server);
             DamageNumbers.tick(server);
@@ -213,6 +217,7 @@ public class Slayersim implements ModInitializer {
             TabListManager.clearAll();
             MobHealthManager.clear();
             MobSpawnerManager.clearRuntime();
+            BreakableBlockManager.restoreAllAndClear(server);
             NpcManager.clearRuntime(server);
             DamageNumbers.clearAll();
             DamageEngine.clearFerocityQueue();

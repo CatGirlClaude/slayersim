@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.mixin;
 
+import catgirlclaude.slayersim.world.BreakableBlockManager;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,6 +38,21 @@ public abstract class ServerPlayerGameModeMixin {
     @Final
     protected ServerPlayer player;
 
+    @Inject(method = "handleBlockBreakAction", at = @At("HEAD"))
+    private void slayersim$handleBreakAbortOrStop(
+            BlockPos pos,
+            ServerboundPlayerActionPacket.Action action,
+            Direction direction,
+            int maxBuildHeight,
+            int sequence,
+            CallbackInfo ci
+    ) {
+        if (action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK
+                || action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
+            BreakableBlockManager.onAbortDestroyBlock(this.player);
+        }
+    }
+
     @Inject(
             method = "handleBlockBreakAction",
             at = @At(
@@ -54,6 +70,10 @@ public abstract class ServerPlayerGameModeMixin {
             CallbackInfo ci
     ) {
         if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
+            if (BreakableBlockManager.onStartDestroyBlock(this.player, this.level, pos)) {
+                ci.cancel();
+                return;
+            }
             IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, direction);
             ci.cancel();
         }
