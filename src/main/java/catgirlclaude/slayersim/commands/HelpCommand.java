@@ -27,7 +27,7 @@ public final class HelpCommand {
         return List.of(
                 Component.literal("=== SlayerSim Commands ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                 section("SkyBlock Menus",
-                        "/sb, /sbmenu - Open SkyBlock Menu | /skills, /bags, /pets, /settings"),
+                        "/sb, /sbmenu - Open SkyBlock Menu | /skills, /bags, /pets, /settings, /collection, /recipes, /recipe <item>, /craft (/wb), /trades"),
                 section("Gear & Stats GUIs",
                         "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /quiver, /jax, /fasttravel (/ft), /maddox, /hex, /centauri, /catalog"),
                 section("Warps & Islands",
@@ -37,7 +37,7 @@ public final class HelpCommand {
                 section("Loadouts & NPCs",
                         "/loadout [list|save|load|delete <name>] | /npc [list|tp <id>|respawn]"),
                 section("Mobs & Debug",
-                        "/mob spawn <type>, /mob zones | /slayersim stats|verbose|combat <0-60>|skill <id> setlevel|setxp|max|log|enableworld")
+                        "/mob spawn <type>, /mob zones | /slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|log|enableworld")
         );
     }
 

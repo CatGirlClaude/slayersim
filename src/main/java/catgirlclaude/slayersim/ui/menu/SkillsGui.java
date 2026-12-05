@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.ui.menu;
 
 import catgirlclaude.slayersim.combat.CombatXpManager;
+import catgirlclaude.slayersim.crafting.CarpentryManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Enchant;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * 1:1 Hypixel SkyBlock "Your Skills" menu (6x9, {@code reference/guis/042_your_skills.md})
@@ -151,7 +153,7 @@ public final class SkillsGui {
 
         // Row 3 (slots 28..34): Carpentry, Runecrafting, Taming, [pane at 31], Social, Hunting, Dungeoneering
         setSkillButton(gui, profile, SkillType.CARPENTRY, 28, Items.CRAFTING_TABLE,
-                List.of("Craft items to earn Carpentry EXP!"), List.of());
+                List.of("Craft items to earn Carpentry EXP!"), List.of(), p -> openCarpentrySkill(p, 0));
         setSkillButton(gui, profile, SkillType.RUNECRAFTING, 29, Items.MAGMA_CREAM,
                 List.of("Slay bosses and runic mobs, and", "fuse runes to earn Runecrafting EXP!"),
                 List.of(
@@ -381,6 +383,98 @@ public final class SkillsGui {
         gui.open(player);
     }
 
+    /**
+     * 1:1 "Carpentry Skill" progression menu matching {@code reference/guis/074_carpentry_skill.md}.
+     */
+    public static void openCarpentrySkill(ServerPlayer player, int pageIndex) {
+        int page = Math.clamp(pageIndex, 0, 1);
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        int carpentryLevel = profile.getSkillLevel(SkillType.CARPENTRY);
+
+        ServerGui gui = new ServerGui(6, Component.literal("Carpentry Skill"));
+
+        int startLevel = page == 0 ? 1 : 26;
+        for (int i = 0; i < TRACK_SLOTS.length; i++) {
+            int lvl = startLevel + i;
+            if (lvl > SkillType.CARPENTRY.getMaxLevel()) {
+                break;
+            }
+            int slot = TRACK_SLOTS[i];
+            boolean unlocked = carpentryLevel >= lvl;
+            boolean inProgress = !unlocked && carpentryLevel + 1 == lvl;
+            boolean milestone = (lvl % 5) == 0;
+
+            Item icon = milestone
+                    ? Items.ARMOR_STAND
+                    : (unlocked ? Items.STAINED_GLASS_PANE.lime() : (inProgress ? Items.STAINED_GLASS_PANE.yellow() : Items.STAINED_GLASS_PANE.red()));
+            int stackCount = milestone ? 16 : lvl;
+            ChatFormatting nameColor = unlocked ? ChatFormatting.GREEN : (inProgress ? ChatFormatting.YELLOW : ChatFormatting.RED);
+
+            List<Component> levelLore = new java.util.ArrayList<>();
+            levelLore.add(MenuIcons.plain("Rewards:", ChatFormatting.GRAY));
+            levelLore.add(MenuIcons.plain("  Carpenter " + Enchant.toRoman(lvl), ChatFormatting.YELLOW));
+            levelLore.add(MenuIcons.line(
+                    MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                    MenuIcons.text("1" + Stat.HEALTH.getIcon() + " Health", Stat.HEALTH.getColor())
+            ));
+            if (lvl == 3) {
+                levelLore.add(MenuIcons.plain("    Quick Crafting", ChatFormatting.GREEN));
+            }
+            levelLore.add(MenuIcons.plain("    Furniture Recipe (COMING SOON)", ChatFormatting.GRAY));
+            double coins = CarpentryManager.getCoinsRewardForLevel(lvl);
+            if (coins > 0) {
+                levelLore.add(MenuIcons.line(
+                        MenuIcons.text("  +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(MenuIcons.formatStatNumber(coins) + " Coins", ChatFormatting.GOLD)
+                ));
+            }
+            int sbXp = CarpentryManager.getSkyblockXpRewardForLevel(lvl);
+            if (sbXp > 0) {
+                levelLore.add(MenuIcons.line(
+                        MenuIcons.text("  +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(sbXp + " SkyBlock XP", ChatFormatting.AQUA)
+                ));
+            }
+            levelLore.add(Component.empty());
+            if (unlocked) {
+                levelLore.add(MenuIcons.bold("UNLOCKED", ChatFormatting.GREEN));
+            } else {
+                levelLore.add(MenuIcons.kv("XP Required",
+                        String.format(Locale.ROOT, "%,.0f", SkillType.CARPENTRY.getXpForLevel(lvl)),
+                        ChatFormatting.YELLOW));
+            }
+
+            gui.setSlot(slot, MenuIcons.button(
+                    icon,
+                    stackCount,
+                    MenuIcons.text("Carpentry Level " + Enchant.toRoman(lvl), nameColor),
+                    levelLore,
+                    false
+            ));
+        }
+
+        if (page > 0) {
+            gui.setSlot(45, MenuIcons.button(
+                    Items.ARROW,
+                    MenuIcons.text("Scroll Left", ChatFormatting.GREEN),
+                    List.of(MenuIcons.plain("Click to scroll!", ChatFormatting.YELLOW))
+            ), (p, s, a) -> openCarpentrySkill(p, 0));
+        }
+
+        MenuIcons.addNavigationRow(gui, 5, "Your Skills", SkillsGui::open);
+
+        if (page < 1) {
+            gui.setSlot(53, MenuIcons.button(
+                    Items.ARROW,
+                    MenuIcons.text("Scroll Right", ChatFormatting.GREEN),
+                    List.of(MenuIcons.plain("Click to scroll!", ChatFormatting.YELLOW))
+            ), (p, s, a) -> openCarpentrySkill(p, 1));
+        }
+
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
     private static Component combatDamageRewardLine(int level) {
         double prev = CombatXpManager.getCombatDamageBonusPercent(Math.max(0, level - 1));
         double next = CombatXpManager.getCombatDamageBonusPercent(level);
@@ -418,17 +512,35 @@ public final class SkillsGui {
             List<String> description,
             List<Component> trailingNotes
     ) {
+        setSkillButton(gui, profile, skill, slot, icon, description, trailingNotes, null);
+    }
+
+    private static void setSkillButton(
+            ServerGui gui,
+            SkyblockProfile profile,
+            SkillType skill,
+            int slot,
+            Item icon,
+            List<String> description,
+            List<Component> trailingNotes,
+            Consumer<ServerPlayer> onClick
+    ) {
         double xp = profile.getSkillXp(skill);
         int level = profile.getSkillLevel(skill);
         String title = level > 0
                 ? skill.getDisplayName() + " " + Enchant.toRoman(level)
                 : skill.getDisplayName() + " 0";
-        gui.setSlot(slot, MenuIcons.button(
+        net.minecraft.world.item.ItemStack stack = MenuIcons.button(
                 icon,
                 title,
                 ChatFormatting.GREEN,
                 buildSkillProgressLore(skill, xp, level, description, trailingNotes)
-        ));
+        );
+        if (onClick != null) {
+            gui.setSlot(slot, stack, (p, s, a) -> onClick.accept(p));
+        } else {
+            gui.setSlot(slot, stack);
+        }
     }
 
     private static List<Component> buildSkillProgressLore(

@@ -1,7 +1,9 @@
 package catgirlclaude.slayersim.mixin;
 
+import catgirlclaude.slayersim.ui.menu.CraftingGui;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
+import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
@@ -13,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
@@ -84,6 +87,24 @@ public abstract class ServerPlayerGameModeMixin {
         if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
             IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, null);
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
+    private void slayersim$openCustomCraftingTable(
+            ServerPlayer player,
+            Level level,
+            ItemStack stack,
+            InteractionHand hand,
+            BlockHitResult hitResult,
+            CallbackInfoReturnable<InteractionResult> cir
+    ) {
+        if (SkyblockWorldScope.isActive()
+                && hand == InteractionHand.MAIN_HAND
+                && !player.isShiftKeyDown()
+                && level.getBlockState(hitResult.getBlockPos()).getBlock() instanceof CraftingTableBlock) {
+            CraftingGui.open(player);
+            cir.setReturnValue(InteractionResult.SUCCESS);
         }
     }
 

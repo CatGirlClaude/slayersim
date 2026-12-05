@@ -67,6 +67,8 @@ public final class SettingsGui {
                 )
         ));
 
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        boolean advancedSupercraft = profile.isAdvancedSupercraft();
         gui.setSlot(14, MenuIcons.button(
                 Items.GLASS,
                 "User Interface Settings",
@@ -81,11 +83,11 @@ public final class SettingsGui {
                         includeItem(true, "Dynamic Slayer Sidebar"),
                         includeItem(true, "SkyBlock Levels in Chat"),
                         includeItem(false, "Zones in Action Bar"),
-                        includeItem(true, "Advanced Supercraft"),
+                        includeItem(advancedSupercraft, "Advanced Supercraft"),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
-        ));
+        ), (p, s, a) -> openUiSettings(p));
 
         gui.setSlot(16, MenuIcons.button(
                 Items.FISHING_ROD,
@@ -251,6 +253,37 @@ public final class SettingsGui {
         ), (p, slot, action) -> {
             profile.setFreeHexMode(!freeHex);
             openPersonalSettings(p);
+        });
+
+        MenuIcons.addNavigationRow(gui, 3, "Settings", SettingsGui::open);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openUiSettings(ServerPlayer player) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        boolean advancedSupercraft = profile.isAdvancedSupercraft();
+
+        ServerGui gui = new ServerGui(4, Component.literal("User Interface Settings"));
+
+        gui.setSlot(13, MenuIcons.button(
+                advancedSupercraft ? Items.GOLDEN_PICKAXE : Items.IRON_PICKAXE,
+                MenuIcons.text("Advanced Supercraft", advancedSupercraft ? ChatFormatting.GREEN : ChatFormatting.RED),
+                List.of(
+                        MenuIcons.plain("Displays exact per-source ingredient", ChatFormatting.GRAY),
+                        MenuIcons.plain("usage (Inventory vs Ender Chest)", ChatFormatting.GRAY),
+                        MenuIcons.plain("and max craftable count in Supercraft.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Status",
+                                advancedSupercraft ? SkyblockIcons.CHECK + " Enabled" : SkyblockIcons.CROSS + " Disabled",
+                                advancedSupercraft ? ChatFormatting.GREEN : ChatFormatting.RED),
+                        Component.empty(),
+                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
+                ),
+                advancedSupercraft
+        ), (p, slot, action) -> {
+            profile.setAdvancedSupercraft(!advancedSupercraft);
+            openUiSettings(p);
         });
 
         MenuIcons.addNavigationRow(gui, 3, "Settings", SettingsGui::open);

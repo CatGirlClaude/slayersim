@@ -1,15 +1,18 @@
 package catgirlclaude.slayersim;
 
+import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.combat.ShortbowManager;
+import catgirlclaude.slayersim.commands.CollectionAndCraftingCommands;
 import catgirlclaude.slayersim.commands.DebugCommands;
 import catgirlclaude.slayersim.commands.HelpCommand;
 import catgirlclaude.slayersim.commands.ItemCommands;
 import catgirlclaude.slayersim.commands.LoadoutCommands;
 import catgirlclaude.slayersim.commands.MobCommands;
 import catgirlclaude.slayersim.commands.NpcAndHexCommands;
+import catgirlclaude.slayersim.crafting.RecipeRegistry;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
@@ -54,6 +57,8 @@ public class Slayersim implements ModInitializer {
     @Override
     public void onInitialize() {
         ItemRegistry.registerDefaults();
+        CollectionRegistry.loadDefaults();
+        RecipeRegistry.loadDefaults();
         SkyblockMenuItem.register();
         AbilityDispatcher.register();
         ShortbowManager.register();
@@ -79,6 +84,7 @@ public class Slayersim implements ModInitializer {
             WarpManager.registerCommands(dispatcher);
             MobCommands.register(dispatcher);
             NpcAndHexCommands.register(dispatcher);
+            CollectionAndCraftingCommands.register(dispatcher);
         });
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {

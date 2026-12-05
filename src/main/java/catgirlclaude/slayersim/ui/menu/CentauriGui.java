@@ -347,6 +347,35 @@ public final class CentauriGui {
                 )
         ), (p, s, a) -> LoadoutGui.open(p));
 
+        gui.setSlot(40, MenuIcons.button(
+                Items.PAINTING,
+                "Collections Sandbox",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.plain("Manage all 98 SkyBlock Collections.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: Max all Collections", ChatFormatting.GREEN),
+                        MenuIcons.plain("Right-Click: Reset all Collections", ChatFormatting.RED),
+                        MenuIcons.plain("Shift-Click: Open Collections Menu", ChatFormatting.YELLOW)
+                )
+        ), (p, s, action) -> {
+            catgirlclaude.slayersim.collection.CollectionRegistry.loadDefaults();
+            if (action == ServerGui.ClickAction.SHIFT_LEFT || action == ServerGui.ClickAction.SHIFT_RIGHT) {
+                CollectionsGui.open(p);
+                return;
+            }
+            if (action == ServerGui.ClickAction.RIGHT) {
+                for (var def : catgirlclaude.slayersim.collection.CollectionRegistry.all()) {
+                    profile.setCollectionAmount(def.id(), 0L);
+                }
+            } else {
+                for (var def : catgirlclaude.slayersim.collection.CollectionRegistry.all()) {
+                    profile.setCollectionAmount(def.id(), Math.max(1L, def.getMaxAmountRequired()));
+                }
+            }
+            openProfileTools(p);
+        });
+
         MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);

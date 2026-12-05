@@ -1,10 +1,16 @@
 package catgirlclaude.slayersim.ui.menu;
 
+import catgirlclaude.slayersim.collection.CollectionDef;
+import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.combat.CombatXpManager;
+import catgirlclaude.slayersim.crafting.CarpentryManager;
+import catgirlclaude.slayersim.crafting.RecipeRegistry;
+import catgirlclaude.slayersim.crafting.SkyblockRecipe;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -15,10 +21,6 @@ import catgirlclaude.slayersim.world.WarpManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
@@ -121,6 +123,18 @@ public final class SkyblockMenuGui {
                 )
         ), (p, slot, action) -> SkillsGui.open(p));
 
+        CollectionRegistry.loadDefaults();
+        List<CollectionDef> regularCollections = CollectionRegistry.allRegular();
+        int unlockedCollections = 0;
+        for (CollectionDef def : regularCollections) {
+            if (profile.getCollectionAmount(def.id()) > 0L) {
+                unlockedCollections++;
+            }
+        }
+        double collectionsPct = regularCollections.isEmpty()
+                ? 0.0
+                : (unlockedCollections * 100.0) / regularCollections.size();
+
         gui.setSlot(SLOT_COLLECTIONS, MenuIcons.button(
                 Items.PAINTING,
                 "Collections",
@@ -133,21 +147,31 @@ public final class SkyblockMenuGui {
                         Component.empty(),
                         MenuIcons.line(
                                 MenuIcons.text("Collections Unlocked: ", ChatFormatting.GRAY),
-                                MenuIcons.text("0", ChatFormatting.YELLOW),
+                                MenuIcons.text(String.format(Locale.ROOT, "%.1f", collectionsPct), ChatFormatting.YELLOW),
                                 MenuIcons.text("%", ChatFormatting.GOLD)
                         ),
-                        MenuIcons.skyblockBar(0.0, 25, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
+                        MenuIcons.skyblockBar(collectionsPct, 25, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
                                 MenuIcons.line(
-                                        MenuIcons.text("0", ChatFormatting.YELLOW),
+                                        MenuIcons.text(String.valueOf(unlockedCollections), ChatFormatting.YELLOW),
                                         MenuIcons.text("/", ChatFormatting.GOLD),
-                                        MenuIcons.text("0", ChatFormatting.YELLOW)
+                                        MenuIcons.text(String.valueOf(regularCollections.size()), ChatFormatting.YELLOW)
                                 )),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /collection.", ChatFormatting.DARK_GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
-        ));
+        ), (p, slot, action) -> CollectionsGui.open(p));
+
+        RecipeRegistry.loadDefaults();
+        var allRecipes = RecipeRegistry.all();
+        int unlockedRecipes = 0;
+        for (SkyblockRecipe r : allRecipes) {
+            if (r.isUnlocked(profile)) {
+                unlockedRecipes++;
+            }
+        }
+        double recipesPct = allRecipes.isEmpty() ? 0.0 : (unlockedRecipes * 100.0) / allRecipes.size();
 
         gui.setSlot(SLOT_RECIPE_BOOK, MenuIcons.button(
                 Items.BOOK,
@@ -161,21 +185,21 @@ public final class SkyblockMenuGui {
                         Component.empty(),
                         MenuIcons.line(
                                 MenuIcons.text("Recipes Unlocked: ", ChatFormatting.GRAY),
-                                MenuIcons.text("0", ChatFormatting.YELLOW),
+                                MenuIcons.text(String.format(Locale.ROOT, "%.1f", recipesPct), ChatFormatting.YELLOW),
                                 MenuIcons.text("%", ChatFormatting.GOLD)
                         ),
-                        MenuIcons.skyblockBar(0.0, 25, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
+                        MenuIcons.skyblockBar(recipesPct, 25, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
                                 MenuIcons.line(
-                                        MenuIcons.text("0", ChatFormatting.YELLOW),
+                                        MenuIcons.text(String.valueOf(unlockedRecipes), ChatFormatting.YELLOW),
                                         MenuIcons.text("/", ChatFormatting.GOLD),
-                                        MenuIcons.text("0", ChatFormatting.YELLOW)
+                                        MenuIcons.text(MenuIcons.formatCompactNumber(allRecipes.size()), ChatFormatting.YELLOW)
                                 )),
                         Component.empty(),
                         MenuIcons.plain("Also accessible via /recipes.", ChatFormatting.DARK_GRAY),
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
-        ));
+        ), (p, slot, action) -> RecipeBookGui.open(p));
 
         gui.setSlot(SLOT_SKYBLOCK_LEVEL, MenuIcons.texturedHead(
                 MenuIcons.TEX_SKYBLOCK_LEVEL,
@@ -325,7 +349,7 @@ public final class SkyblockMenuGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, slot, action) -> openPortableCraftingTable(p));
+        ), (p, slot, action) -> CraftingGui.open(p));
 
         gui.setSlot(SLOT_LOADOUTS, MenuIcons.button(
                 Items.BARREL,
@@ -467,6 +491,16 @@ public final class SkyblockMenuGui {
             int slayerLvl = Math.clamp(profile.getSlayerLevel(type), 0, SLAYER_CUMULATIVE_SB_XP.length - 1);
             xp += SLAYER_CUMULATIVE_SB_XP[slayerLvl];
         }
+        xp += CarpentryManager.computeTotalSkyblockXp(profile.getSkillLevel(SkillType.CARPENTRY));
+        if (!profile.getCollectionStorage().getAmountsView().isEmpty()) {
+            CollectionRegistry.loadDefaults();
+            for (CollectionDef def : CollectionRegistry.allRegular()) {
+                long amt = profile.getCollectionAmount(def.id());
+                if (amt > 0L) {
+                    xp += def.getUnlockedSkyblockXp(amt);
+                }
+            }
+        }
         return xp;
     }
 
@@ -476,21 +510,5 @@ public final class SkyblockMenuGui {
 
     public static int levelStackCount(int skyblockLevel) {
         return Math.clamp(Math.max(1, skyblockLevel), 1, 99);
-    }
-
-    private static void openPortableCraftingTable(ServerPlayer player) {
-        player.openMenu(new SimpleMenuProvider(
-                (containerId, playerInventory, p) -> new CraftingMenu(
-                        containerId,
-                        playerInventory,
-                        ContainerLevelAccess.create(p.level(), p.blockPosition())
-                ) {
-                    @Override
-                    public boolean stillValid(Player p) {
-                        return true;
-                    }
-                },
-                Component.literal("Crafting Table")
-        ));
     }
 }

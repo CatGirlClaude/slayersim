@@ -1,6 +1,10 @@
 package catgirlclaude.slayersim.commands;
 
+import catgirlclaude.slayersim.collection.CollectionDef;
+import catgirlclaude.slayersim.collection.CollectionManager;
+import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.combat.CombatXpManager;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
@@ -55,6 +59,16 @@ public final class DebugCommands {
                     builder
             );
 
+    private static final SuggestionProvider<CommandSourceStack> COLLECTION_IDS = (ctx, builder) -> {
+        CollectionRegistry.loadDefaults();
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        ids.add("all");
+        for (CollectionDef def : CollectionRegistry.all()) {
+            ids.add(def.id().toLowerCase(Locale.ROOT));
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
+    };
+
     private DebugCommands() {
     }
 
@@ -93,6 +107,33 @@ public final class DebugCommands {
                                         .executes(ctx -> maxSkill(
                                                 ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "skill")
+                                        )))))
+                .then(Commands.literal("collection")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests(COLLECTION_IDS)
+                                .then(Commands.literal("set")
+                                        .then(Commands.argument("amount", LongArgumentType.longArg(0L))
+                                                .executes(ctx -> setCollection(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "id"),
+                                                        LongArgumentType.getLong(ctx, "amount")
+                                                ))))
+                                .then(Commands.literal("add")
+                                        .then(Commands.argument("amount", LongArgumentType.longArg(1L))
+                                                .executes(ctx -> addCollection(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "id"),
+                                                        LongArgumentType.getLong(ctx, "amount")
+                                                ))))
+                                .then(Commands.literal("max")
+                                        .executes(ctx -> maxCollection(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "id")
+                                        )))
+                                .then(Commands.literal("reset")
+                                        .executes(ctx -> resetCollection(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "id")
                                         )))))
                 .then(Commands.literal("gui")
                         .executes(ctx -> openTestGui(ctx.getSource())))
@@ -282,5 +323,91 @@ public final class DebugCommands {
         source.sendSuccess(() -> Component.literal("Log category " + cat.name() + ": " + (enabled ? "ON" : "OFF"))
                 .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED), false);
         return 1;
+    }
+
+    private static int setCollection(CommandSourceStack source, String id, long amount) {
+        try {
+            ServerPlayer player = source.getPlayerOrException();
+            CollectionRegistry.loadDefaults();
+            if ("all".equalsIgnoreCase(id)) {
+                for (CollectionDef def : CollectionRegistry.all()) {
+                    CollectionManager.setCollection(player, def.id(), amount);
+                }
+                source.sendSuccess(() -> Component.literal("Set all collections to " + amount)
+                        .withStyle(ChatFormatting.GREEN), false);
+                return 1;
+            }
+            CollectionDef def = CollectionRegistry.get(id);
+            if (def == null) {
+                source.sendFailure(Component.literal("Unknown collection ID: " + id));
+                return 0;
+            }
+            CollectionManager.setCollection(player, def.id(), amount);
+            source.sendSuccess(() -> Component.literal("Set " + def.displayName() + " collection to " + amount)
+                    .withStyle(ChatFormatting.GREEN), false);
+            return 1;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            source.sendFailure(Component.literal("Must be run by a player."));
+            return 0;
+        }
+    }
+
+    private static int addCollection(CommandSourceStack source, String id, long delta) {
+        try {
+            ServerPlayer player = source.getPlayerOrException();
+            CollectionRegistry.loadDefaults();
+            if ("all".equalsIgnoreCase(id)) {
+                for (CollectionDef def : CollectionRegistry.all()) {
+                    CollectionManager.addCollection(player, def.id(), delta);
+                }
+                source.sendSuccess(() -> Component.literal("Added " + delta + " to all collections")
+                        .withStyle(ChatFormatting.GREEN), false);
+                return 1;
+            }
+            CollectionDef def = CollectionRegistry.get(id);
+            if (def == null) {
+                source.sendFailure(Component.literal("Unknown collection ID: " + id));
+                return 0;
+            }
+            CollectionManager.addCollection(player, def.id(), delta);
+            source.sendSuccess(() -> Component.literal("Added " + delta + " to " + def.displayName() + " collection")
+                    .withStyle(ChatFormatting.GREEN), false);
+            return 1;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            source.sendFailure(Component.literal("Must be run by a player."));
+            return 0;
+        }
+    }
+
+    private static int maxCollection(CommandSourceStack source, String id) {
+        try {
+            ServerPlayer player = source.getPlayerOrException();
+            CollectionRegistry.loadDefaults();
+            if ("all".equalsIgnoreCase(id)) {
+                for (CollectionDef def : CollectionRegistry.all()) {
+                    CollectionManager.setCollection(player, def.id(), Math.max(1L, def.getMaxAmountRequired()));
+                }
+                source.sendSuccess(() -> Component.literal("Maxed all " + CollectionRegistry.all().size() + " collections!")
+                        .withStyle(ChatFormatting.GREEN), false);
+                return 1;
+            }
+            CollectionDef def = CollectionRegistry.get(id);
+            if (def == null) {
+                source.sendFailure(Component.literal("Unknown collection ID: " + id));
+                return 0;
+            }
+            long target = Math.max(1L, def.getMaxAmountRequired());
+            CollectionManager.setCollection(player, def.id(), target);
+            source.sendSuccess(() -> Component.literal("Maxed " + def.displayName() + " collection (" + target + ")")
+                    .withStyle(ChatFormatting.GREEN), false);
+            return 1;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            source.sendFailure(Component.literal("Must be run by a player."));
+            return 0;
+        }
+    }
+
+    private static int resetCollection(CommandSourceStack source, String id) {
+        return setCollection(source, id, 0L);
     }
 }
