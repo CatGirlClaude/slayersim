@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.world;
 
+import catgirlclaude.slayersim.collection.CollectionManager;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
@@ -296,6 +297,7 @@ public final class BreakableBlockManager {
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
             }
+            CollectionManager.onItemCollected(player, drop.skyblockItemId(), count);
         }
     }
 

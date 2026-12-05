@@ -29,7 +29,8 @@ public final class SkyblockProfile {
             Codec.BOOL.optionalFieldOf("verbose_combat", false).forGetter(SkyblockProfile::isVerboseCombat),
             Codec.BOOL.optionalFieldOf("free_hex", true).forGetter(SkyblockProfile::isFreeHexMode),
             Codec.BOOL.optionalFieldOf("has_joined_skyblock", false).forGetter(SkyblockProfile::hasJoinedSkyblock),
-            Codec.STRING.optionalFieldOf("last_island", IslandId.PRIVATE_ISLAND.getId()).forGetter(SkyblockProfile::getLastIslandId)
+            Codec.STRING.optionalFieldOf("last_island", IslandId.PRIVATE_ISLAND.getId()).forGetter(SkyblockProfile::getLastIslandId),
+            CollectionStorage.CODEC.optionalFieldOf("collections", CollectionStorage.empty()).forGetter(SkyblockProfile::getCollectionStorage)
     ).apply(instance, SkyblockProfile::new));
 
     private double combatXp;
@@ -47,6 +48,7 @@ public final class SkyblockProfile {
     private boolean freeHexMode;
     private boolean hasJoinedSkyblock;
     private String lastIslandId;
+    private final CollectionStorage collectionStorage;
     private transient Runnable dirtyCallback;
 
     public SkyblockProfile(
@@ -64,7 +66,8 @@ public final class SkyblockProfile {
             boolean verboseCombat,
             boolean freeHexMode,
             boolean hasJoinedSkyblock,
-            String lastIslandId
+            String lastIslandId,
+            CollectionStorage collectionStorage
     ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
@@ -99,6 +102,7 @@ public final class SkyblockProfile {
         this.lastIslandId = (lastIslandId == null || lastIslandId.isBlank())
                 ? IslandId.PRIVATE_ISLAND.getId()
                 : lastIslandId;
+        this.collectionStorage = collectionStorage == null ? CollectionStorage.empty() : collectionStorage;
     }
 
     public static SkyblockProfile createDefault() {
@@ -117,7 +121,8 @@ public final class SkyblockProfile {
                 false,
                 true,
                 false,
-                IslandId.PRIVATE_ISLAND.getId()
+                IslandId.PRIVATE_ISLAND.getId(),
+                CollectionStorage.empty()
         );
     }
 
@@ -298,5 +303,34 @@ public final class SkyblockProfile {
             this.lastIslandId = lastIslandId;
             markDirty();
         }
+    }
+
+    public CollectionStorage getCollectionStorage() {
+        return collectionStorage;
+    }
+
+    public long getCollectionAmount(String collectionId) {
+        return collectionStorage.getAmount(collectionId);
+    }
+
+    public void setCollectionAmount(String collectionId, long amount) {
+        collectionStorage.setAmount(collectionId, amount);
+        markDirty();
+    }
+
+    public void addCollectionAmount(String collectionId, long delta) {
+        if (delta > 0L) {
+            collectionStorage.addAmount(collectionId, delta);
+            markDirty();
+        }
+    }
+
+    public boolean isAdvancedSupercraft() {
+        return collectionStorage.isAdvancedSupercraft();
+    }
+
+    public void setAdvancedSupercraft(boolean advancedSupercraft) {
+        collectionStorage.setAdvancedSupercraft(advancedSupercraft);
+        markDirty();
     }
 }
