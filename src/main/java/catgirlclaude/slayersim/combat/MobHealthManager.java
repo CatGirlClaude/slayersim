@@ -69,8 +69,9 @@ public final class MobHealthManager {
         }
 
         ChatFormatting hpColor = ratio > 0.5 ? ChatFormatting.GREEN : ChatFormatting.YELLOW;
-        Component nameplate = Component.literal("[Lv" + state.getLevel() + "] ")
-                .withStyle(ChatFormatting.DARK_GRAY)
+        Component nameplate = Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal("Lv" + state.getLevel()).withStyle(ChatFormatting.GRAY))
+                .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(Component.literal(state.getDisplayName() + " ").withStyle(ChatFormatting.RED))
                 .append(Component.literal(formatCompact(state.getCurrentHealth())).withStyle(hpColor))
                 .append(Component.literal("/").withStyle(ChatFormatting.WHITE))

@@ -105,8 +105,9 @@ public final class PlayerDeathHandler {
                         .append(Component.literal("You were killed by ").withStyle(ChatFormatting.GRAY))
                         .append(Component.literal(killerName).withStyle(ChatFormatting.RED))
                         .append(Component.literal(".").withStyle(ChatFormatting.GRAY))
-                : Component.literal(" " + SkyblockIcons.SKULL + " You died.")
-                        .withStyle(ChatFormatting.RED);
+                : Component.literal(" " + SkyblockIcons.SKULL + " ")
+                        .withStyle(ChatFormatting.RED)
+                        .append(Component.literal("You died.").withStyle(ChatFormatting.GRAY));
 
         player.sendSystemMessage(msg);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 0.8f);

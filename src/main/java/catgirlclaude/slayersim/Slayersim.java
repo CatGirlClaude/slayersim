@@ -131,10 +131,10 @@ public class Slayersim implements ModInitializer {
                 ActionBarManager.sendNow(player, latestStats, profile);
 
                 if (firstJoin) {
-                    player.sendSystemMessage(Component.literal("Welcome to Hypixel SkyBlock (SlayerSim)!")
-                            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                    player.sendSystemMessage(Component.literal("Use /sb for the SkyBlock Menu, /hub to visit the Hub, /centauri for Sandbox tools, or /help for all commands.")
-                            .withStyle(ChatFormatting.AQUA));
+                    player.sendSystemMessage(Component.literal("Welcome to ")
+                            .withStyle(ChatFormatting.YELLOW)
+                            .append(Component.literal("Hypixel SkyBlock").withStyle(ChatFormatting.GREEN))
+                            .append(Component.literal("!").withStyle(ChatFormatting.YELLOW)));
                     SlayerSimLogger.info(SlayerSimLogger.Category.PROFILE,
                             "First SkyBlock join for " + player.getName().getString() + " -> Private Island");
                 } else {

@@ -56,7 +56,7 @@ public final class WarpManager {
         }
         WarpPoint warp = IslandRegistry.getWarp(warpNameOrAlias);
         if (warp == null) {
-            player.sendSystemMessage(Component.literal("Unknown warp '" + warpNameOrAlias + "'. Use /warps to list destinations.")
+            player.sendSystemMessage(Component.literal("Unknown destination! Check the Fast Travel menu to view options!")
                     .withStyle(ChatFormatting.RED));
             return false;
         }
@@ -124,12 +124,12 @@ public final class WarpManager {
             );
 
             if (warp.placeholder()) {
-                player.sendSystemMessage(Component.literal("Warped to " + warp.displayName() + " ")
-                        .withStyle(ChatFormatting.GREEN)
+                player.sendSystemMessage(Component.literal("Warping... ")
+                        .withStyle(ChatFormatting.GRAY)
                         .append(Component.literal("[Placeholder - TBD]").withStyle(ChatFormatting.GRAY)));
             } else {
-                player.sendSystemMessage(Component.literal("Warped to " + warp.displayName() + "!")
-                        .withStyle(ChatFormatting.GREEN));
+                player.sendSystemMessage(Component.literal("Warping...")
+                        .withStyle(ChatFormatting.GRAY));
             }
 
             StatPipeline.invalidate(player.getUUID());
