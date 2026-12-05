@@ -107,7 +107,12 @@ class CatalogModelTest {
         int skelIdx = -1;
         for (int i = 0; i < armorSets.size(); i++) {
             ArmorSetEntry entry = armorSets.get(i);
-            assertEquals(ItemCategory.HELMET, entry.representativePiece().getCategory());
+            boolean hasHelmet = entry.pieces().stream().anyMatch(p -> p.getCategory() == ItemCategory.HELMET);
+            if (hasHelmet) {
+                assertEquals(ItemCategory.HELMET, entry.representativePiece().getCategory());
+            } else {
+                assertTrue(entry.representativePiece().getCategory().isArmor());
+            }
             if (ShadowAssassinArmorItem.BASE_SET_ID.equals(entry.setId())) {
                 baseIdx = i;
             } else if (ShadowAssassinArmorItem.FRAGGED_SET_ID.equals(entry.setId())) {

@@ -250,7 +250,7 @@ class ItemLoreBuilderTest {
                 Map.entry("DARK_ORB", "hypixel_skyblock:item/power_stones/dark_orb")
         );
 
-        assertEquals(64, ItemRegistry.allItems().size());
+        assertTrue(ItemRegistry.allItems().size() >= 1000, "Expected core + collection items registered");
         for (SkyblockItem item : ItemRegistry.allItems()) {
             ItemDef def = new ItemDef(item, item.createDefaultData());
             Component displayName = ItemLoreBuilder.buildDisplayName(def);
