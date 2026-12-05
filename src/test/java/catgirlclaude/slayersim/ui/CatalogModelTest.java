@@ -74,8 +74,8 @@ class CatalogModelTest {
         List<String> loreLines = ItemLoreBuilder.buildLoreLines(maxBoost).stream()
                 .map(Component::getString)
                 .toList();
-        assertTrue(loreLines.stream().anyMatch(l -> l.contains("Item Quality: 50%/50%")));
-        assertTrue(loreLines.stream().anyMatch(l -> l.contains("Floor of Origin: Master Floor VII")));
+        assertFalse(loreLines.stream().anyMatch(l -> l.contains("Item Quality:")));
+        assertFalse(loreLines.stream().anyMatch(l -> l.contains("Floor of Origin:")));
     }
 
     @Test

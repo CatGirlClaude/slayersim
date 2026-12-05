@@ -218,20 +218,6 @@ public final class ItemLoreBuilder {
             appendBlankLine(lines);
         }
 
-        // Dungeon Mob Armor metadata (Quality & Floor of Origin)
-        if (data.dungeonStatBoost() > 0 || data.dungeonFloor() != null) {
-            if (data.dungeonStatBoost() > 0) {
-                lines.add(plain("Item Quality: ", ChatFormatting.GRAY)
-                        .append(plain(data.dungeonStatBoost() + "%", data.dungeonStatBoost() >= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN))
-                        .append(plain("/50%", ChatFormatting.DARK_GRAY)));
-            }
-            if (data.dungeonFloor() != null) {
-                lines.add(plain("Floor of Origin: ", ChatFormatting.GRAY)
-                        .append(plain(data.dungeonFloor().getDisplayName(), data.dungeonFloor().isMasterMode() ? ChatFormatting.RED : ChatFormatting.AQUA)));
-            }
-            appendBlankLine(lines);
-        }
-
         // Abilities
         if (item instanceof AbilityItem abilityItem && abilityItem.renderAbilitiesInLore()) {
             List<AbilityItem.AbilityDefinition> abilities = abilityItem.getAbilities(data);

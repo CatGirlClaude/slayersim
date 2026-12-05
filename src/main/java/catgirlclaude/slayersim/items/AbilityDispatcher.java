@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -162,10 +163,10 @@ public final class AbilityDispatcher {
         String cdKey = player.getUUID() + ":" + def.item().getSkyblockId() + ":" + ability.name();
         Long readyAt = COOLDOWNS.get(cdKey);
         if (readyAt != null && now < readyAt) {
-            double remainingSec = (readyAt - now) / 20.0;
-            player.sendSystemMessage(Component.literal(String.format(
-                    Locale.ROOT, "This ability is on cooldown for %.1fs.", remainingSec
-            )).withStyle(ChatFormatting.RED));
+            int remainingSec = (int) Math.ceil((readyAt - now) / 20.0);
+            player.sendSystemMessage(Component.literal(
+                    "This ability is on cooldown for " + remainingSec + "s."
+            ).withStyle(ChatFormatting.RED));
             return true;
         }
 
@@ -195,13 +196,22 @@ public final class AbilityDispatcher {
             COOLDOWNS.put(cdKey, now + ability.cooldownTicks());
         }
 
-        if (effectiveManaCost > 0 || ability.soulflowCost() > 0) {
+        if (effectiveManaCost > 0) {
             ActionBarManager.showAbilityNotice(
                     player,
                     Component.literal("-" + String.format(Locale.ROOT, "%.0f", effectiveManaCost) + " Mana (")
                             .withStyle(ChatFormatting.AQUA)
                             .append(Component.literal(ability.name()).withStyle(ChatFormatting.GOLD))
                             .append(Component.literal(")").withStyle(ChatFormatting.AQUA)),
+                    30
+            );
+        } else if (ability.soulflowCost() > 0) {
+            ActionBarManager.showAbilityNotice(
+                    player,
+                    Component.literal("-" + ability.soulflowCost() + SkyblockIcons.SOULFLOW + " Soulflow (")
+                            .withStyle(ChatFormatting.DARK_AQUA)
+                            .append(Component.literal(ability.name()).withStyle(ChatFormatting.GOLD))
+                            .append(Component.literal(")").withStyle(ChatFormatting.DARK_AQUA)),
                     30
             );
         }

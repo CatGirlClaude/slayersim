@@ -12,8 +12,8 @@ public record GemstoneSlot(
 ) {
     public enum GemstoneSlotType {
         COMBAT("Combat", SkyblockIcons.Unicode.ATTACK_SPEED),
-        OFFENSIVE("Offensive", SkyblockIcons.Unicode.ATTACK_SPEED),
-        DEFENSIVE("Defensive", SkyblockIcons.DEFENSE),
+        OFFENSIVE("Offensive", SkyblockIcons.SKULL),
+        DEFENSIVE("Defensive", SkyblockIcons.GEMSTONE_DEFENSIVE),
         UNIVERSAL("Universal", SkyblockIcons.Unicode.TRUE_DEFENSE),
         RUBY("Ruby", SkyblockIcons.HEALTH),
         SAPPHIRE("Sapphire", SkyblockIcons.INTELLIGENCE),
