@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.stats;
 
 import catgirlclaude.slayersim.combat.CombatXpManager;
+import catgirlclaude.slayersim.crafting.CarpentryManager;
 import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
@@ -39,11 +40,15 @@ public final class StatPipeline {
     private static final Map<UUID, CachedStats> CACHE = new ConcurrentHashMap<>();
 
     static {
-        // Built-in skill & Thaumaturgy stat source: Combat Crit Chance + Magical Power / Tunings.
+        // Built-in skill & Thaumaturgy stat source: Combat Crit Chance, Carpentry Health, Magical Power / Tunings.
         registerSource((player, profile, acc) -> {
             int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
             if (combatLevel > 0) {
                 acc.addFlat(Stat.CRIT_CHANCE, CombatXpManager.getCombatCritChanceBonus(combatLevel), "Combat Skill");
+            }
+            int carpentryLevel = profile.getSkillLevel(SkillType.CARPENTRY);
+            if (carpentryLevel > 0) {
+                acc.addFlat(Stat.HEALTH, CarpentryManager.getHealthBonusForLevel(carpentryLevel), "Carpentry Skill");
             }
             StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag());
             acc.addBlock(thaumaturgy, "Thaumaturgy");
