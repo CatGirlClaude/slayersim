@@ -1,5 +1,7 @@
 package catgirlclaude.slayersim.ui.menu;
 
+import catgirlclaude.slayersim.collection.CollectionDef;
+import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
@@ -104,7 +106,7 @@ public final class CatalogModel {
             "RECOMBOBULATOR_3000"
     );
 
-    private static final List<UpgradeFamily> UPGRADE_FAMILIES = List.of(
+    private static final List<UpgradeFamily> BASE_UPGRADE_FAMILIES = List.of(
             new UpgradeFamily("wheat", "Wheat", List.of("WHEAT", "ENCHANTED_WHEAT", "ENCHANTED_HAY_BLOCK")),
             new UpgradeFamily("iron", "Iron Ingot", List.of("IRON_INGOT", "ENCHANTED_IRON", "ENCHANTED_IRON_BLOCK")),
             new UpgradeFamily("gold", "Gold Ingot", List.of("GOLD_INGOT", "ENCHANTED_GOLD", "ENCHANTED_GOLD_BLOCK")),
@@ -118,27 +120,64 @@ public final class CatalogModel {
             new UpgradeFamily("cactus", "Cactus", List.of("CACTUS", "ENCHANTED_CACTUS_GREEN", "ENCHANTED_CACTUS"))
     );
 
-    private static final Map<String, UpgradeFamily> ITEM_ID_TO_FAMILY = buildFamilyLookup();
+    private static volatile List<UpgradeFamily> upgradeFamiliesCache;
+    private static volatile Map<String, UpgradeFamily> itemIdToFamilyCache;
 
     private CatalogModel() {
     }
 
-    private static Map<String, UpgradeFamily> buildFamilyLookup() {
-        Map<String, UpgradeFamily> map = new LinkedHashMap<>();
-        for (UpgradeFamily family : UPGRADE_FAMILIES) {
+    private static void ensureFamiliesLoaded() {
+        if (upgradeFamiliesCache != null) {
+            return;
+        }
+        CollectionRegistry.loadDefaults();
+        List<UpgradeFamily> families = new ArrayList<>(BASE_UPGRADE_FAMILIES);
+        Map<String, UpgradeFamily> lookup = new LinkedHashMap<>();
+        for (UpgradeFamily family : families) {
             for (String itemId : family.itemIds()) {
-                map.put(itemId, family);
+                lookup.put(itemId, family);
             }
         }
-        return Map.copyOf(map);
+        for (CollectionDef def : CollectionRegistry.allRegular()) {
+            List<String> rawIds = def.upgradeFamilyIds();
+            if (rawIds.size() < 2) {
+                continue;
+            }
+            List<String> available = new ArrayList<>();
+            boolean overlapsExisting = false;
+            for (String itemId : rawIds) {
+                if (lookup.containsKey(itemId)) {
+                    overlapsExisting = true;
+                    break;
+                }
+                if (ItemRegistry.get(itemId) != null) {
+                    available.add(itemId);
+                }
+            }
+            if (overlapsExisting || available.size() < 2) {
+                continue;
+            }
+            UpgradeFamily fam = new UpgradeFamily(def.id().toLowerCase(java.util.Locale.ROOT), def.displayName(), List.copyOf(available));
+            families.add(fam);
+            for (String itemId : available) {
+                lookup.put(itemId, fam);
+            }
+        }
+        upgradeFamiliesCache = List.copyOf(families);
+        itemIdToFamilyCache = Map.copyOf(lookup);
     }
 
     public static List<UpgradeFamily> getUpgradeFamilies() {
-        return UPGRADE_FAMILIES;
+        ensureFamiliesLoaded();
+        return upgradeFamiliesCache;
     }
 
     public static UpgradeFamily findUpgradeFamily(String skyblockId) {
-        return skyblockId == null ? null : ITEM_ID_TO_FAMILY.get(skyblockId);
+        if (skyblockId == null) {
+            return null;
+        }
+        ensureFamiliesLoaded();
+        return itemIdToFamilyCache.get(skyblockId);
     }
 
     public static CatalogCategory classify(SkyblockItem item) {

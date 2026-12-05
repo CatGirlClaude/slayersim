@@ -7,10 +7,13 @@ import catgirlclaude.slayersim.items.utility.WandOfAtonementItem;
 import catgirlclaude.slayersim.items.weapons.AspectOfTheVoidItem;
 import catgirlclaude.slayersim.items.weapons.AtomsplitKatanaItem;
 import catgirlclaude.slayersim.items.weapons.JujuShortbowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -23,6 +26,7 @@ import java.util.function.Consumer;
 public final class ItemRegistry {
 
     private static final Map<String, SkyblockItem> ITEMS = new LinkedHashMap<>();
+    private static final Map<Item, String> VANILLA_FALLBACKS = new HashMap<>();
 
     private ItemRegistry() {
     }
@@ -33,6 +37,22 @@ public final class ItemRegistry {
             throw new IllegalStateException("Duplicate SkyblockItem ID: " + id);
         }
         ITEMS.put(id, item);
+        registerVanillaFallback(item);
+    }
+
+    private static void registerVanillaFallback(SkyblockItem item) {
+        Item vanilla = item.getVanillaItem();
+        if (vanilla == null || vanilla == Items.AIR || vanilla == Items.PLAYER_HEAD || vanilla == Items.PAPER) {
+            return;
+        }
+        if (item.getBaseRarity() != Rarity.COMMON || item.hasGlint() || item.getSkullTextureHash() != null) {
+            return;
+        }
+        String id = item.getSkyblockId();
+        if (id.startsWith("ENCHANTED_")) {
+            return;
+        }
+        VANILLA_FALLBACKS.putIfAbsent(vanilla, id);
     }
 
     public static void registerDefaults() {
@@ -60,6 +80,25 @@ public final class ItemRegistry {
         register(SkeletonMasterArmorItem.boots());
         register(new WandOfAtonementItem());
         MentionedItems.registerAll();
+        CollectionItems.registerAll();
+    }
+
+    /**
+     * Resolves a stack's SkyBlock item ID from {@code DataComponents.CUSTOM_DATA}, falling back
+     * to a unique common vanilla material mapping if the stack carries no SkyBlock NBT.
+     */
+    public static String resolveItemId(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        ItemData data = ItemData.readFrom(stack);
+        if (data != null && get(data.id()) != null) {
+            return data.id().toUpperCase(Locale.ROOT);
+        }
+        if (data != null) {
+            return null;
+        }
+        return VANILLA_FALLBACKS.get(stack.getItem());
     }
 
     public static SkyblockItem get(String id) {
