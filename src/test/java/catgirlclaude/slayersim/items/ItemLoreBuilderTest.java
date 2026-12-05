@@ -276,4 +276,24 @@ class ItemLoreBuilderTest {
             assertNotNull(arrow.getRarity().getTooltipStyleId());
         }
     }
+
+    @Test
+    void dungeonQualityAndFloorOmittedFromLoreAndGemstoneSlotIconsMatchSkyblock() {
+        SkyblockItem helmet = ItemRegistry.get("SKELETON_MASTER_HELMET");
+        assertNotNull(helmet);
+        ItemData data = ItemData.builder("SKELETON_MASTER_HELMET")
+                .dungeonStatBoost(50)
+                .dungeonFloor(DungeonFloor.M7)
+                .build();
+        List<String> lines = ItemLoreBuilder.buildLoreLines(new ItemDef(helmet, data)).stream()
+                .map(Component::getString)
+                .toList();
+        assertFalse(lines.stream().anyMatch(l -> l.contains("Item Quality:")));
+        assertFalse(lines.stream().anyMatch(l -> l.contains("Floor of Origin:")));
+
+        assertEquals("⚔", GemstoneSlot.GemstoneSlotType.COMBAT.getSymbol());
+        assertEquals("☠", GemstoneSlot.GemstoneSlotType.OFFENSIVE.getSymbol());
+        assertEquals("☤", GemstoneSlot.GemstoneSlotType.DEFENSIVE.getSymbol());
+        assertEquals("❂", GemstoneSlot.GemstoneSlotType.UNIVERSAL.getSymbol());
+    }
 }

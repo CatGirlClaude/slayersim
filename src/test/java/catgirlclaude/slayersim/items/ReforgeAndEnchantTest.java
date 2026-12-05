@@ -37,4 +37,17 @@ class ReforgeAndEnchantTest {
         assertEquals(120.0, Enchant.SYPHON.getSyphonHealAmount(5, 2_000.0, 1_500.0), 1e-6);
         assertEquals(0.5, Enchant.getUltimateWiseManaMultiplier(5), 1e-6);
     }
+
+    @Test
+    void enchantRomanNumeralsConvertExactValues() {
+        assertEquals("I", Enchant.toRoman(1));
+        assertEquals("IV", Enchant.toRoman(4));
+        assertEquals("IX", Enchant.toRoman(9));
+        assertEquals("X", Enchant.toRoman(10));
+        assertEquals("XIV", Enchant.toRoman(14));
+        assertEquals("XIX", Enchant.toRoman(19));
+        assertEquals("XL", Enchant.toRoman(40));
+        assertEquals("L", Enchant.toRoman(50));
+        assertEquals("LX", Enchant.toRoman(60));
+    }
 }

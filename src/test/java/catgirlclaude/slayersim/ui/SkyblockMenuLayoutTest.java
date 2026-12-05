@@ -5,6 +5,9 @@ import catgirlclaude.slayersim.data.AccessoryBag;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ArrowType;
 import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.stats.PowerStone;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import catgirlclaude.slayersim.ui.menu.SkillsGui;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
@@ -162,5 +165,25 @@ class SkyblockMenuLayoutTest {
         bag.saveTuningTemplate(1, Map.of("strength", 50, "crit_damage", 25));
         assertEquals(50, bag.getTuningTemplate(1).get("strength"));
         assertEquals(25, bag.getTuningTemplate(1).get("crit_damage"));
+    }
+
+    @Test
+    void powerStoneSubtitlesScaledBaseStatsAndUniqueBonusesMatchSkyblock() {
+        assertEquals("Starter Power", PowerStone.NONE.getTierSubtitle());
+        assertEquals("Intermediate Stone Power", PowerStone.SIGHTED.getTierSubtitle());
+        assertEquals("Master Stone Power", PowerStone.HURTFUL.getTierSubtitle());
+        assertEquals("Grandiose Stone Power", PowerStone.SLENDER.getTierSubtitle());
+        assertEquals("Marvelous Stone Power", PowerStone.SCORCHING.getTierSubtitle());
+
+        StatBlock scaledBase = PowerStone.HURTFUL.computeScaledBaseStats(1000);
+        StatBlock total = PowerStone.HURTFUL.computeStats(1000);
+        assertEquals(0.0, scaledBase.get(Stat.BONUS_ATTACK_SPEED), 1e-6);
+        assertEquals(15.0, total.get(Stat.BONUS_ATTACK_SPEED), 1e-6);
+        assertEquals(scaledBase.get(Stat.STRENGTH), total.get(Stat.STRENGTH), 1e-6);
+        assertEquals(scaledBase.get(Stat.CRIT_DAMAGE), total.get(Stat.CRIT_DAMAGE), 1e-6);
+        assertTrue(total.get(Stat.CRIT_DAMAGE) > total.get(Stat.STRENGTH));
+
+        assertEquals(5.0, PowerStone.SWEET.getUniqueBonus().get(Stat.SPEED), 1e-6);
+        assertEquals("+5 Speed", PowerStone.SWEET.getUniqueBonusDescription());
     }
 }
