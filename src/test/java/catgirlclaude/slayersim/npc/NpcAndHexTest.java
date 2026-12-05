@@ -1,12 +1,17 @@
 package catgirlclaude.slayersim.npc;
 
+import catgirlclaude.slayersim.Slayersim;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.npc.NpcManager.LookTarget;
 import catgirlclaude.slayersim.npc.NpcManager.NpcRotation;
 import catgirlclaude.slayersim.ui.menu.HexUpgradeRules;
 import catgirlclaude.slayersim.ui.menu.HexUpgradeRules.HexAction;
 import catgirlclaude.slayersim.world.IslandId;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.player.PlayerModelType;
 import org.junit.jupiter.api.Test;
 
@@ -15,10 +20,12 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NpcAndHexTest {
@@ -148,5 +155,102 @@ class NpcAndHexTest {
         assertEquals(5_000.0, profile.getPurse(), 1e-6);
         assertFalse(HexUpgradeRules.tryCharge(profile, HexAction.ENCHANT));
         assertEquals(5_000.0, profile.getPurse(), 1e-6);
+    }
+
+    @Test
+    void npcNametagConfigurationTargets32BlocksAndStacksBottomUp() {
+        assertEquals(32.0, NpcManager.NAMETAG_VIEW_RANGE_BLOCKS, 1e-6);
+        assertEquals(0.5f, NpcManager.NAMETAG_VIEW_RANGE, 1e-6f);
+        assertEquals(Display.TextDisplay.FLAG_USE_DEFAULT_BACKGROUND, NpcManager.NAMETAG_FLAGS);
+        assertEquals(0, NpcManager.NAMETAG_FLAGS & Display.TextDisplay.FLAG_SEE_THROUGH);
+
+        assertEquals(0.0f, NpcManager.computeNametagLineOffset(0), 1e-6f);
+        assertEquals(0.27f, NpcManager.computeNametagLineOffset(1), 1e-6f);
+        assertEquals(0.54f, NpcManager.computeNametagLineOffset(2), 1e-6f);
+    }
+
+    @Test
+    void hubNpcsHaveExpectedProfessionsNamesAndClickLines() {
+        NpcManager.registerDefaults();
+
+        SkyblockNpc maxwell = NpcManager.get("maxwell");
+        assertNotNull(maxwell);
+        assertTrue(maxwell.hasProfession());
+        assertTrue(maxwell.showClick());
+        List<Component> maxwellLines = maxwell.nametagLinesBottomUp();
+        assertEquals(List.of("CLICK", "Maxwell", "Thaumaturgist"),
+                maxwellLines.stream().map(Component::getString).toList());
+        assertEquals(TextColor.fromLegacyFormat(ChatFormatting.YELLOW), maxwellLines.get(0).getStyle().getColor());
+        assertTrue(maxwellLines.get(0).getStyle().isBold());
+        assertEquals(TextColor.fromLegacyFormat(ChatFormatting.WHITE), maxwellLines.get(1).getStyle().getColor());
+        assertEquals(TextColor.fromLegacyFormat(ChatFormatting.GOLD), maxwellLines.get(2).getStyle().getColor());
+
+        SkyblockNpc jax = NpcManager.get("jax");
+        assertNotNull(jax);
+        assertFalse(jax.hasProfession());
+        assertNull(jax.profession());
+        assertTrue(jax.showClick());
+        assertEquals(List.of("CLICK", "Jax"),
+                jax.nametagLinesBottomUp().stream().map(Component::getString).toList());
+
+        SkyblockNpc vincent = NpcManager.get("vincent");
+        assertNotNull(vincent);
+        List<Component> vincentLines = vincent.nametagLinesBottomUp();
+        assertEquals(3, vincentLines.size());
+        assertEquals("⚑ DYE GUIDE", vincentLines.get(2).getString());
+        assertEquals(5, vincentLines.get(2).getSiblings().size());
+
+        SkyblockNpc udium = NpcManager.get("udium");
+        assertNotNull(udium);
+        assertEquals(ChatFormatting.AQUA, udium.nameColor());
+
+        Map<String, String> expectedProfessions = Map.ofEntries(
+                Map.entry("maxwell", "Thaumaturgist"),
+                Map.entry("angler_angus", "⚑ BAIT GUIDE"),
+                Map.entry("biblio", "⚑ GUIDES"),
+                Map.entry("enchantment_nerd", "⚑ ENCHANTMENT GUIDE"),
+                Map.entry("gavin", "⚑ SEA CREATURE GUIDE"),
+                Map.entry("malik", "BLACKSMITH"),
+                Map.entry("mort", "GATE KEEPER"),
+                Map.entry("ophelia", "SHOP"),
+                Map.entry("richard", "STONKS AUCTION"),
+                Map.entry("rosetta", "Starter Gear"),
+                Map.entry("taylor", "COSMETIC SHOP"),
+                Map.entry("vincent", "⚑ DYE GUIDE")
+        );
+
+        int professionCount = 0;
+        for (SkyblockNpc npc : NpcManager.all()) {
+            assertTrue(npc.showClick(), "Expected CLICK line enabled for Hub NPC: " + npc.id());
+            if (npc.hasProfession()) {
+                professionCount++;
+                assertEquals(expectedProfessions.get(npc.id()), npc.profession().getString(),
+                        "Unexpected profession for NPC: " + npc.id());
+            } else {
+                assertFalse(expectedProfessions.containsKey(npc.id()),
+                        "Missing profession for NPC: " + npc.id());
+            }
+        }
+        assertEquals(expectedProfessions.size(), professionCount);
+    }
+
+    @Test
+    void customNpcWithoutClickOmitsClickLine() {
+        SkyblockNpc withoutProfession = new SkyblockNpc(
+                "silent_npc", null, "Silent NPC", ChatFormatting.GRAY, false,
+                Slayersim.id("entity/npc/jax"), PlayerModelType.WIDE,
+                IslandId.HUB, 0.0, 70.0, 0.0, 0.0f, p -> { }
+        );
+        assertEquals(List.of("Silent NPC"),
+                withoutProfession.nametagLinesBottomUp().stream().map(Component::getString).toList());
+
+        SkyblockNpc withProfession = new SkyblockNpc(
+                "guide_npc", Component.literal("GUIDE").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                "Guide NPC", ChatFormatting.AQUA, false,
+                Slayersim.id("entity/npc/jax"), PlayerModelType.WIDE,
+                IslandId.HUB, 0.0, 70.0, 0.0, 0.0f, p -> { }
+        );
+        assertEquals(List.of("Guide NPC", "GUIDE"),
+                withProfession.nametagLinesBottomUp().stream().map(Component::getString).toList());
     }
 }
