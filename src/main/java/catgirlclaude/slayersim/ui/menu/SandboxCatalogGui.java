@@ -72,6 +72,85 @@ public final class SandboxCatalogGui {
         }
 
         MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
+        gui.setSlot(50, MenuIcons.button(
+                Items.OAK_SIGN,
+                "Search All Items",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.plain("Find any item across all categories.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to search!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, action) -> {
+            MenuIcons.playClickSound(p);
+            ServerSignInput.open(p, "", "^^^^^^^^^^^^^^^", "Enter search", "query above", query -> {
+                MenuIcons.playClickSound(p);
+                if (query == null || query.isBlank()) {
+                    open(p);
+                } else {
+                    openGlobalSearch(p, CatalogViewState.DEFAULT.withSearchQuery(query));
+                }
+            });
+        });
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openGlobalSearch(ServerPlayer player, CatalogViewState viewState) {
+        CatalogViewState active = viewState == null ? CatalogViewState.DEFAULT : viewState;
+        List<SkyblockItem> items = CatalogModel.searchAllItems(active);
+        int totalPages = Math.max(1, (int) Math.ceil(items.size() / (double) GRID_SLOTS.length));
+        int page = Math.clamp(active.page(), 0, totalPages - 1);
+        CatalogViewState normalized = active.withPage(page);
+
+        ServerGui gui = new ServerGui(6, Component.literal("Catalog - Search"));
+
+        String queryDisplay = normalized.searchQuery().isEmpty()
+                ? "All Items"
+                : "\"" + normalized.searchQuery() + "\"";
+        gui.setSlot(4, MenuIcons.button(
+                Items.OAK_SIGN,
+                "Search Results (" + (page + 1) + "/" + totalPages + ")",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(
+                        MenuIcons.kv("Query", queryDisplay, ChatFormatting.AQUA),
+                        MenuIcons.kv("Matches", Integer.toString(items.size()), ChatFormatting.GREEN)
+                )
+        ));
+
+        if (items.isEmpty()) {
+            gui.setSlot(22, noResultsIcon());
+        } else {
+            int start = page * GRID_SLOTS.length;
+            for (int i = 0; i < GRID_SLOTS.length; i++) {
+                int idx = start + i;
+                if (idx >= items.size()) {
+                    break;
+                }
+                SkyblockItem item = items.get(idx);
+                ItemStack preview = CatalogModel.buildItemPreview(item, null);
+                gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) ->
+                        CatalogModel.giveCatalogItem(p, item, 0, null, action));
+            }
+        }
+
+        if (page > 0) {
+            gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openGlobalSearch(p, normalized.withPage(page - 1));
+            });
+        }
+        MenuIcons.addNavigationRow(gui, 5, "Item Catalog", SandboxCatalogGui::open);
+        addFilterSortSearchBar(gui, normalized, nextState -> openGlobalSearch(player, nextState));
+        if (page + 1 < totalPages) {
+            gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openGlobalSearch(p, normalized.withPage(page + 1));
+            });
+        }
+
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
@@ -94,12 +173,7 @@ public final class SandboxCatalogGui {
 
         ServerGui gui = new ServerGui(6, Component.literal("Catalog - " + category.getDisplayName()));
 
-        gui.setSlot(4, MenuIcons.button(
-                Items.CHEST,
-                category.getDisplayName() + " (" + (page + 1) + "/" + totalPages + ")",
-                ChatFormatting.LIGHT_PURPLE,
-                List.of(MenuIcons.plain(category.getDescription(), ChatFormatting.GRAY))
-        ));
+        gui.setSlot(4, categoryHeaderIcon(category, page, totalPages, items.size(), normalized));
 
         if (items.isEmpty()) {
             gui.setSlot(22, noResultsIcon());
@@ -111,16 +185,14 @@ public final class SandboxCatalogGui {
                     break;
                 }
                 SkyblockItem item = items.get(idx);
-                UpgradeFamily family = category == CatalogCategory.COLLECTIONS
-                        ? CatalogModel.findUpgradeFamily(item.getSkyblockId())
-                        : null;
+                UpgradeFamily family = CatalogModel.findUpgradeFamily(item.getSkyblockId());
 
                 ItemStack preview = buildCategoryPreviewStack(item, family);
 
                 gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
                     if (family != null && action == ServerGui.ClickAction.RIGHT) {
                         MenuIcons.playClickSound(p);
-                        openUpgradeFamily(p, family, category, normalized, 0);
+                        openUpgradeFamily(p, family, category, normalized, CatalogViewState.DEFAULT);
                         return;
                     }
                     CatalogModel.giveCatalogItem(p, item, 0, null, action);
@@ -230,10 +302,26 @@ public final class SandboxCatalogGui {
             CatalogViewState returnState,
             int pageIndex
     ) {
-        List<SkyblockItem> tiers = family.resolveItems();
-        boolean paginated = tiers.size() > 7;
+        openUpgradeFamily(player, family, backCategory, returnState,
+                CatalogViewState.DEFAULT.withPage(pageIndex));
+    }
+
+    public static void openUpgradeFamily(
+            ServerPlayer player,
+            UpgradeFamily family,
+            CatalogCategory backCategory,
+            CatalogViewState returnState,
+            CatalogViewState familyViewState
+    ) {
+        List<SkyblockItem> allTiers = family.resolveItems();
+        boolean paginated = allTiers.size() > 7;
+        CatalogViewState activeFamilyState = familyViewState == null ? CatalogViewState.DEFAULT : familyViewState;
+        List<SkyblockItem> tiers = paginated
+                ? CatalogModel.filterAndSortUpgradeTiers(allTiers, activeFamilyState)
+                : allTiers;
         int totalPages = paginated ? Math.max(1, (int) Math.ceil(tiers.size() / (double) GRID_SLOTS.length)) : 1;
-        int page = Math.clamp(pageIndex, 0, totalPages - 1);
+        int page = Math.clamp(activeFamilyState.page(), 0, totalPages - 1);
+        CatalogViewState normalizedFamily = activeFamilyState.withPage(page);
 
         ServerGui gui = new ServerGui(6, Component.literal("Versions - " + family.displayName()));
 
@@ -248,28 +336,34 @@ public final class SandboxCatalogGui {
         ));
 
         if (paginated) {
-            int start = page * GRID_SLOTS.length;
-            for (int i = 0; i < GRID_SLOTS.length; i++) {
-                int idx = start + i;
-                if (idx >= tiers.size()) {
-                    break;
+            if (tiers.isEmpty()) {
+                gui.setSlot(22, noResultsIcon());
+            } else {
+                int start = page * GRID_SLOTS.length;
+                for (int i = 0; i < GRID_SLOTS.length; i++) {
+                    int idx = start + i;
+                    if (idx >= tiers.size()) {
+                        break;
+                    }
+                    SkyblockItem tierItem = tiers.get(idx);
+                    gui.setSlot(GRID_SLOTS[i], buildUpgradeTierPreview(tierItem), (p, s, action) ->
+                            CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
                 }
-                SkyblockItem tierItem = tiers.get(idx);
-                gui.setSlot(GRID_SLOTS[i], buildUpgradeTierPreview(tierItem), (p, s, action) ->
-                        CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
             }
             if (page > 0) {
                 gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
                         List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
                     MenuIcons.playClickSound(p);
-                    openUpgradeFamily(p, family, backCategory, returnState, page - 1);
+                    openUpgradeFamily(p, family, backCategory, returnState, normalizedFamily.withPage(page - 1));
                 });
             }
+            addFilterSortSearchBar(gui, normalizedFamily,
+                    nextState -> openUpgradeFamily(player, family, backCategory, returnState, nextState));
             if (page + 1 < totalPages) {
                 gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
                         List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
                     MenuIcons.playClickSound(p);
-                    openUpgradeFamily(p, family, backCategory, returnState, page + 1);
+                    openUpgradeFamily(p, family, backCategory, returnState, normalizedFamily.withPage(page + 1));
                 });
             }
         } else {
@@ -310,14 +404,7 @@ public final class SandboxCatalogGui {
     }
 
     private static ItemStack buildUpgradeTierPreview(SkyblockItem tierItem) {
-        ItemStack preview = tierItem.createItemStack();
-        appendPreviewLore(preview, List.of(
-                Component.empty(),
-                MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
-                MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA),
-                MenuIcons.plain("Shift-Left-Click: Fill empty inventory", ChatFormatting.GOLD)
-        ));
-        return preview;
+        return CatalogModel.buildItemPreview(tierItem, null);
     }
 
     public static void openArmorSet(
@@ -656,6 +743,22 @@ public final class SandboxCatalogGui {
         );
     }
 
+    private static ItemStack categoryHeaderIcon(
+            CatalogCategory category,
+            int page,
+            int totalPages,
+            int matchCount,
+            CatalogViewState state
+    ) {
+        String title = category.getDisplayName() + " (" + (page + 1) + "/" + totalPages + ")";
+        List<Component> lore = new ArrayList<>();
+        lore.add(MenuIcons.plain(category.getDescription(), ChatFormatting.GRAY));
+        if (!state.searchQuery().isEmpty() || state.rarityFilter() != null) {
+            lore.add(MenuIcons.kv("Matches", Integer.toString(matchCount), ChatFormatting.AQUA));
+        }
+        return categoryIconItem(category, title, ChatFormatting.LIGHT_PURPLE, lore);
+    }
+
     private static ItemStack iconForCategory(CatalogCategory cat, int count, String unit) {
         List<Component> lore = List.of(
                 MenuIcons.plain(cat.getDescription(), ChatFormatting.GRAY),
@@ -664,8 +767,17 @@ public final class SandboxCatalogGui {
                 Component.empty(),
                 MenuIcons.plain("Click to browse!", ChatFormatting.YELLOW)
         );
+        return categoryIconItem(cat, cat.getDisplayName(), ChatFormatting.LIGHT_PURPLE, lore);
+    }
+
+    private static ItemStack categoryIconItem(
+            CatalogCategory cat,
+            String title,
+            ChatFormatting titleColor,
+            List<Component> lore
+    ) {
         if (cat == CatalogCategory.ACCESSORIES) {
-            return MenuIcons.texturedHead(MenuIcons.TEX_BAGS, cat.getDisplayName(), ChatFormatting.GREEN, lore);
+            return MenuIcons.texturedHead(MenuIcons.TEX_BAGS, title, titleColor, lore);
         }
         Item icon = switch (cat) {
             case WEAPONS -> Items.DIAMOND_SWORD;
@@ -676,37 +788,15 @@ public final class SandboxCatalogGui {
             case EQUIPMENT -> Items.LEATHER_CHESTPLATE;
             default -> Items.CHEST;
         };
-        return MenuIcons.button(icon, cat.getDisplayName(), ChatFormatting.LIGHT_PURPLE, lore);
+        return MenuIcons.button(icon, title, titleColor, lore);
     }
 
     static ItemStack buildCategoryPreviewStack(SkyblockItem item, UpgradeFamily family) {
-        ItemStack preview = item.createItemStack();
-        int previewCount = CatalogModel.getPreviewStackCount(family);
-        if (previewCount > preview.getMaxStackSize()) {
-            preview.set(DataComponents.MAX_STACK_SIZE, 99);
-        }
-        preview.setCount(previewCount);
-        appendPreviewLore(preview, buildCategoryPreviewHints(item, family));
-        return preview;
+        return CatalogModel.buildItemPreview(item, family);
     }
 
     static List<Component> buildCategoryPreviewHints(SkyblockItem item, UpgradeFamily family) {
-        if (family != null) {
-            return List.of(
-                    Component.empty(),
-                    MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
-                    MenuIcons.plain("Right-Click: Choose upgraded version", ChatFormatting.LIGHT_PURPLE),
-                    MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD)
-            );
-        }
-        List<Component> hints = new ArrayList<>();
-        hints.add(Component.empty());
-        hints.add(MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW));
-        if (item != null && item.isStackable()) {
-            hints.add(MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA));
-        }
-        hints.add(MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD));
-        return hints;
+        return CatalogModel.buildCategoryPreviewHints(item, family);
     }
 
     private static void appendPreviewLore(ItemStack stack, List<Component> extra) {

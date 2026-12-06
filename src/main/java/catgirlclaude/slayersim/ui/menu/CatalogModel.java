@@ -53,7 +53,7 @@ public final class CatalogModel {
         ARMOR("armor", "Armor", "Armor sets and standalone pieces."),
         COLLECTIONS("collections", "Collection Items", "Collection materials and their enchanted forms."),
         MISCELLANEOUS("miscellaneous", "Miscellaneous", "Utility items, crafting ingredients, and other items."),
-        UPGRADES("upgrades", "Upgrades & Stones", "Potato Books, Recombobulator, and Power Stones."),
+        UPGRADES("upgrades", "Upgrades & Stones", "Upgrade books, Reforge Stones, and Power Stones."),
         ACCESSORIES("accessories", "Accessories", "Talismans, Rings, Artifacts, and Relics."),
         EQUIPMENT("equipment", "Equipment", "Necklaces, Cloaks, Belts, and Gloves.");
 
@@ -131,7 +131,11 @@ public final class CatalogModel {
         }
     }
 
-    public record UpgradeFamily(String id, String displayName, List<String> itemIds) {
+    public record UpgradeFamily(String id, String displayName, List<String> itemIds, boolean preferHighestRepresentative) {
+        public UpgradeFamily(String id, String displayName, List<String> itemIds) {
+            this(id, displayName, itemIds, false);
+        }
+
         public List<SkyblockItem> resolveItems() {
             List<SkyblockItem> resolved = new ArrayList<>();
             for (String itemId : itemIds) {
@@ -141,6 +145,14 @@ public final class CatalogModel {
                 }
             }
             return resolved;
+        }
+
+        public SkyblockItem representativeItem() {
+            List<SkyblockItem> resolved = resolveItems();
+            if (resolved.isEmpty()) {
+                return null;
+            }
+            return preferHighestRepresentative ? resolved.getLast() : resolved.getFirst();
         }
     }
 
@@ -257,8 +269,71 @@ public final class CatalogModel {
             new UpgradeFamily("cactus", "Cactus", List.of("CACTUS", "ENCHANTED_CACTUS_GREEN", "ENCHANTED_CACTUS"))
     );
 
+    private static final List<UpgradeFamily> NON_COLLECTION_FAMILIES = List.of(
+            // Weapons
+            new UpgradeFamily("enderman_katana", "Enderman Katanas",
+                    List.of("VOIDWALKER_KATANA", "VOIDEDGE_KATANA", "VORPAL_KATANA", "ATOMSPLIT_KATANA"), true),
+            new UpgradeFamily("healing_wand", "Healing Wands",
+                    List.of("WAND_OF_HEALING", "WAND_OF_MENDING", "WAND_OF_RESTORATION", "WAND_OF_ATONEMENT"), true),
+            new UpgradeFamily("zombie_slayer_sword", "Zombie Slayer Swords",
+                    List.of("REVENANT_SWORD", "REAPER_SWORD", "AXE_OF_THE_SHREDDED"), true),
+            new UpgradeFamily("spider_slayer_sword", "Spider Slayer Swords",
+                    List.of("RECLUSE_FANG", "TARANTULA_FANG", "SCORPION_FOIL"), true),
+            new UpgradeFamily("wolf_slayer_sword", "Wolf Slayer Swords",
+                    List.of("SHAMAN_SWORD", "POOCH_SWORD"), true),
+            new UpgradeFamily("ice_scythe", "Ice Scythes",
+                    List.of("FROZEN_SCYTHE", "GLACIAL_SCYTHE"), true),
+            // Accessories
+            new UpgradeFamily("accretion_accessory", "Accretion",
+                    List.of("ACCRETION_TALISMAN", "ACCRETION_RING", "ACCRETION_ARTIFACT"), true),
+            new UpgradeFamily("blood_donor_accessory", "Blood Donor",
+                    List.of("BLOOD_DONOR_TALISMAN", "BLOOD_DONOR_RING", "BLOOD_DONOR_ARTIFACT"), true),
+            new UpgradeFamily("feather_accessory", "Feather",
+                    List.of("FEATHER_TALISMAN", "FEATHER_RING", "FEATHER_ARTIFACT"), true),
+            new UpgradeFamily("glacial_accessory", "Glacial",
+                    List.of("GLACIAL_TALISMAN", "GLACIAL_RING", "GLACIAL_ARTIFACT"), true),
+            new UpgradeFamily("haste_accessory", "Haste",
+                    List.of("HASTE_RING", "HASTE_ARTIFACT"), true),
+            new UpgradeFamily("healing_accessory", "Healing",
+                    List.of("HEALING_TALISMAN", "HEALING_RING"), true),
+            new UpgradeFamily("honeycomb_accessory", "Honeycomb",
+                    List.of("HONEYCOMB_TALISMAN", "HONEYCOMB_RING", "HONEYCOMB_ARTIFACT"), true),
+            new UpgradeFamily("hotspot_accessory", "Hotspot",
+                    List.of("HOTSPOT_TALISMAN", "HOTSPOT_RING", "HOTSPOT_ARTIFACT"), true),
+            new UpgradeFamily("fish_bowl_accessory", "Fish Bowl",
+                    List.of("SMALL_FISH_BOWL", "MEDIUM_FISH_BOWL", "LARGE_FISH_BOWL"), true),
+            new UpgradeFamily("lumberjack_accessory", "Lumberjack",
+                    List.of("LUMBERJACK_TALISMAN", "LUMBERJACK_RING", "LUMBERJACK_ARTIFACT"), true),
+            new UpgradeFamily("personal_compactor", "Personal Compactor",
+                    List.of("PERSONAL_COMPACTOR_4000", "PERSONAL_COMPACTOR_5000", "PERSONAL_COMPACTOR_6000", "PERSONAL_COMPACTOR_7000"), true),
+            new UpgradeFamily("personal_deletor", "Personal Deletor",
+                    List.of("PERSONAL_DELETOR_4000", "PERSONAL_DELETOR_5000", "PERSONAL_DELETOR_6000", "PERSONAL_DELETOR_7000"), true),
+            new UpgradeFamily("piggy_bank", "Piggy Bank",
+                    List.of("BROKEN_PIGGY_BANK", "CRACKED_PIGGY_BANK", "PIGGY_BANK"), true),
+            new UpgradeFamily("potion_affinity_accessory", "Potion Affinity",
+                    List.of("POTION_AFFINITY_TALISMAN", "RING_POTION_AFFINITY", "ARTIFACT_POTION_AFFINITY"), true),
+            new UpgradeFamily("power_accessory", "Power",
+                    List.of("POWER_TALISMAN", "POWER_RING", "POWER_ARTIFACT"), true),
+            new UpgradeFamily("pressure_accessory", "Pressure",
+                    List.of("PRESSURE_TALISMAN", "PRESSURE_RING", "PRESSURE_ARTIFACT"), true),
+            new UpgradeFamily("sea_creature_accessory", "Sea Creature",
+                    List.of("SEA_CREATURE_TALISMAN", "SEA_CREATURE_RING", "SEA_CREATURE_ARTIFACT"), true),
+            new UpgradeFamily("speed_accessory", "Speed",
+                    List.of("SPEED_TALISMAN", "SPEED_RING", "SPEED_ARTIFACT"), true),
+            // Miscellaneous
+            new UpgradeFamily("backpack", "Backpacks",
+                    List.of("SMALL_BACKPACK", "MEDIUM_BACKPACK", "LARGE_BACKPACK", "GREATER_BACKPACK", "JUMBO_BACKPACK"), true),
+            new UpgradeFamily("enchanted_chest", "Minion Storage",
+                    List.of("SMALL_ENCHANTED_CHEST", "MEDIUM_ENCHANTED_CHEST", "LARGE_ENCHANTED_CHEST"), true)
+    );
+
+    private static final List<String> SACK_TIER_PREFIXES = List.of(
+            "LARGE_ENCHANTED_", "BEGINNER_", "SMALL_", "MEDIUM_", "LARGE_"
+    );
+
     private static volatile List<UpgradeFamily> upgradeFamiliesCache;
     private static volatile Map<String, UpgradeFamily> itemIdToFamilyCache;
+    private static volatile Set<String> collectionFamilyItemIdsCache;
 
     private CatalogModel() {
     }
@@ -270,9 +345,11 @@ public final class CatalogModel {
         CollectionRegistry.loadDefaults();
         List<UpgradeFamily> families = new ArrayList<>(BASE_UPGRADE_FAMILIES);
         Map<String, UpgradeFamily> lookup = new LinkedHashMap<>();
+        Set<String> collectionIds = new LinkedHashSet<>();
         for (UpgradeFamily family : families) {
             for (String itemId : family.itemIds()) {
                 lookup.put(itemId, family);
+                collectionIds.add(itemId);
             }
         }
         for (CollectionDef def : CollectionRegistry.allRegular()) {
@@ -298,10 +375,127 @@ public final class CatalogModel {
             families.add(fam);
             for (String itemId : available) {
                 lookup.put(itemId, fam);
+                collectionIds.add(itemId);
             }
         }
+
+        // Curated non-collection families (Weapons, Accessories, Backpacks, Minion Storage)
+        for (UpgradeFamily candidate : NON_COLLECTION_FAMILIES) {
+            registerNonCollectionFamily(candidate, families, lookup);
+        }
+
+        // Dynamic Sack families grouped by sack base key and ordered Beginner -> Small -> Medium -> Large -> Large Enchanted
+        Map<String, List<String>> sackGroups = new LinkedHashMap<>();
+        for (SkyblockItem item : ItemRegistry.allItems()) {
+            if (item.getCategory() != ItemCategory.MISC) {
+                continue;
+            }
+            String id = item.getSkyblockId();
+            if (!id.endsWith("_SACK") || lookup.containsKey(id) || collectionIds.contains(id)) {
+                continue;
+            }
+            String matchedPrefix = findSackTierPrefix(id);
+            if (matchedPrefix == null) {
+                continue;
+            }
+            String baseKey = id.substring(matchedPrefix.length(), id.length() - "_SACK".length());
+            if (!baseKey.isEmpty()) {
+                sackGroups.computeIfAbsent(baseKey, k -> new ArrayList<>()).add(id);
+            }
+        }
+        for (Map.Entry<String, List<String>> entry : sackGroups.entrySet()) {
+            List<String> ids = entry.getValue();
+            if (ids.size() < 2) {
+                continue;
+            }
+            ids.sort(Comparator.comparingInt(CatalogModel::sackTierOrder));
+            String familyId = "sack_" + entry.getKey().toLowerCase(Locale.ROOT);
+            String displayName = formatTitleCase(entry.getKey()) + " Sack";
+            registerNonCollectionFamily(
+                    new UpgradeFamily(familyId, displayName, List.copyOf(ids), true),
+                    families,
+                    lookup
+            );
+        }
+
+        collectionFamilyItemIdsCache = Set.copyOf(collectionIds);
         upgradeFamiliesCache = List.copyOf(families);
         itemIdToFamilyCache = Map.copyOf(lookup);
+    }
+
+    private static void registerNonCollectionFamily(
+            UpgradeFamily candidate,
+            List<UpgradeFamily> families,
+            Map<String, UpgradeFamily> lookup
+    ) {
+        List<String> available = new ArrayList<>();
+        for (String itemId : candidate.itemIds()) {
+            if (lookup.containsKey(itemId)) {
+                return;
+            }
+            if (ItemRegistry.get(itemId) != null) {
+                available.add(itemId);
+            }
+        }
+        if (available.size() < 2) {
+            return;
+        }
+        UpgradeFamily fam = new UpgradeFamily(
+                candidate.id(),
+                candidate.displayName(),
+                List.copyOf(available),
+                candidate.preferHighestRepresentative()
+        );
+        families.add(fam);
+        for (String itemId : available) {
+            lookup.put(itemId, fam);
+        }
+    }
+
+    private static String findSackTierPrefix(String id) {
+        for (String prefix : SACK_TIER_PREFIXES) {
+            if (id.startsWith(prefix)) {
+                return prefix;
+            }
+        }
+        return null;
+    }
+
+    private static int sackTierOrder(String id) {
+        if (id.startsWith("BEGINNER_")) {
+            return 0;
+        }
+        if (id.startsWith("SMALL_")) {
+            return 1;
+        }
+        if (id.startsWith("MEDIUM_")) {
+            return 2;
+        }
+        if (id.startsWith("LARGE_ENCHANTED_")) {
+            return 4;
+        }
+        if (id.startsWith("LARGE_")) {
+            return 3;
+        }
+        return 5;
+    }
+
+    private static String formatTitleCase(String snakeCase) {
+        String[] parts = snakeCase.split("_");
+        StringBuilder sb = new StringBuilder();
+        for (String part : parts) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (!sb.isEmpty()) {
+                sb.append(' ');
+            }
+            sb.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) {
+                sb.append(part.substring(1).toLowerCase(Locale.ROOT));
+            }
+        }
+        return sb.toString();
     }
 
     public static List<UpgradeFamily> getUpgradeFamilies() {
@@ -333,7 +527,32 @@ public final class CatalogModel {
         String id = item.getSkyblockId();
         return item.getCategory() == ItemCategory.MATERIAL
                 || CollectionRegistry.findByItemId(id) != null
-                || itemIdToFamilyCache.containsKey(id);
+                || collectionFamilyItemIdsCache.contains(id);
+    }
+
+    private static boolean isUpgradeItem(SkyblockItem item) {
+        ItemCategory cat = item.getCategory();
+        if (cat == ItemCategory.POWER_STONE || UPGRADE_ITEM_IDS.contains(item.getSkyblockId())) {
+            return true;
+        }
+        if (cat != ItemCategory.MISC || isCollectionItem(item)) {
+            return false;
+        }
+        int checkedNonBlank = 0;
+        for (Component line : item.getExtraLore(item.createDefaultData())) {
+            String trimmed = line.getString().trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if ("Reforge Stone".equals(trimmed) || "Combinable in Anvil".equals(trimmed)) {
+                return true;
+            }
+            checkedNonBlank++;
+            if (checkedNonBlank >= 2) {
+                break;
+            }
+        }
+        return false;
     }
 
     public static CatalogCategory classify(SkyblockItem item) {
@@ -347,7 +566,7 @@ public final class CatalogModel {
         if (cat.isArmor()) {
             return CatalogCategory.ARMOR;
         }
-        if (cat == ItemCategory.POWER_STONE || UPGRADE_ITEM_IDS.contains(item.getSkyblockId())) {
+        if (isUpgradeItem(item)) {
             return CatalogCategory.UPGRADES;
         }
         if (cat == ItemCategory.ACCESSORY) {
@@ -369,13 +588,13 @@ public final class CatalogModel {
             if (classify(item) != category) {
                 continue;
             }
-            if (category == CatalogCategory.COLLECTIONS) {
+            if (category != CatalogCategory.ARMOR) {
                 UpgradeFamily family = findUpgradeFamily(item.getSkyblockId());
                 if (family != null) {
                     if (seenFamilies.add(family.id())) {
-                        List<SkyblockItem> members = family.resolveItems();
-                        if (!members.isEmpty()) {
-                            result.add(members.getFirst());
+                        SkyblockItem rep = family.representativeItem();
+                        if (rep != null && classify(rep) == category) {
+                            result.add(rep);
                         }
                     }
                     continue;
@@ -479,7 +698,7 @@ public final class CatalogModel {
 
         List<SkyblockItem> filtered = new ArrayList<>();
         for (SkyblockItem item : items) {
-            if (filter != null && item.getBaseRarity() != filter) {
+            if (!matchesItemRarity(item, filter)) {
                 continue;
             }
             if (!query.isEmpty() && !matchesItemQuery(item, query)) {
@@ -488,18 +707,68 @@ public final class CatalogModel {
             filtered.add(item);
         }
 
+        sortItemsInPlace(filtered, active.sort());
+        return filtered;
+    }
+
+    public static List<SkyblockItem> filterAndSortUpgradeTiers(List<SkyblockItem> tiers, CatalogViewState state) {
+        return filterAndSortFlatItems(tiers, state);
+    }
+
+    public static List<SkyblockItem> searchAllItems(CatalogViewState state) {
+        return filterAndSortFlatItems(ItemRegistry.allItems(), state);
+    }
+
+    private static List<SkyblockItem> filterAndSortFlatItems(Iterable<SkyblockItem> source, CatalogViewState state) {
+        CatalogViewState active = state == null ? CatalogViewState.DEFAULT : state;
+        String query = active.searchQuery().toLowerCase(Locale.ROOT);
+        Rarity filter = active.rarityFilter();
+
+        List<SkyblockItem> filtered = new ArrayList<>();
+        for (SkyblockItem item : source) {
+            if (filter != null && item.getBaseRarity() != filter) {
+                continue;
+            }
+            if (!query.isEmpty() && !item.getDisplayName().toLowerCase(Locale.ROOT).contains(query)) {
+                continue;
+            }
+            filtered.add(item);
+        }
+
+        sortItemsInPlace(filtered, active.sort());
+        return filtered;
+    }
+
+    private static void sortItemsInPlace(List<SkyblockItem> items, SortMode sort) {
         Comparator<SkyblockItem> alpha = Comparator
                 .comparing((SkyblockItem i) -> normalizeSortName(i.getDisplayName()), String.CASE_INSENSITIVE_ORDER);
 
-        Comparator<SkyblockItem> cmp = switch (active.sort()) {
+        Comparator<SkyblockItem> cmp = switch (sort) {
             case A_TO_Z -> alpha;
             case Z_TO_A -> alpha.reversed();
             case RARITY -> Comparator
                     .comparingInt((SkyblockItem i) -> i.getBaseRarity().ordinal()).reversed()
                     .thenComparing(alpha);
         };
-        filtered.sort(cmp);
-        return filtered;
+        items.sort(cmp);
+    }
+
+    private static boolean matchesItemRarity(SkyblockItem item, Rarity filter) {
+        if (filter == null) {
+            return true;
+        }
+        if (item.getBaseRarity() == filter) {
+            return true;
+        }
+        UpgradeFamily family = findUpgradeFamily(item.getSkyblockId());
+        if (family != null) {
+            for (SkyblockItem member : family.resolveItems()) {
+                if (member.getBaseRarity() == filter) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean matchesArmorQuery(ArmorSetEntry entry, String lowerQuery) {
@@ -851,6 +1120,96 @@ public final class CatalogModel {
             }
         }
         return raw;
+    }
+
+    /**
+     * Strips noisy SkyBlock tutorial/reforge/recipe/equip hints from non-armor catalog preview lore
+     * while preserving stats, abilities, requirements, and the rarity footer.
+     */
+    public static List<Component> sanitizeCatalogPreviewLore(List<Component> lines) {
+        if (lines == null || lines.isEmpty()) {
+            return List.of();
+        }
+        List<Component> cleaned = new ArrayList<>(lines.size());
+        boolean skippingTipParagraph = false;
+        for (Component line : lines) {
+            String plain = line.getString().trim();
+            if (plain.isEmpty()) {
+                skippingTipParagraph = false;
+                if (!cleaned.isEmpty() && !cleaned.getLast().getString().isBlank()) {
+                    cleaned.add(Component.empty());
+                }
+                continue;
+            }
+            if (skippingTipParagraph) {
+                continue;
+            }
+            if (plain.contains("TIP!")) {
+                skippingTipParagraph = true;
+                continue;
+            }
+            String lower = plain.toLowerCase(Locale.ROOT);
+            if (lower.contains("this item can be reforged")
+                    || lower.contains("right-click to view recipes")
+                    || lower.contains("click to view recipes")
+                    || lower.contains("right-click to view rarity scaling")
+                    || lower.equals("right-click to equip!")) {
+                continue;
+            }
+            cleaned.add(line);
+        }
+        while (!cleaned.isEmpty() && cleaned.getFirst().getString().isBlank()) {
+            cleaned.removeFirst();
+        }
+        while (!cleaned.isEmpty() && cleaned.getLast().getString().isBlank()) {
+            cleaned.removeLast();
+        }
+        return List.copyOf(cleaned);
+    }
+
+    public static ItemStack buildItemPreview(SkyblockItem item, UpgradeFamily family) {
+        ItemStack preview = item.createItemStack();
+        int previewCount = getPreviewStackCount(family);
+        if (previewCount > preview.getMaxStackSize()) {
+            preview.set(DataComponents.MAX_STACK_SIZE, 99);
+        }
+        preview.setCount(previewCount);
+        ItemLore existing = preview.get(DataComponents.LORE);
+        List<Component> combined = new ArrayList<>();
+        if (existing != null) {
+            combined.addAll(sanitizeCatalogPreviewLore(existing.lines()));
+        }
+        combined.addAll(buildCategoryPreviewHints(item, family));
+        preview.set(DataComponents.LORE, new ItemLore(List.copyOf(combined)));
+        return preview;
+    }
+
+    public static List<Component> buildItemPreviewLore(SkyblockItem item, UpgradeFamily family) {
+        ItemDef def = new ItemDef(item, item.createDefaultData());
+        List<Component> combined = new ArrayList<>(sanitizeCatalogPreviewLore(ItemLoreBuilder.buildLoreLines(def)));
+        combined.addAll(buildCategoryPreviewHints(item, family));
+        return List.copyOf(combined);
+    }
+
+    public static List<Component> buildCategoryPreviewHints(SkyblockItem item, UpgradeFamily family) {
+        boolean stackable = item != null && item.isStackable();
+        String leftHint = stackable ? "Left-Click: Give 1" : "Left-Click: Give item";
+        if (family != null) {
+            return List.of(
+                    Component.empty(),
+                    MenuIcons.plain(leftHint, ChatFormatting.YELLOW),
+                    MenuIcons.plain("Right-Click: Choose upgraded version", ChatFormatting.LIGHT_PURPLE),
+                    MenuIcons.plain("Shift-Click: Fill empty slots", ChatFormatting.GOLD)
+            );
+        }
+        List<Component> hints = new ArrayList<>();
+        hints.add(Component.empty());
+        hints.add(MenuIcons.plain(leftHint, ChatFormatting.YELLOW));
+        if (stackable) {
+            hints.add(MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA));
+        }
+        hints.add(MenuIcons.plain("Shift-Click: Fill empty slots", ChatFormatting.GOLD));
+        return List.copyOf(hints);
     }
 
     public static ItemData buildPieceData(SkyblockItem item, int dungeonStatBoost, DungeonFloor floor) {

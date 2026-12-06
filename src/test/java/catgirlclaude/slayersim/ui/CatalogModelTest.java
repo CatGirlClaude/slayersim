@@ -433,6 +433,200 @@ class CatalogModelTest {
         assertNull(SandboxCatalogGui.parseStatBoostInput("abc"));
     }
 
+    @Test
+    void nonArmorJsonItemsParseBaseStatsRequirementsAndCleanSubtitles() {
+        SkyblockItem aotd = ItemRegistry.get("ASPECT_OF_THE_DRAGON");
+        assertNotNull(aotd);
+        assertEquals("SWORD", aotd.getCategorySubtitle());
+        assertEquals(225.0, aotd.getBaseStats().get(Stat.DAMAGE), 1e-6);
+        assertEquals(100.0, aotd.getBaseStats().get(Stat.STRENGTH), 1e-6);
+        List<String> aotdLore = ItemLoreBuilder.buildLoreLines(new ItemDef(aotd, aotd.createDefaultData()))
+                .stream().map(Component::getString).toList();
+        assertTrue(aotdLore.contains("Damage: +225"));
+        assertTrue(aotdLore.contains("Strength: +100"));
+        assertTrue(aotdLore.contains("LEGENDARY SWORD"));
+        assertFalse(aotdLore.contains("LEGENDARY LEGENDARY SWORD"));
+        int reforgeIdx = aotdLore.indexOf("This item can be reforged!");
+        int reqIdx = -1;
+        for (int i = 0; i < aotdLore.size(); i++) {
+            if (aotdLore.get(i).contains("Requires Combat Skill 18")) {
+                reqIdx = i;
+                break;
+            }
+        }
+        assertTrue(reforgeIdx >= 0 && reqIdx > reforgeIdx);
+        assertEquals("LEGENDARY SWORD", aotdLore.getLast());
+
+        // Negative stats render cleanly without "+-"
+        SkyblockItem bluetooth = ItemRegistry.get("BLUETOOTH_RING");
+        assertNotNull(bluetooth);
+        assertEquals("ACCESSORY", bluetooth.getCategorySubtitle());
+        assertEquals(-1.0, bluetooth.getBaseStats().get(Stat.INTELLIGENCE), 1e-6);
+        assertEquals(-2.0, bluetooth.getBaseStats().get(Stat.SPEED), 1e-6);
+        List<String> bluetoothLore = ItemLoreBuilder.buildLoreLines(new ItemDef(bluetooth, bluetooth.createDefaultData()))
+                .stream().map(Component::getString).toList();
+        assertTrue(bluetoothLore.contains("Intelligence: -1"));
+        assertTrue(bluetoothLore.contains("Speed: -2"));
+        assertFalse(bluetoothLore.stream().anyMatch(l -> l.contains("+-")));
+
+        // Multi-line gemstones header on Artifact of Power stays in stat block
+        SkyblockItem powerArtifact = ItemRegistry.get("POWER_ARTIFACT");
+        assertNotNull(powerArtifact);
+        assertFalse(powerArtifact.getStatBlockExtraLines(powerArtifact.createDefaultData()).isEmpty());
+
+        // Multi-line requirement block on Beacon I stays above footer
+        SkyblockItem beacon = ItemRegistry.get("BEACON_1");
+        assertNotNull(beacon);
+        List<String> beaconReqs = beacon.getRequirementLore(beacon.createDefaultData())
+                .stream().map(Component::getString).toList();
+        assertTrue(beaconReqs.stream().anyMatch(l -> l.contains("Requires Any of the following:")));
+        assertTrue(beaconReqs.stream().anyMatch(l -> l.contains("Heart of the Mountain Tier 1")));
+    }
+
+    @Test
+    void nonArmorCatalogPreviewsSanitizeNoiseAndRespectStackability() {
+        SkyblockItem aotd = ItemRegistry.get("ASPECT_OF_THE_DRAGON");
+        List<String> aotdPreviewLore = itemPreviewLoreStrings(aotd, null);
+        assertFalse(aotdPreviewLore.stream().anyMatch(l -> l.contains("This item can be reforged")));
+        assertTrue(aotdPreviewLore.stream().anyMatch(l -> l.contains("Requires Combat Skill 18")));
+        assertTrue(aotdPreviewLore.contains("LEGENDARY SWORD"));
+        assertTrue(aotdPreviewLore.contains("Left-Click: Give item"));
+        assertFalse(aotdPreviewLore.stream().anyMatch(l -> l.contains("Give stack (x64)")));
+        // Actual item lore preserves original reforgeable notice
+        List<String> aotdRawLore = ItemLoreBuilder.buildLoreLines(new ItemDef(aotd, aotd.createDefaultData()))
+                .stream().map(Component::getString).toList();
+        assertTrue(aotdRawLore.contains("This item can be reforged!"));
+
+        // Recipe / rarity-scaling / equip / TIP! noise stripped in catalog preview
+        SkyblockItem agaricus = ItemRegistry.get("AGARICUS_CHUM_CAP");
+        assertFalse(itemPreviewLoreStrings(agaricus, null)
+                .stream().anyMatch(l -> l.toLowerCase().contains("view recipes")));
+
+        SkyblockItem dragonClaw = ItemRegistry.get("DRAGON_CLAW");
+        assertFalse(itemPreviewLoreStrings(dragonClaw, null)
+                .stream().anyMatch(l -> l.toLowerCase().contains("view rarity scaling")));
+
+        SkyblockItem blazeBelt = ItemRegistry.get("BLAZE_BELT");
+        List<String> beltPreviewLore = itemPreviewLoreStrings(blazeBelt, null);
+        assertFalse(beltPreviewLore.stream().anyMatch(l -> l.equalsIgnoreCase("Right-click to equip!")));
+        assertTrue(beltPreviewLore.stream().anyMatch(l -> l.contains("Requires Combat Skill 22")));
+
+        SkyblockItem discrite = ItemRegistry.get("DISCRITE");
+        List<String> discritePreviewLore = itemPreviewLoreStrings(discrite, null);
+        assertFalse(discritePreviewLore.stream().anyMatch(l -> l.contains("TIP!")));
+        assertFalse(discritePreviewLore.stream().anyMatch(l -> l.contains("whenever you enter the Rift")));
+        assertTrue(discritePreviewLore.stream().anyMatch(l -> l.contains("Rift-Exportable")));
+
+        // Stackability-aware hints for stackable vs non-stackable items
+        SkyblockItem atomsplit = ItemRegistry.get("ATOMSPLIT_KATANA");
+        SkyblockItem featherArtifact = ItemRegistry.get("FEATHER_ARTIFACT");
+        SkyblockItem wheat = ItemRegistry.get("WHEAT");
+        SkyblockItem recomb = ItemRegistry.get("RECOMBOBULATOR_3000");
+        assertFalse(itemPreviewLoreStrings(atomsplit, null)
+                .stream().anyMatch(l -> l.contains("Give stack (x64)")));
+        assertFalse(itemPreviewLoreStrings(featherArtifact, null)
+                .stream().anyMatch(l -> l.contains("Give stack (x64)")));
+        assertTrue(itemPreviewLoreStrings(wheat, null)
+                .stream().anyMatch(l -> l.contains("Give stack (x64)")));
+        assertTrue(itemPreviewLoreStrings(recomb, null)
+                .stream().anyMatch(l -> l.contains("Give stack (x64)")));
+    }
+
+    @Test
+    void upgradesCategoryIncludesReforgeStonesAndAnvilUpgrades() {
+        List<SkyblockItem> upgrades = CatalogModel.getItemsForCategory(CatalogCategory.UPGRADES);
+        List<SkyblockItem> misc = CatalogModel.getItemsForCategory(CatalogCategory.MISCELLANEOUS);
+        List<SkyblockItem> collections = CatalogModel.getItemsForCategory(CatalogCategory.COLLECTIONS);
+
+        for (String id : List.of("DRAGON_CLAW", "DRAGON_HORN", "BLAZE_WAX",
+                "JALAPENO_BOOK", "RUBY_POWER_SCROLL", "SIL_EX")) {
+            SkyblockItem item = ItemRegistry.get(id);
+            assertNotNull(item, "Missing item: " + id);
+            assertEquals(CatalogCategory.UPGRADES, CatalogModel.classify(item), id);
+            assertTrue(upgrades.stream().anyMatch(i -> i.getSkyblockId().equals(id)), id);
+            assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals(id)), id);
+            assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals(id)), id);
+        }
+    }
+
+    @Test
+    void nonArmorUpgradeFamiliesCollapseWithHighestRepresentativeAndSupportFamilyFiltering() {
+        // Weapons: Enderman Katana family collapses to Atomsplit Katana (4 tiers)
+        List<SkyblockItem> weapons = CatalogModel.getItemsForCategory(CatalogCategory.WEAPONS);
+        assertTrue(weapons.stream().anyMatch(i -> i.getSkyblockId().equals("ATOMSPLIT_KATANA")));
+        assertFalse(weapons.stream().anyMatch(i -> i.getSkyblockId().equals("VOIDWALKER_KATANA")));
+        assertFalse(weapons.stream().anyMatch(i -> i.getSkyblockId().equals("VOIDEDGE_KATANA")));
+        assertFalse(weapons.stream().anyMatch(i -> i.getSkyblockId().equals("VORPAL_KATANA")));
+        UpgradeFamily katanaFamily = CatalogModel.findUpgradeFamily("ATOMSPLIT_KATANA");
+        assertNotNull(katanaFamily);
+        assertEquals(4, katanaFamily.resolveItems().size());
+        assertEquals("ATOMSPLIT_KATANA", katanaFamily.representativeItem().getSkyblockId());
+        assertFalse(CatalogModel.isCollectionItem(ItemRegistry.get("ATOMSPLIT_KATANA")));
+
+        // Weapons: Healing Wand family collapses to Wand of Atonement (4 tiers)
+        assertTrue(weapons.stream().anyMatch(i -> i.getSkyblockId().equals("WAND_OF_ATONEMENT")));
+        assertFalse(weapons.stream().anyMatch(i -> i.getSkyblockId().equals("WAND_OF_HEALING")));
+
+        // Accessories: Feather, Personal Compactor, Piggy Bank collapse to highest tier
+        List<SkyblockItem> accessories = CatalogModel.getItemsForCategory(CatalogCategory.ACCESSORIES);
+        assertTrue(accessories.stream().anyMatch(i -> i.getSkyblockId().equals("FEATHER_ARTIFACT")));
+        assertFalse(accessories.stream().anyMatch(i -> i.getSkyblockId().equals("FEATHER_TALISMAN")));
+        assertTrue(accessories.stream().anyMatch(i -> i.getSkyblockId().equals("PERSONAL_COMPACTOR_7000")));
+        assertFalse(accessories.stream().anyMatch(i -> i.getSkyblockId().equals("PERSONAL_COMPACTOR_4000")));
+        assertTrue(accessories.stream().anyMatch(i -> i.getSkyblockId().equals("PIGGY_BANK")));
+        assertFalse(accessories.stream().anyMatch(i -> i.getSkyblockId().equals("BROKEN_PIGGY_BANK")));
+        assertFalse(CatalogModel.isCollectionItem(ItemRegistry.get("FEATHER_ARTIFACT")));
+
+        // Miscellaneous: Backpacks & Sacks collapse cleanly and are NOT collection items
+        List<SkyblockItem> misc = CatalogModel.getItemsForCategory(CatalogCategory.MISCELLANEOUS);
+        assertTrue(misc.stream().anyMatch(i -> i.getSkyblockId().equals("JUMBO_BACKPACK")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("SMALL_BACKPACK")));
+        assertTrue(misc.stream().anyMatch(i -> i.getSkyblockId().equals("LARGE_ENCHANTED_COMBAT_SACK")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("BEGINNER_COMBAT_SACK")));
+        assertFalse(CatalogModel.isCollectionItem(ItemRegistry.get("JUMBO_BACKPACK")));
+        assertFalse(CatalogModel.isCollectionItem(ItemRegistry.get("LARGE_ENCHANTED_COMBAT_SACK")));
+
+        // Family-aware rarity filter & query matching on category grid
+        List<SkyblockItem> collections = CatalogModel.getItemsForCategory(CatalogCategory.COLLECTIONS);
+        List<SkyblockItem> legendaryCollections = CatalogModel.filterAndSortItems(
+                collections, new CatalogViewState(0, SortMode.A_TO_Z, Rarity.LEGENDARY, ""));
+        assertTrue(legendaryCollections.stream().anyMatch(i -> i.getSkyblockId().equals("ROUGH_RUBY_GEM")));
+
+        List<SkyblockItem> commonAccessories = CatalogModel.filterAndSortItems(
+                accessories, new CatalogViewState(0, SortMode.A_TO_Z, Rarity.COMMON, ""));
+        assertTrue(commonAccessories.stream().anyMatch(i -> i.getSkyblockId().equals("FEATHER_ARTIFACT")));
+
+        List<SkyblockItem> voidedgeSearch = CatalogModel.filterAndSortItems(
+                weapons, new CatalogViewState(0, SortMode.A_TO_Z, null, "Voidedge"));
+        assertTrue(voidedgeSearch.stream().anyMatch(i -> i.getSkyblockId().equals("ATOMSPLIT_KATANA")));
+    }
+
+    @Test
+    void globalSearchAndPaginatedUpgradeTierFilteringWorkCorrectly() {
+        List<SkyblockItem> atomsplitGlobal = CatalogModel.searchAllItems(
+                new CatalogViewState(0, SortMode.A_TO_Z, null, "Atomsplit"));
+        assertEquals(1, atomsplitGlobal.size());
+        assertEquals("ATOMSPLIT_KATANA", atomsplitGlobal.getFirst().getSkyblockId());
+
+        List<SkyblockItem> voidedgeGlobal = CatalogModel.searchAllItems(
+                new CatalogViewState(0, SortMode.A_TO_Z, Rarity.RARE, "Voidedge"));
+        assertEquals(1, voidedgeGlobal.size());
+        assertEquals("VOIDEDGE_KATANA", voidedgeGlobal.getFirst().getSkyblockId());
+
+        UpgradeFamily gemFamily = CatalogModel.findUpgradeFamily("ROUGH_RUBY_GEM");
+        assertNotNull(gemFamily);
+        List<SkyblockItem> filteredGems = CatalogModel.filterAndSortUpgradeTiers(
+                gemFamily.resolveItems(),
+                new CatalogViewState(0, SortMode.A_TO_Z, Rarity.LEGENDARY, "Jasper")
+        );
+        assertEquals(1, filteredGems.size());
+        assertEquals("PERFECT_JASPER_GEM", filteredGems.getFirst().getSkyblockId());
+    }
+
+    private static List<String> itemPreviewLoreStrings(SkyblockItem item, UpgradeFamily family) {
+        return CatalogModel.buildItemPreviewLore(item, family).stream().map(Component::getString).toList();
+    }
+
     private static List<String> loreStrings(ArmorSetEntry entry) {
         return CatalogModel.buildArmorSetPreviewLore(entry).stream().map(Component::getString).toList();
     }
