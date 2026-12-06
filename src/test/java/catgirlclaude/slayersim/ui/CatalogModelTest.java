@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -249,5 +250,10 @@ class CatalogModelTest {
         assertEquals(1, CatalogModel.getPreviewStackCount(emptyFamily));
         UpgradeFamily oversizedFamily = new UpgradeFamily("oversized", "Oversized", Collections.nCopies(120, "CARROT_ITEM"));
         assertEquals(99, CatalogModel.getPreviewStackCount(oversizedFamily));
+
+        // 2-tier upgrade families are spaced 1 slot apart (21, 23); other counts remain contiguous
+        assertArrayEquals(new int[]{21, 23}, SandboxCatalogGui.upgradeTierRowSlots(2));
+        assertArrayEquals(new int[]{21, 22, 23}, SandboxCatalogGui.upgradeTierRowSlots(3));
+        assertArrayEquals(new int[]{20, 21, 22, 23, 24}, SandboxCatalogGui.upgradeTierRowSlots(5));
     }
 }

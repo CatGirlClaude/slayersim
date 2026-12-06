@@ -270,10 +270,10 @@ public final class SandboxCatalogGui {
                         (p, s, a) -> openUpgradeFamily(p, family, backCategory, backPage, page + 1));
             }
         } else {
-            int startSlot = Math.max(19, 22 - tiers.size() / 2);
-            for (int i = 0; i < tiers.size() && i < 7; i++) {
+            int[] slots = upgradeTierRowSlots(tiers.size());
+            for (int i = 0; i < slots.length; i++) {
                 SkyblockItem tierItem = tiers.get(i);
-                gui.setSlot(startSlot + i, buildUpgradeTierPreview(tierItem), (p, s, action) ->
+                gui.setSlot(slots[i], buildUpgradeTierPreview(tierItem), (p, s, action) ->
                         CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
             }
         }
@@ -282,6 +282,19 @@ public final class SandboxCatalogGui {
                 p -> openCategory(p, backCategory, backPage));
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    static int[] upgradeTierRowSlots(int tierCount) {
+        int count = Math.clamp(tierCount, 0, 7);
+        if (count == 2) {
+            return new int[]{21, 23};
+        }
+        int startSlot = Math.max(19, 22 - count / 2);
+        int[] slots = new int[count];
+        for (int i = 0; i < count; i++) {
+            slots[i] = startSlot + i;
+        }
+        return slots;
     }
 
     private static ItemStack buildUpgradeTierPreview(SkyblockItem tierItem) {
