@@ -93,9 +93,12 @@ public final class SkyblockIcons {
 
     public static final String ANIMAL = String.valueOf(Pua.MOB_ANIMAL);
     public static final String ARTHROPOD = String.valueOf(Pua.MOB_ARTHROPOD);
+    public static final String CUBIC = String.valueOf(Pua.MOB_CUBIC);
     public static final String ENDER = String.valueOf(Pua.MOB_ENDER);
     public static final String INFERNAL = String.valueOf(Pua.MOB_INFERNAL);
+    public static final String SKELETAL = String.valueOf(Pua.MOB_SKELETAL);
     public static final String UNDEAD = String.valueOf(Pua.MOB_UNDEAD);
+    public static final String WITHER = String.valueOf(Pua.MOB_WITHER);
 
     /**
      * Vanilla-safe legacy Unicode equivalents for environments without the Skyblock Font resource pack.
@@ -216,9 +219,12 @@ public final class SkyblockIcons {
 
         public static final char MOB_ANIMAL = '\uE071';
         public static final char MOB_ARTHROPOD = '\uE074';
+        public static final char MOB_CUBIC = '\uE076';
         public static final char STAT_TRACKING = '\uE077';
         public static final char MOB_ENDER = '\uE078';
         public static final char MOB_INFERNAL = '\uE07C';
+        public static final char MOB_SKELETAL = '\uE081';
         public static final char MOB_UNDEAD = '\uE084';
+        public static final char MOB_WITHER = '\uE085';
     }
 }

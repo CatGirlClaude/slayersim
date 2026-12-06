@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Zero-dependency server-side chest GUI wrapper over vanilla {@link ChestMenu}.
@@ -60,6 +61,7 @@ public class ServerGui {
     private final SimpleContainer container;
     private final Map<Integer, ClickHandler> handlers = new HashMap<>();
     private PlayerInventoryClickHandler playerInventoryClickHandler;
+    private Consumer<ServerPlayer> closeHandler;
 
     public ServerGui(int rows, Component title) {
         if (rows < 1 || rows > 6) {
@@ -114,10 +116,16 @@ public class ServerGui {
         this.handlers.clear();
         this.handlers.putAll(next.handlers);
         this.playerInventoryClickHandler = next.playerInventoryClickHandler;
+        this.closeHandler = next.closeHandler;
     }
 
     public ServerGui setPlayerInventoryClickHandler(PlayerInventoryClickHandler handler) {
         this.playerInventoryClickHandler = handler;
+        return this;
+    }
+
+    public ServerGui setCloseHandler(Consumer<ServerPlayer> closeHandler) {
+        this.closeHandler = closeHandler;
         return this;
     }
 
@@ -225,6 +233,8 @@ public class ServerGui {
 
     private final class ReadOnlyChestMenu extends ChestMenu {
 
+        private boolean closeDispatched;
+
         private ReadOnlyChestMenu(int containerId, Inventory playerInventory) {
             super(menuTypeForRows(ServerGui.this.rows), containerId, playerInventory, ServerGui.this.container, ServerGui.this.rows);
         }
@@ -260,6 +270,18 @@ public class ServerGui {
         }
 
         @Override
+        public void removed(Player player) {
+            super.removed(player);
+            if (!closeDispatched && player instanceof ServerPlayer serverPlayer) {
+                closeDispatched = true;
+                Consumer<ServerPlayer> handler = ServerGui.this.closeHandler;
+                if (handler != null) {
+                    handler.accept(serverPlayer);
+                }
+            }
+        }
+
+        @Override
         public void clicked(int slotId, int button, ContainerInput input, Player player) {
             if (!(player instanceof ServerPlayer serverPlayer)) {
                 return;
@@ -285,8 +307,10 @@ public class ServerGui {
                     );
                 }
             }
-            setCarried(ItemStack.EMPTY);
-            sendAllDataToRemote();
+            if (serverPlayer.containerMenu == this) {
+                setCarried(ItemStack.EMPTY);
+                sendAllDataToRemote();
+            }
         }
     }
 }

@@ -40,12 +40,15 @@ class ServerGuiTest {
         ServerGui target = new ServerGui(4, Component.literal("Settings"));
         ServerGui next = new ServerGui(4, Component.literal("Settings"));
         AtomicBoolean invHandled = new AtomicBoolean(false);
+        AtomicBoolean closeHandled = new AtomicBoolean(false);
         next.setSlot(10, ItemStack.EMPTY, (player, slot, action) -> invHandled.set(true));
         next.setPlayerInventoryClickHandler((player, idx, stack, action) -> invHandled.set(true));
+        next.setCloseHandler(player -> closeHandled.set(true));
 
         target.copyContentsFrom(next);
         assertEquals(36, target.getSize());
         assertTrue(target.getSlotItem(10).isEmpty());
+        assertFalse(closeHandled.get());
 
         ServerGui wrongSize = new ServerGui(6, Component.literal("Settings"));
         assertThrows(IllegalArgumentException.class, () -> target.copyContentsFrom(wrongSize));
