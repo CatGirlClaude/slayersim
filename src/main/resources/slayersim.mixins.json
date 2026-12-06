@@ -16,6 +16,8 @@
 		"SkyblockMenuSlotMixin"
 	],
 	"client": [
+		"client.OptionsScreenMixin",
+		"client.SharedConstantsAccessor",
 		"client.ShortbowMissTimeMixin",
 		"client.SuppressExperimentalWarningMixin",
 		"client.ThemedAbstractButtonMixin",
