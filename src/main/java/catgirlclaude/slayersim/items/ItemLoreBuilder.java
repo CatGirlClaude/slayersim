@@ -45,8 +45,22 @@ public final class ItemLoreBuilder {
             Stat.VITALITY,
             Stat.MENDING,
             Stat.MAGIC_FIND,
-            Stat.COMBAT_WISDOM
+            Stat.COMBAT_WISDOM,
+            Stat.SWING_RANGE,
+            Stat.PET_LUCK,
+            Stat.HEAT_RESISTANCE,
+            Stat.COLD_RESISTANCE,
+            Stat.RESPIRATION,
+            Stat.PRESSURE_RESISTANCE,
+            Stat.FEAR,
+            Stat.TRACKING
     };
+
+    private static final List<Stat> LORE_STAT_ORDER_LIST = List.of(LORE_STAT_ORDER);
+
+    public static List<Stat> getLoreStatOrder() {
+        return LORE_STAT_ORDER_LIST;
+    }
 
     private ItemLoreBuilder() {
     }

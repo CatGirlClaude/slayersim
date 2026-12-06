@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.items.armor;
 
+import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
@@ -17,15 +18,27 @@ import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Skeleton Master Armor — Catacombs Dungeon Mob Armor supporting variable Stat Boost (0–50%)
- * and Floor of Origin selection in the Centauri Item Catalog.
+ * Skeleton Master Armor — Catacombs Dungeon Mob Armor (Floor II+ and Master Mode)
+ * supporting variable Stat Boost (1–50%) and Floor of Origin scaling.
  */
 public final class SkeletonMasterArmorItem implements SkyblockItem, WearableItem {
 
     public static final String SET_ID = "SKELETON_MASTER";
     private static final int LEATHER_COLOR = 0xFF6B0B;
+    private static final List<DungeonFloor> OBTAINABLE_FLOORS = List.of(
+            DungeonFloor.F2,
+            DungeonFloor.F3,
+            DungeonFloor.F4,
+            DungeonFloor.F5,
+            DungeonFloor.F6,
+            DungeonFloor.F7,
+            DungeonFloor.M5,
+            DungeonFloor.M6,
+            DungeonFloor.M7
+    );
 
     private final String skyblockId;
     private final String displayName;
@@ -116,6 +129,26 @@ public final class SkeletonMasterArmorItem implements SkyblockItem, WearableItem
     }
 
     @Override
+    public StatBlock getBaseStatsForFloor(DungeonFloor floor) {
+        if (floor == null) {
+            return baseStats;
+        }
+        int offset = Math.max(0, floor.getTier() - DungeonFloor.F2.getTier());
+        if (offset == 0) {
+            return baseStats;
+        }
+        double floorMult = 1.0 + 0.10 * offset;
+        StatBlock.Builder builder = StatBlock.builder();
+        for (Map.Entry<Stat, Double> entry : baseStats.toMap().entrySet()) {
+            double val = entry.getValue();
+            if (Math.abs(val) > 1e-6) {
+                builder.set(entry.getKey(), Math.round(val * floorMult * 10.0) / 10.0);
+            }
+        }
+        return builder.build();
+    }
+
+    @Override
     public String getSetId() {
         return SET_ID;
     }
@@ -123,6 +156,11 @@ public final class SkeletonMasterArmorItem implements SkyblockItem, WearableItem
     @Override
     public boolean isDungeonMobArmor() {
         return true;
+    }
+
+    @Override
+    public List<DungeonFloor> getObtainableDungeonFloors() {
+        return OBTAINABLE_FLOORS;
     }
 
     @Override

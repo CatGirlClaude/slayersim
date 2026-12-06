@@ -1,7 +1,13 @@
 package catgirlclaude.slayersim.items;
 
+import java.util.List;
+import java.util.Locale;
+
 /**
  * Catacombs &amp; Master Mode floors of origin for Dungeon Mob Armor drops.
+ *
+ * <p>Master Floors I–IV are omitted because they are statistically identical to
+ * Catacombs Floors IV–VII; legacy codes {@code M1}–{@code M4} resolve to {@code F4}–{@code F7}.</p>
  */
 public enum DungeonFloor {
     ENTRANCE("E", "Entrance", 0, false),
@@ -12,13 +18,9 @@ public enum DungeonFloor {
     F5("F5", "Floor V", 5, false),
     F6("F6", "Floor VI", 6, false),
     F7("F7", "Floor VII", 7, false),
-    M1("M1", "Master Floor I", 8, true),
-    M2("M2", "Master Floor II", 9, true),
-    M3("M3", "Master Floor III", 10, true),
-    M4("M4", "Master Floor IV", 11, true),
-    M5("M5", "Master Floor V", 12, true),
-    M6("M6", "Master Floor VI", 13, true),
-    M7("M7", "Master Floor VII", 14, true);
+    M5("M5", "Master Floor V", 8, true),
+    M6("M6", "Master Floor VI", 9, true),
+    M7("M7", "Master Floor VII", 10, true);
 
     private final String code;
     private final String displayName;
@@ -58,12 +60,47 @@ public enum DungeonFloor {
         return all[Math.floorMod(ordinal() - 1, all.length)];
     }
 
+    public DungeonFloor nextIn(List<DungeonFloor> allowed) {
+        if (allowed == null || allowed.isEmpty()) {
+            return next();
+        }
+        int idx = allowed.indexOf(this);
+        if (idx < 0) {
+            return allowed.getFirst();
+        }
+        return allowed.get((idx + 1) % allowed.size());
+    }
+
+    public DungeonFloor previousIn(List<DungeonFloor> allowed) {
+        if (allowed == null || allowed.isEmpty()) {
+            return previous();
+        }
+        int idx = allowed.indexOf(this);
+        if (idx < 0) {
+            return allowed.getLast();
+        }
+        return allowed.get(Math.floorMod(idx - 1, allowed.size()));
+    }
+
     public static DungeonFloor fromCode(String code) {
         if (code == null || code.isEmpty()) {
             return null;
         }
+        String normalized = code.trim().toUpperCase(Locale.ROOT);
+        switch (normalized) {
+            case "M1":
+                return F4;
+            case "M2":
+                return F5;
+            case "M3":
+                return F6;
+            case "M4":
+                return F7;
+            default:
+                break;
+        }
         for (DungeonFloor floor : values()) {
-            if (floor.code.equalsIgnoreCase(code) || floor.name().equalsIgnoreCase(code)) {
+            if (floor.code.equalsIgnoreCase(normalized) || floor.name().equalsIgnoreCase(normalized)) {
                 return floor;
             }
         }

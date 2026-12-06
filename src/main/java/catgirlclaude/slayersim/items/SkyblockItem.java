@@ -25,6 +25,10 @@ public interface SkyblockItem {
 
     StatBlock getBaseStats();
 
+    default StatBlock getBaseStatsForFloor(DungeonFloor floor) {
+        return getBaseStats();
+    }
+
     default List<GemstoneSlot.GemstoneSlotType> getGemstoneSlotTypes() {
         return List.of();
     }

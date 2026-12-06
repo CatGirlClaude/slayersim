@@ -56,7 +56,7 @@ public record ItemDef(SkyblockItem item, ItemData data) {
     }
 
     public StatBlock computeBaseStats() {
-        StatBlock base = item.getBaseStats();
+        StatBlock base = item.getBaseStatsForFloor(data.dungeonFloor());
         if (data.dungeonStatBoost() <= 0) {
             return base;
         }
