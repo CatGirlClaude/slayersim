@@ -81,7 +81,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to browse!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> SandboxCatalogGui.open(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            SandboxCatalogGui.open(p);
+        });
 
         gui.setSlot(21, MenuIcons.button(
                 Items.DIAMOND_SWORD,
@@ -96,7 +99,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> CentauriSkillsGui.open(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            CentauriSkillsGui.open(p);
+        });
 
         gui.setSlot(22, MenuIcons.button(
                 Items.WITHER_SKELETON_SKULL,
@@ -111,7 +117,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> openSlayers(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            openSlayers(p);
+        });
 
         gui.setSlot(23, MenuIcons.button(
                 Items.GOLD_INGOT,
@@ -126,7 +135,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> openProfileTools(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            openProfileTools(p);
+        });
 
         gui.setSlot(25, MenuIcons.button(
                 Items.ENCHANTING_TABLE,
@@ -143,7 +155,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> openGearTools(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            openGearTools(p);
+        });
 
         MenuIcons.addNavigationRow(gui, 5, false);
         gui.fillEmpty(ServerGui.glassPaneFiller());
@@ -155,7 +170,7 @@ public final class CentauriGui {
         int endLvl = profile.getSlayerLevel(SlayerType.ENDERMAN);
         int blazeLvl = profile.getSlayerLevel(SlayerType.BLAZE);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Slayers"));
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri - Slayers"));
 
         gui.setSlot(4, MenuIcons.button(
                 Items.WITHER_SKELETON_SKULL,
@@ -184,6 +199,7 @@ public final class CentauriGui {
             } else {
                 profile.addSlayerXp(SlayerType.ENDERMAN, 10_000L);
             }
+            MenuIcons.playClickSound(p);
             openSlayers(p);
         });
 
@@ -196,7 +212,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> MaddoxGui.open(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            MaddoxGui.open(p);
+        });
 
         gui.setSlot(24, MenuIcons.button(
                 Items.BLAZE_POWDER,
@@ -218,6 +237,7 @@ public final class CentauriGui {
             } else {
                 profile.addSlayerXp(SlayerType.BLAZE, 10_000L);
             }
+            MenuIcons.playClickSound(p);
             openSlayers(p);
         });
 
@@ -232,7 +252,7 @@ public final class CentauriGui {
         AccessoryBag bag = profile.getAccessoryBag();
         int mp = MagicalPower.computeEffectiveMp(bag);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Profile & Economy"));
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri - Profile & Economy"));
 
         gui.setSlot(4, MenuIcons.button(
                 Items.GOLD_INGOT,
@@ -260,6 +280,7 @@ public final class CentauriGui {
             } else {
                 profile.addPurse(10_000_000.0);
             }
+            MenuIcons.playClickSound(p);
             openProfileTools(p);
         });
 
@@ -276,6 +297,7 @@ public final class CentauriGui {
         ), (p, s, action) -> {
             int delta = action == ServerGui.ClickAction.RIGHT ? 10_000 : 1_000;
             profile.setSoulflow(profile.getSoulflow() + delta);
+            MenuIcons.playClickSound(p);
             openProfileTools(p);
         });
 
@@ -290,6 +312,7 @@ public final class CentauriGui {
                         MenuIcons.plain("Right-Click: Quick-set 1,300 MP", ChatFormatting.AQUA)
                 )
         ), (p, s, action) -> {
+            MenuIcons.playClickSound(p);
             if (action == ServerGui.ClickAction.RIGHT) {
                 bag.setSandboxMagicalPowerOverride(1_300);
                 profile.markDirty();
@@ -310,6 +333,7 @@ public final class CentauriGui {
                         MenuIcons.plain("Click to heal!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
             PlayerVitals.getOrCreate(p, stats).resetToFull(stats);
             openProfileTools(p);
         });
@@ -323,7 +347,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> PetsGui.open(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            PetsGui.open(p);
+        });
 
         gui.setSlot(31, MenuIcons.button(
                 Items.ARMOR_STAND,
@@ -334,7 +361,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> WardrobeGui.open(p, 0));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            WardrobeGui.open(p, 0);
+        });
 
         gui.setSlot(33, MenuIcons.button(
                 Items.BARREL,
@@ -345,7 +375,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> LoadoutGui.open(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            LoadoutGui.open(p);
+        });
 
         gui.setSlot(40, MenuIcons.button(
                 Items.PAINTING,
@@ -359,6 +392,7 @@ public final class CentauriGui {
                         MenuIcons.plain("Shift-Click: Open Collections Menu", ChatFormatting.YELLOW)
                 )
         ), (p, s, action) -> {
+            MenuIcons.playClickSound(p);
             catgirlclaude.slayersim.collection.CollectionRegistry.loadDefaults();
             if (action == ServerGui.ClickAction.SHIFT_LEFT || action == ServerGui.ClickAction.SHIFT_RIGHT) {
                 CollectionsGui.open(p);
@@ -383,7 +417,7 @@ public final class CentauriGui {
 
     public static void openGearTools(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
-        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Gear & Debug"));
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri - Gear & Debug"));
 
         gui.setSlot(4, MenuIcons.button(
                 Items.ENCHANTING_TABLE,
@@ -402,7 +436,10 @@ public final class CentauriGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, a) -> HexGui.openEmpty(p));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            HexGui.openEmpty(p);
+        });
 
         // Held-item quick modifiers
         gui.setSlot(20, MenuIcons.texturedHead(
@@ -481,6 +518,7 @@ public final class CentauriGui {
                 ),
                 freeHex
         ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
             profile.setFreeHexMode(!freeHex);
             openGearTools(p);
         });
@@ -498,6 +536,7 @@ public final class CentauriGui {
                 ),
                 verbose
         ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
             profile.setVerboseCombat(!verbose);
             openGearTools(p);
         });
@@ -516,9 +555,11 @@ public final class CentauriGui {
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         ItemDef def = ItemRegistry.resolve(held);
         if (def == null) {
+            MenuIcons.playErrorSound(player);
             player.sendSystemMessage(MenuIcons.plain("Hold a SkyBlock item in your main hand first.", ChatFormatting.RED));
             return;
         }
+        MenuIcons.playClickSound(player);
         def.item().rebuildItemStack(held, updater.update(def));
         StatPipeline.invalidate(player.getUUID());
         player.sendSystemMessage(MenuIcons.plain(feedback, ChatFormatting.GREEN));
@@ -528,6 +569,7 @@ public final class CentauriGui {
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         ItemDef def = ItemRegistry.resolve(held);
         if (def == null) {
+            MenuIcons.playErrorSound(player);
             player.sendSystemMessage(MenuIcons.plain("Hold a SkyBlock item in your main hand first.", ChatFormatting.RED));
             return;
         }
@@ -535,9 +577,11 @@ public final class CentauriGui {
                 .filter(r -> r.isApplicableTo(def.item().getCategory()))
                 .toList();
         if (compatible.isEmpty()) {
+            MenuIcons.playErrorSound(player);
             player.sendSystemMessage(MenuIcons.plain("No reforges available for this category.", ChatFormatting.RED));
             return;
         }
+        MenuIcons.playClickSound(player);
         Reforge current = def.getReforge();
         int nextIdx = current == null ? 0 : (compatible.indexOf(current) + 1) % compatible.size();
         Reforge next = compatible.get(nextIdx);

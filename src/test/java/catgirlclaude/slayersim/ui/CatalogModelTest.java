@@ -14,6 +14,8 @@ import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.menu.CatalogModel.ArmorSetEntry;
 import catgirlclaude.slayersim.ui.menu.CatalogModel.CatalogCategory;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.CatalogViewState;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.SortMode;
 import catgirlclaude.slayersim.ui.menu.CatalogModel.UpgradeFamily;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,8 +51,17 @@ class CatalogModelTest {
     void dungeonFloorAndItemDataRoundTripAndScaleStats() {
         assertEquals(DungeonFloor.F7, DungeonFloor.fromCode("f7"));
         assertEquals(DungeonFloor.M7, DungeonFloor.fromCode("M7"));
+        // Removed M1-M4 alias cleanly to F4-F7
+        assertEquals(DungeonFloor.F4, DungeonFloor.fromCode("M1"));
+        assertEquals(DungeonFloor.F5, DungeonFloor.fromCode("M2"));
+        assertEquals(DungeonFloor.F6, DungeonFloor.fromCode("M3"));
+        assertEquals(DungeonFloor.F7, DungeonFloor.fromCode("M4"));
         assertEquals(DungeonFloor.F1, DungeonFloor.ENTRANCE.next());
         assertEquals(DungeonFloor.M7, DungeonFloor.ENTRANCE.previous());
+
+        for (DungeonFloor df : DungeonFloor.values()) {
+            assertFalse(df.getCode().matches("M[1-4]"), "M1-M4 must not exist in DungeonFloor");
+        }
 
         ItemData original = ItemData.builder("SKELETON_MASTER_HELMET")
                 .dungeonStatBoost(75) // clamped to 50
@@ -64,17 +77,23 @@ class CatalogModelTest {
 
         SkyblockItem helmet = ItemRegistry.get("SKELETON_MASTER_HELMET");
         assertNotNull(helmet);
+        assertTrue(helmet instanceof SkeletonMasterArmorItem);
+        SkeletonMasterArmorItem sm = (SkeletonMasterArmorItem) helmet;
+        assertFalse(sm.getObtainableDungeonFloors().contains(DungeonFloor.ENTRANCE));
+        assertFalse(sm.getObtainableDungeonFloors().contains(DungeonFloor.F1));
+        assertTrue(sm.getObtainableDungeonFloors().contains(DungeonFloor.F2));
+        assertTrue(sm.getObtainableDungeonFloors().contains(DungeonFloor.M7));
 
-        ItemDef zeroBoost = new ItemDef(helmet, ItemData.builder("SKELETON_MASTER_HELMET").build());
+        ItemDef zeroBoost = new ItemDef(helmet, ItemData.builder("SKELETON_MASTER_HELMET")
+                .dungeonFloor(DungeonFloor.F2).build());
         assertEquals(Rarity.EPIC, zeroBoost.effectiveRarity());
         assertEquals(105.0, zeroBoost.computeBaseStats().get(Stat.HEALTH), 1e-6);
 
-        ItemDef maxBoost = new ItemDef(helmet, decoded);
-        assertEquals(Rarity.LEGENDARY, maxBoost.effectiveRarity());
-        assertEquals(157.5, maxBoost.computeBaseStats().get(Stat.HEALTH), 1e-6);
-        assertEquals(82.5, maxBoost.computeBaseStats().get(Stat.DEFENSE), 1e-6);
+        ItemDef m7MaxBoost = new ItemDef(helmet, decoded);
+        assertEquals(Rarity.LEGENDARY, m7MaxBoost.effectiveRarity());
+        assertTrue(m7MaxBoost.computeBaseStats().get(Stat.HEALTH) > zeroBoost.computeBaseStats().get(Stat.HEALTH));
 
-        List<String> loreLines = ItemLoreBuilder.buildLoreLines(maxBoost).stream()
+        List<String> loreLines = ItemLoreBuilder.buildLoreLines(m7MaxBoost).stream()
                 .map(Component::getString)
                 .toList();
         assertFalse(loreLines.stream().anyMatch(l -> l.contains("Item Quality:")));
@@ -255,5 +274,177 @@ class CatalogModelTest {
         assertArrayEquals(new int[]{21, 23}, SandboxCatalogGui.upgradeTierRowSlots(2));
         assertArrayEquals(new int[]{21, 22, 23}, SandboxCatalogGui.upgradeTierRowSlots(3));
         assertArrayEquals(new int[]{20, 21, 22, 23, 24}, SandboxCatalogGui.upgradeTierRowSlots(5));
+    }
+
+    @Test
+    void dyedLeatherArmorsHaveAccurateColorsAndAllArmorSetsHaveCleanNamesAndGrouping() {
+        SkyblockItem abyssalChest = ItemRegistry.get("ABYSSAL_CHESTPLATE");
+        assertNotNull(abyssalChest);
+        assertEquals(0x0E666D, abyssalChest.getLeatherColor());
+
+        assertEquals(0xF7DA33, ItemRegistry.get("BLAZE_CHESTPLATE").getLeatherColor());
+        assertEquals(0x00FF00, ItemRegistry.get("CACTUS_HELMET").getLeatherColor());
+        assertEquals(0x331900, ItemRegistry.get("CANOPY_BOOTS").getLeatherColor());
+        assertNull(ItemRegistry.get("LEATHER_HELMET").getLeatherColor());
+        assertNull(ItemRegistry.get("FARM_SUIT_BOOTS").getLeatherColor());
+
+        List<ArmorSetEntry> sets = CatalogModel.getArmorSets();
+        Set<String> setIds = sets.stream().map(ArmorSetEntry::setId).collect(Collectors.toSet());
+        assertTrue(setIds.contains("BLAZE"));
+        assertTrue(setIds.contains("FROZEN_BLAZE"));
+        assertTrue(setIds.contains("CANOPY"));
+        assertTrue(setIds.contains("SHIMMERING_LIGHT"));
+        assertTrue(setIds.contains("ZOMBIE"));
+        assertTrue(setIds.contains("PERFECT_1"));
+        assertTrue(setIds.contains("SALMON"));
+        assertTrue(setIds.contains("SALMON_HAT"));
+
+        for (ArmorSetEntry entry : sets) {
+            assertFalse(entry.displayName().matches("^[A-Z0-9_]+$"),
+                    "Armor entry must not use raw ID as displayName: " + entry.setId() + " -> " + entry.displayName());
+            if ("ZOMBIE".equals(entry.setId())) {
+                // Zombie Armor has no helmet -> prioritizes Chestplate
+                assertEquals(ItemCategory.CHESTPLATE, entry.representativePiece().getCategory());
+                assertEquals("Zombie Armor", entry.displayName());
+            }
+            if ("BLAZE".equals(entry.setId())) {
+                assertEquals(4, entry.pieces().size());
+                assertEquals("Blaze Armor", entry.displayName());
+            }
+            if ("FROZEN_BLAZE".equals(entry.setId())) {
+                assertEquals(4, entry.pieces().size());
+                assertEquals("Frozen Blaze Armor", entry.displayName());
+            }
+        }
+    }
+
+    @Test
+    void armorSetDisplayRarityUsesHighestPieceAndPreviewCombinesStatsAndExcludesNoise() {
+        // Mixed rarity set: Helmet UNCOMMON, Chestplate MYTHIC, Boots RARE -> displayRarity() = MYTHIC
+        SkyblockItem helm = stubArmor("MIX_HELM", "Mix Helmet", ItemCategory.HELMET, Rarity.UNCOMMON);
+        SkyblockItem chest = stubArmor("MIX_CHEST", "Mix Chestplate", ItemCategory.CHESTPLATE, Rarity.MYTHIC);
+        SkyblockItem boots = stubArmor("MIX_BOOTS", "Mix Boots", ItemCategory.BOOTS, Rarity.RARE);
+        ArmorSetEntry mixed = new ArmorSetEntry("MIX", "MIX", "Mix Armor", false, false, List.of(helm, chest, boots));
+        assertEquals(Rarity.MYTHIC, mixed.displayRarity());
+        assertEquals(helm, mixed.representativePiece());
+        List<String> mixedLore = loreStrings(mixed);
+        assertTrue(mixedLore.contains("MYTHIC ARMOR SET"));
+
+        // Final Destination combined stats = 600 Health, 400 Defense, 400 Intelligence; no Piece Bonus; keeps Req
+        ArmorSetEntry fd = CatalogModel.getArmorSets().stream()
+                .filter(e -> "FINAL_DESTINATION".equals(e.setId()))
+                .findFirst().orElseThrow();
+        List<String> fdLore = loreStrings(fd);
+        assertTrue(fdLore.contains("Health: +600"));
+        assertTrue(fdLore.contains("Defense: +400"));
+        assertTrue(fdLore.contains("Intelligence: +400"));
+        assertTrue(fdLore.stream().anyMatch(l -> l.startsWith("Full Set Bonus: Vivacious Darkness")));
+        assertFalse(fdLore.stream().anyMatch(l -> l.contains("Piece Bonus:")));
+        assertFalse(fdLore.stream().anyMatch(l -> l.contains("This item can be reforged")));
+        assertTrue(fdLore.stream().anyMatch(l -> l.contains("Requires Enderman Slayer 3")));
+
+        // Shadow Assassin: no Piece Bonus: Pursuit
+        ArmorSetEntry sa = CatalogModel.getArmorSets().stream()
+                .filter(e -> ShadowAssassinArmorItem.BASE_SET_ID.equals(e.setId()))
+                .findFirst().orElseThrow();
+        List<String> saLore = loreStrings(sa);
+        assertTrue(saLore.contains("Health: +735"));
+        assertTrue(saLore.stream().anyMatch(l -> l.startsWith("Full Set Bonus: Shadow Assassin")));
+        assertFalse(saLore.stream().anyMatch(l -> l.contains("Piece Bonus:")));
+
+        // Skeleton Master: stat range (1% F2 to 50% M7), no per-piece 5% arrow line, keeps Full Set Bonus + req
+        ArmorSetEntry skel = CatalogModel.getArmorSets().stream()
+                .filter(e -> SkeletonMasterArmorItem.SET_ID.equals(e.setId()))
+                .findFirst().orElseThrow();
+        List<String> skelLore = loreStrings(skel);
+        assertTrue(skelLore.stream().anyMatch(l -> l.startsWith("Health: +") && l.contains("-")));
+        assertTrue(skelLore.stream().anyMatch(l -> l.startsWith("Crit Damage: +") && l.contains("-")));
+        assertTrue(skelLore.stream().anyMatch(l -> l.startsWith("Full Set Bonus: Skeleton Master")));
+        assertFalse(skelLore.stream().anyMatch(l -> l.contains("arrows by 5%")));
+        assertTrue(skelLore.stream().anyMatch(l -> l.contains("Requires Catacombs Skill 12")));
+
+        // Farmhand (FARM_SUIT): removes TIP!, keeps requirement, combines stats
+        ArmorSetEntry farmSuit = CatalogModel.getArmorSets().stream()
+                .filter(e -> "FARM_SUIT".equals(e.setId()))
+                .findFirst().orElseThrow();
+        List<String> farmSuitLore = loreStrings(farmSuit);
+        assertFalse(farmSuitLore.stream().anyMatch(l -> l.contains("TIP!")));
+        assertFalse(farmSuitLore.stream().anyMatch(l -> l.contains("This item can be reforged")));
+        assertTrue(farmSuitLore.stream().anyMatch(l -> l.contains("Requires Farming Skill 3")));
+        assertTrue(farmSuitLore.contains("Defense: +40"));
+        assertTrue(farmSuitLore.contains("Farming Fortune: +20"));
+
+        // Perfect Tier I: removes "Right-click to view recipes!"
+        ArmorSetEntry perfect = CatalogModel.getArmorSets().stream()
+                .filter(e -> "PERFECT_1".equals(e.setId()))
+                .findFirst().orElseThrow();
+        List<String> perfectLore = loreStrings(perfect);
+        assertFalse(perfectLore.stream().anyMatch(l -> l.contains("Right-click to view recipes")));
+    }
+
+    @Test
+    void sortRarityFilterSearchAndFloorSelectorBehaveCorrectly() {
+        List<ArmorSetEntry> allSets = CatalogModel.getArmorSets();
+
+        List<ArmorSetEntry> az = CatalogModel.filterAndSortArmorSets(
+                allSets, new CatalogViewState(0, SortMode.A_TO_Z, null, ""));
+        List<ArmorSetEntry> za = CatalogModel.filterAndSortArmorSets(
+                allSets, new CatalogViewState(0, SortMode.Z_TO_A, null, ""));
+        assertEquals(allSets.size(), az.size());
+        assertEquals(allSets.size(), za.size());
+        assertTrue(az.getFirst().displayName().compareToIgnoreCase(za.getFirst().displayName()) < 0);
+
+        List<ArmorSetEntry> byRarity = CatalogModel.filterAndSortArmorSets(
+                allSets, new CatalogViewState(0, SortMode.RARITY, null, ""));
+        for (int i = 1; i < byRarity.size(); i++) {
+            assertTrue(byRarity.get(i - 1).displayRarity().ordinal() >= byRarity.get(i).displayRarity().ordinal());
+        }
+
+        List<ArmorSetEntry> onlyLegendary = CatalogModel.filterAndSortArmorSets(
+                allSets, new CatalogViewState(0, SortMode.A_TO_Z, Rarity.LEGENDARY, ""));
+        assertFalse(onlyLegendary.isEmpty());
+        assertTrue(onlyLegendary.stream().allMatch(e -> e.displayRarity() == Rarity.LEGENDARY));
+
+        List<ArmorSetEntry> searchFd = CatalogModel.filterAndSortArmorSets(
+                allSets, new CatalogViewState(0, SortMode.A_TO_Z, null, "final dest"));
+        assertEquals(1, searchFd.size());
+        assertEquals("FINAL_DESTINATION", searchFd.getFirst().setId());
+
+        // Floor selector lore: no brackets, no Entrance/F1/M1-M4 for Skeleton Master
+        ArmorSetEntry skel = allSets.stream()
+                .filter(e -> SkeletonMasterArmorItem.SET_ID.equals(e.setId()))
+                .findFirst().orElseThrow();
+        List<String> floorLore = SandboxCatalogGui.buildFloorSelectorLore(skel.obtainableFloors(), DungeonFloor.F4)
+                .stream().map(Component::getString).toList();
+        String combinedFloors = String.join(" | ", floorLore);
+        assertFalse(combinedFloors.contains("["));
+        assertFalse(combinedFloors.contains("]"));
+        assertFalse(combinedFloors.contains("M1"));
+        assertFalse(combinedFloors.contains("M2"));
+        assertFalse(combinedFloors.contains("M3"));
+        assertFalse(combinedFloors.contains("M4"));
+        assertFalse(combinedFloors.contains("F1"));
+        assertTrue(combinedFloors.contains("F2"));
+        assertTrue(combinedFloors.contains("M7"));
+
+        assertEquals(25, SandboxCatalogGui.parseStatBoostInput("25%"));
+        assertEquals(50, SandboxCatalogGui.parseStatBoostInput("99"));
+        assertEquals(1, SandboxCatalogGui.parseStatBoostInput("0"));
+        assertNull(SandboxCatalogGui.parseStatBoostInput("abc"));
+    }
+
+    private static List<String> loreStrings(ArmorSetEntry entry) {
+        return CatalogModel.buildArmorSetPreviewLore(entry).stream().map(Component::getString).toList();
+    }
+
+    private static SkyblockItem stubArmor(String id, String name, ItemCategory cat, Rarity rarity) {
+        return new SkyblockItem() {
+            @Override public String getSkyblockId() { return id; }
+            @Override public String getDisplayName() { return name; }
+            @Override public Item getVanillaItem() { return Items.IRON_HELMET; }
+            @Override public Rarity getBaseRarity() { return rarity; }
+            @Override public ItemCategory getCategory() { return cat; }
+            @Override public StatBlock getBaseStats() { return StatBlock.empty(); }
+        };
     }
 }

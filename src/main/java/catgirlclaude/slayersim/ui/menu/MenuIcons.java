@@ -13,6 +13,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -316,6 +318,22 @@ public final class MenuIcons {
         return ChatFormatting.DARK_RED;
     }
 
+    public static void playClickSound(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.4f, 1.0f);
+    }
+
+    public static void playErrorSound(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5f, 0.8f);
+    }
+
     public static void addNavigationRow(ServerGui gui, int bottomRow, boolean includeBackButton) {
         if (includeBackButton) {
             addNavigationRow(gui, bottomRow, "SkyBlock Menu", SkyblockMenuGui::open);
@@ -326,7 +344,10 @@ public final class MenuIcons {
                 "Close",
                 ChatFormatting.RED,
                 List.of()
-        ), (player, slot, action) -> player.closeContainer());
+        ), (player, slot, action) -> {
+            playClickSound(player);
+            player.closeContainer();
+        });
     }
 
     public static void addNavigationRow(
@@ -340,12 +361,18 @@ public final class MenuIcons {
                 "Go Back",
                 ChatFormatting.GREEN,
                 List.of(plain("To " + backTargetLabel, ChatFormatting.GRAY))
-        ), (player, slot, action) -> backAction.accept(player));
+        ), (player, slot, action) -> {
+            playClickSound(player);
+            backAction.accept(player);
+        });
         gui.setSlot(bottomRow, 4, button(
                 Items.BARRIER,
                 "Close",
                 ChatFormatting.RED,
                 List.of()
-        ), (player, slot, action) -> player.closeContainer());
+        ), (player, slot, action) -> {
+            playClickSound(player);
+            player.closeContainer();
+        });
     }
 }

@@ -35,7 +35,7 @@ public final class CentauriSkillsGui {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         double avg = SkillsGui.computeSkillAverage(profile);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ Skills"));
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri - Skills"));
 
         gui.setSlot(4, MenuIcons.button(
                 Items.DIAMOND_SWORD,
@@ -78,6 +78,7 @@ public final class CentauriSkillsGui {
                     playFeedback(p, 0.8f);
                     open(p);
                 } else {
+                    MenuIcons.playClickSound(p);
                     openSkillDetail(p, skill);
                 }
             });
@@ -132,7 +133,7 @@ public final class CentauriSkillsGui {
         double xp = profile.getSkillXp(skill);
         boolean maxed = level >= skill.getMaxLevel();
 
-        ServerGui gui = new ServerGui(6, Component.literal("Centauri ➜ " + skill.getDisplayName()));
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri - " + skill.getDisplayName()));
 
         Component nextReq = maxed
                 ? MenuIcons.plain("MAX LEVEL REACHED", ChatFormatting.GOLD)

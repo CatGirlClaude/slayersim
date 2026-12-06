@@ -5,34 +5,52 @@ import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.items.SimpleWearableItem;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WearableItem;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.ServerGui;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Unit;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure catalog organization model and inventory spawning helpers for the revamped
- * Centauri Item Catalog ({@link SandboxCatalogGui}).
+ * Pure catalog organization model, filtering/sorting helpers, armor set preview builder,
+ * and inventory spawning helpers for the Centauri Item Catalog ({@link SandboxCatalogGui}).
  */
 public final class CatalogModel {
 
     public enum CatalogCategory {
         WEAPONS("weapons", "Weapons", "Swords, Bows, Shortbows, and Wands."),
-        ARMOR("armor", "Armor", "Full sets, fragged variants, and Dungeon armor."),
+        ARMOR("armor", "Armor", "Armor sets and standalone pieces."),
         COLLECTIONS("collections", "Collection Items", "Collection materials and their enchanted forms."),
         MISCELLANEOUS("miscellaneous", "Miscellaneous", "Utility items, crafting ingredients, and other items."),
         UPGRADES("upgrades", "Upgrades & Stones", "Potato Books, Recombobulator, and Power Stones."),
@@ -62,6 +80,57 @@ public final class CatalogModel {
         }
     }
 
+    public enum SortMode {
+        A_TO_Z("A to Z"),
+        Z_TO_A("Z to A"),
+        RARITY("Rarity");
+
+        private final String label;
+
+        SortMode(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public SortMode next() {
+            SortMode[] all = values();
+            return all[(ordinal() + 1) % all.length];
+        }
+
+        public SortMode previous() {
+            SortMode[] all = values();
+            return all[Math.floorMod(ordinal() - 1, all.length)];
+        }
+    }
+
+    public record CatalogViewState(int page, SortMode sort, Rarity rarityFilter, String searchQuery) {
+        public static final CatalogViewState DEFAULT = new CatalogViewState(0, SortMode.A_TO_Z, null, "");
+
+        public CatalogViewState {
+            sort = sort == null ? SortMode.A_TO_Z : sort;
+            searchQuery = searchQuery == null ? "" : searchQuery.trim();
+        }
+
+        public CatalogViewState withPage(int nextPage) {
+            return new CatalogViewState(Math.max(0, nextPage), sort, rarityFilter, searchQuery);
+        }
+
+        public CatalogViewState withSort(SortMode nextSort) {
+            return new CatalogViewState(0, nextSort, rarityFilter, searchQuery);
+        }
+
+        public CatalogViewState withRarityFilter(Rarity nextFilter) {
+            return new CatalogViewState(0, sort, nextFilter, searchQuery);
+        }
+
+        public CatalogViewState withSearchQuery(String nextQuery) {
+            return new CatalogViewState(0, sort, rarityFilter, nextQuery);
+        }
+    }
+
     public record UpgradeFamily(String id, String displayName, List<String> itemIds) {
         public List<SkyblockItem> resolveItems() {
             List<SkyblockItem> resolved = new ArrayList<>();
@@ -81,8 +150,39 @@ public final class CatalogModel {
             String displayName,
             boolean fragged,
             boolean dungeonMobArmor,
+            List<DungeonFloor> obtainableFloors,
             List<SkyblockItem> pieces
     ) {
+        public ArmorSetEntry(
+                String setId,
+                String baseSetId,
+                String displayName,
+                boolean fragged,
+                boolean dungeonMobArmor,
+                List<SkyblockItem> pieces
+        ) {
+            this(setId, baseSetId, displayName, fragged, dungeonMobArmor,
+                    resolveObtainableFloors(pieces, dungeonMobArmor), pieces);
+        }
+
+        private static List<DungeonFloor> resolveObtainableFloors(List<SkyblockItem> pieces, boolean dungeonMobArmor) {
+            if (!dungeonMobArmor || pieces == null || pieces.isEmpty()) {
+                return List.of();
+            }
+            for (SkyblockItem piece : pieces) {
+                if (piece instanceof WearableItem w) {
+                    List<DungeonFloor> floors = w.getObtainableDungeonFloors();
+                    if (floors != null && !floors.isEmpty()) {
+                        return List.copyOf(floors);
+                    }
+                }
+            }
+            return List.of(DungeonFloor.values());
+        }
+
+        /**
+         * Returns Helmet first, falling back to Chestplate -> Leggings -> Boots.
+         */
         public SkyblockItem representativePiece() {
             for (ItemCategory target : List.of(
                     ItemCategory.HELMET,
@@ -98,7 +198,43 @@ public final class CatalogModel {
             }
             return pieces.getFirst();
         }
+
+        /**
+         * Returns the highest rarity across all pieces in the set (evaluated Helmet -> Chestplate -> Leggings -> Boots).
+         */
+        public Rarity displayRarity() {
+            Rarity best = Rarity.COMMON;
+            boolean any = false;
+            for (ItemCategory target : List.of(
+                    ItemCategory.HELMET,
+                    ItemCategory.CHESTPLATE,
+                    ItemCategory.LEGGINGS,
+                    ItemCategory.BOOTS
+            )) {
+                for (SkyblockItem piece : pieces) {
+                    if (piece.getCategory() == target) {
+                        Rarity r = piece.getBaseRarity();
+                        if (!any || r.ordinal() > best.ordinal()) {
+                            best = r;
+                            any = true;
+                        }
+                    }
+                }
+            }
+            if (!any && !pieces.isEmpty()) {
+                return pieces.getFirst().getBaseRarity();
+            }
+            return best;
+        }
     }
+
+    private static final List<String> ARMOR_PIECE_SUFFIXES = List.of(
+            " Helmet", " Chestplate", " Leggings", " Boots",
+            " Mask", " Hat", " Crown", " Hood", " Cap", " Visor",
+            " Shirt", " Tunic", " Vest",
+            " Pants", " Trousers", " Trunks",
+            " Sandals", " Slippers", " Shoes", " Striders"
+    );
 
     private static final Set<String> UPGRADE_ITEM_IDS = Set.of(
             "HOT_POTATO_BOOK",
@@ -158,7 +294,7 @@ public final class CatalogModel {
             if (overlapsExisting || available.size() < 2) {
                 continue;
             }
-            UpgradeFamily fam = new UpgradeFamily(def.id().toLowerCase(java.util.Locale.ROOT), def.displayName(), List.copyOf(available));
+            UpgradeFamily fam = new UpgradeFamily(def.id().toLowerCase(Locale.ROOT), def.displayName(), List.copyOf(available));
             families.add(fam);
             for (String itemId : available) {
                 lookup.put(itemId, fam);
@@ -274,8 +410,9 @@ public final class CatalogModel {
             String baseSetId = first instanceof WearableItem w && w.getBaseSetId() != null
                     ? w.getBaseSetId()
                     : entry.getKey();
-            String displayName = deriveSetDisplayName(entry.getKey(), first);
-            ArmorSetEntry setEntry = new ArmorSetEntry(entry.getKey(), baseSetId, displayName, fragged, dungeonMob, List.copyOf(pieces));
+            String displayName = deriveSetDisplayName(pieces);
+            ArmorSetEntry setEntry = new ArmorSetEntry(
+                    entry.getKey(), baseSetId, displayName, fragged, dungeonMob, List.copyOf(pieces));
             if (fragged) {
                 fraggedEntries.add(setEntry);
             } else {
@@ -302,6 +439,390 @@ public final class CatalogModel {
         return ordered;
     }
 
+    public static List<ArmorSetEntry> filterAndSortArmorSets(List<ArmorSetEntry> entries, CatalogViewState state) {
+        CatalogViewState active = state == null ? CatalogViewState.DEFAULT : state;
+        String query = active.searchQuery().toLowerCase(Locale.ROOT);
+        Rarity filter = active.rarityFilter();
+
+        List<ArmorSetEntry> filtered = new ArrayList<>();
+        for (ArmorSetEntry entry : entries) {
+            if (filter != null && entry.displayRarity() != filter) {
+                continue;
+            }
+            if (!query.isEmpty() && !matchesArmorQuery(entry, query)) {
+                continue;
+            }
+            filtered.add(entry);
+        }
+
+        Comparator<ArmorSetEntry> alpha = Comparator
+                .comparing((ArmorSetEntry e) -> normalizeSortName(e.displayName()), String.CASE_INSENSITIVE_ORDER)
+                .thenComparingInt(e -> e.fragged() ? 1 : 0);
+
+        Comparator<ArmorSetEntry> cmp = switch (active.sort()) {
+            case A_TO_Z -> alpha;
+            case Z_TO_A -> Comparator
+                    .comparing((ArmorSetEntry e) -> normalizeSortName(e.displayName()), String.CASE_INSENSITIVE_ORDER.reversed())
+                    .thenComparingInt(e -> e.fragged() ? 1 : 0);
+            case RARITY -> Comparator
+                    .comparingInt((ArmorSetEntry e) -> e.displayRarity().ordinal()).reversed()
+                    .thenComparing(alpha);
+        };
+        filtered.sort(cmp);
+        return filtered;
+    }
+
+    public static List<SkyblockItem> filterAndSortItems(List<SkyblockItem> items, CatalogViewState state) {
+        CatalogViewState active = state == null ? CatalogViewState.DEFAULT : state;
+        String query = active.searchQuery().toLowerCase(Locale.ROOT);
+        Rarity filter = active.rarityFilter();
+
+        List<SkyblockItem> filtered = new ArrayList<>();
+        for (SkyblockItem item : items) {
+            if (filter != null && item.getBaseRarity() != filter) {
+                continue;
+            }
+            if (!query.isEmpty() && !matchesItemQuery(item, query)) {
+                continue;
+            }
+            filtered.add(item);
+        }
+
+        Comparator<SkyblockItem> alpha = Comparator
+                .comparing((SkyblockItem i) -> normalizeSortName(i.getDisplayName()), String.CASE_INSENSITIVE_ORDER);
+
+        Comparator<SkyblockItem> cmp = switch (active.sort()) {
+            case A_TO_Z -> alpha;
+            case Z_TO_A -> alpha.reversed();
+            case RARITY -> Comparator
+                    .comparingInt((SkyblockItem i) -> i.getBaseRarity().ordinal()).reversed()
+                    .thenComparing(alpha);
+        };
+        filtered.sort(cmp);
+        return filtered;
+    }
+
+    private static boolean matchesArmorQuery(ArmorSetEntry entry, String lowerQuery) {
+        if (entry.displayName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            return true;
+        }
+        for (SkyblockItem piece : entry.pieces()) {
+            if (piece.getDisplayName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesItemQuery(SkyblockItem item, String lowerQuery) {
+        if (item.getDisplayName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            return true;
+        }
+        UpgradeFamily family = findUpgradeFamily(item.getSkyblockId());
+        if (family != null) {
+            if (family.displayName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+                return true;
+            }
+            for (SkyblockItem member : family.resolveItems()) {
+                if (member.getDisplayName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String normalizeSortName(String name) {
+        if (name == null) {
+            return "";
+        }
+        String fragPrefix = SkyblockIcons.FRAGMENTED + " ";
+        if (name.startsWith(fragPrefix)) {
+            return name.substring(fragPrefix.length());
+        }
+        return name;
+    }
+
+    /**
+     * Builds the Centauri Armor Catalog preview stack following the armor set display rules:
+     * representative piece icon, set rarity color, combined base stats (or 1% minFloor - 50% maxFloor range),
+     * full-set/tiered bonuses only on multi-piece sets, requirements preserved, and zero redundant noise.
+     */
+    public static ItemStack buildArmorSetPreview(ArmorSetEntry entry) {
+        SkyblockItem rep = entry.representativePiece();
+        Rarity setRarity = entry.displayRarity();
+
+        ItemStack stack = new ItemStack(rep.getVanillaItem());
+        stack.set(DataComponents.CUSTOM_NAME, MenuIcons.text(entry.displayName(), setRarity.getColor()));
+        stack.set(DataComponents.TOOLTIP_STYLE, setRarity.getTooltipStyleId());
+        stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+        stack.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT
+                .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)
+                .withHidden(DataComponents.DYED_COLOR, true)
+                .withHidden(DataComponents.UNBREAKABLE, true));
+
+        Identifier modelId = rep.getItemModelId();
+        if (modelId != null) {
+            stack.set(DataComponents.ITEM_MODEL, modelId);
+        }
+        if (rep.hasGlint()) {
+            stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
+        if (rep.getVanillaItem() == Items.PLAYER_HEAD) {
+            String hash = rep.getSkullTextureHash();
+            if (hash != null && !hash.isBlank()) {
+                stack.set(DataComponents.PROFILE, MenuIcons.buildTexturedProfile(hash));
+            }
+        }
+        Integer leatherColor = rep.getLeatherColor();
+        if (leatherColor != null) {
+            stack.set(DataComponents.DYED_COLOR, new DyedItemColor(leatherColor));
+        }
+
+        stack.set(DataComponents.LORE, new ItemLore(buildArmorSetPreviewLore(entry)));
+        return stack;
+    }
+
+    public static List<Component> buildArmorSetPreviewLore(ArmorSetEntry entry) {
+        SkyblockItem rep = entry.representativePiece();
+        Rarity setRarity = entry.displayRarity();
+
+        List<Component> lore = new ArrayList<>();
+        boolean addedStats = appendCombinedArmorStats(lore, entry);
+        if (addedStats) {
+            lore.add(Component.empty());
+        }
+
+        boolean addedBonuses = appendSetBonuses(lore, entry, rep);
+        if (addedBonuses) {
+            lore.add(Component.empty());
+        }
+
+        List<Component> reqLines = collectRequirements(entry);
+        if (!reqLines.isEmpty()) {
+            lore.addAll(reqLines);
+        }
+
+        boolean multiPiece = entry.pieces().size() > 1;
+        boolean dungeon = rep.getCategorySubtitle().toUpperCase(Locale.ROOT).contains("DUNGEON");
+        String footerText = multiPiece
+                ? setRarity.getDisplayName() + (dungeon ? " DUNGEON ARMOR SET" : " ARMOR SET")
+                : setRarity.getDisplayName() + " " + rep.getCategorySubtitle();
+        lore.add(Component.literal(footerText).setStyle(
+                Style.EMPTY.withItalic(false).withColor(setRarity.getColor()).withBold(true)));
+
+        lore.add(Component.empty());
+        if (multiPiece) {
+            lore.add(MenuIcons.plain("Left-Click: Give full set", ChatFormatting.YELLOW));
+            lore.add(MenuIcons.plain("Right-Click: Pieces & options", ChatFormatting.AQUA));
+        } else {
+            lore.add(MenuIcons.plain("Left-Click: Give item", ChatFormatting.YELLOW));
+            if (entry.dungeonMobArmor()) {
+                lore.add(MenuIcons.plain("Right-Click: Customize", ChatFormatting.AQUA));
+            }
+        }
+
+        return lore;
+    }
+
+    private static boolean appendCombinedArmorStats(List<Component> lore, ArmorSetEntry entry) {
+        boolean any = false;
+        boolean hasBoostRange = entry.dungeonMobArmor() && !entry.obtainableFloors().isEmpty();
+        DungeonFloor minFloor = hasBoostRange ? entry.obtainableFloors().getFirst() : null;
+        DungeonFloor maxFloor = hasBoostRange ? entry.obtainableFloors().getLast() : null;
+
+        for (Stat stat : ItemLoreBuilder.getLoreStatOrder()) {
+            if (hasBoostRange) {
+                double minTotal = 0.0;
+                double maxTotal = 0.0;
+                for (SkyblockItem piece : entry.pieces()) {
+                    minTotal += new ItemDef(piece, ItemData.builder(piece.getSkyblockId())
+                            .dungeonStatBoost(1).dungeonFloor(minFloor).build())
+                            .computeBaseStats().get(stat);
+                    maxTotal += new ItemDef(piece, ItemData.builder(piece.getSkyblockId())
+                            .dungeonStatBoost(50).dungeonFloor(maxFloor).build())
+                            .computeBaseStats().get(stat);
+                }
+                if (Math.abs(minTotal) < 1e-6 && Math.abs(maxTotal) < 1e-6) {
+                    continue;
+                }
+                any = true;
+                String suffix = stat.isPercentage() ? "%" : "";
+                String minText = MenuIcons.formatStatNumber(minTotal);
+                String maxText = MenuIcons.formatStatNumber(maxTotal);
+                String rangeValue = minText.equals(maxText)
+                        ? "+" + minText + suffix
+                        : "+" + minText + "-" + maxText + suffix;
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(stat.getDisplayName() + ": ", ChatFormatting.GRAY),
+                        MenuIcons.text(rangeValue, stat.getColor())
+                ));
+            } else {
+                double sum = 0.0;
+                for (SkyblockItem piece : entry.pieces()) {
+                    sum += piece.getBaseStats().get(stat);
+                }
+                if (Math.abs(sum) < 1e-6) {
+                    continue;
+                }
+                any = true;
+                String suffix = stat.isPercentage() ? "%" : "";
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(stat.getDisplayName() + ": ", ChatFormatting.GRAY),
+                        MenuIcons.text("+" + MenuIcons.formatStatNumber(sum) + suffix, stat.getColor())
+                ));
+            }
+        }
+
+        // Sum extra display stats (e.g., Farming Fortune, Sea Creature Chance, Mining Speed, Sweep)
+        Map<String, double[]> extraTotals = new LinkedHashMap<>();
+        Map<String, String> extraUnits = new LinkedHashMap<>();
+        Map<String, ChatFormatting> extraColors = new LinkedHashMap<>();
+        for (SkyblockItem piece : entry.pieces()) {
+            if (piece instanceof SimpleWearableItem wearable) {
+                for (SimpleWearableItem.DisplayStat ds : wearable.getExtraDisplayStats()) {
+                    extraTotals.computeIfAbsent(ds.name(), k -> new double[1])[0] += ds.value();
+                    extraUnits.putIfAbsent(ds.name(), ds.unit());
+                    extraColors.putIfAbsent(ds.name(), ds.color());
+                }
+            }
+        }
+        for (Map.Entry<String, double[]> dsEntry : extraTotals.entrySet()) {
+            double val = dsEntry.getValue()[0];
+            if (Math.abs(val) < 1e-6) {
+                continue;
+            }
+            any = true;
+            String name = dsEntry.getKey();
+            String unit = extraUnits.getOrDefault(name, "");
+            ChatFormatting color = extraColors.getOrDefault(name, ChatFormatting.GREEN);
+            lore.add(MenuIcons.line(
+                    MenuIcons.text(name + ": ", ChatFormatting.GRAY),
+                    MenuIcons.text("+" + MenuIcons.formatStatNumber(val) + unit, color)
+            ));
+        }
+
+        return any;
+    }
+
+    private static boolean appendSetBonuses(List<Component> lore, ArmorSetEntry entry, SkyblockItem rep) {
+        List<Component> rawExtra = rep.getExtraLore(rep.createDefaultData());
+        if (rawExtra.isEmpty()) {
+            return false;
+        }
+        List<List<Component>> sections = splitSections(rawExtra);
+        List<List<Component>> kept = new ArrayList<>();
+        boolean multiPiece = entry.pieces().size() > 1;
+        boolean lastWasFullSet = false;
+
+        for (List<Component> section : sections) {
+            if (isUnwantedPreviewSection(section)) {
+                lastWasFullSet = false;
+                continue;
+            }
+            String firstLine = section.getFirst().getString().trim();
+            if (!multiPiece) {
+                kept.add(section);
+                continue;
+            }
+            if (firstLine.startsWith("Full Set Bonus:") || firstLine.startsWith("Tiered Bonus:")) {
+                kept.add(section);
+                lastWasFullSet = firstLine.startsWith("Full Set Bonus:");
+            } else if (firstLine.startsWith("Ability:") && sectionMentionsFullSet(section)) {
+                kept.add(section);
+                lastWasFullSet = false;
+            } else if (lastWasFullSet && isBonusContinuationSection(firstLine)) {
+                kept.add(section);
+            } else {
+                lastWasFullSet = false;
+            }
+        }
+
+        if (kept.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < kept.size(); i++) {
+            if (i > 0) {
+                lore.add(Component.empty());
+            }
+            lore.addAll(kept.get(i));
+        }
+        return true;
+    }
+
+    private static List<List<Component>> splitSections(List<Component> lines) {
+        List<List<Component>> sections = new ArrayList<>();
+        List<Component> current = new ArrayList<>();
+        for (Component line : lines) {
+            String text = line.getString().trim();
+            if (text.isEmpty()) {
+                if (!current.isEmpty()) {
+                    sections.add(current);
+                    current = new ArrayList<>();
+                }
+                continue;
+            }
+            if (!current.isEmpty() && isSectionHeader(text)) {
+                sections.add(current);
+                current = new ArrayList<>();
+            }
+            current.add(line);
+        }
+        if (!current.isEmpty()) {
+            sections.add(current);
+        }
+        return sections;
+    }
+
+    private static boolean isSectionHeader(String plain) {
+        return plain.startsWith("Full Set Bonus:")
+                || plain.startsWith("Tiered Bonus:")
+                || plain.startsWith("Piece Bonus:")
+                || plain.startsWith("Ability:")
+                || plain.contains("TIP!");
+    }
+
+    private static boolean isUnwantedPreviewSection(List<Component> section) {
+        for (Component c : section) {
+            String s = c.getString();
+            String lower = s.toLowerCase(Locale.ROOT);
+            if (s.contains("TIP!")
+                    || lower.contains("this item can be reforged")
+                    || lower.contains("right-click to view recipes")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean sectionMentionsFullSet(List<Component> section) {
+        for (Component c : section) {
+            if (c.getString().toLowerCase(Locale.ROOT).contains("full set")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isBonusContinuationSection(String firstLine) {
+        return firstLine.startsWith("Max ")
+                || firstLine.contains("Collection:")
+                || firstLine.startsWith("+");
+    }
+
+    private static List<Component> collectRequirements(ArmorSetEntry entry) {
+        Map<String, Component> unique = new LinkedHashMap<>();
+        for (SkyblockItem piece : entry.pieces()) {
+            for (Component req : piece.getRequirementLore(piece.createDefaultData())) {
+                String key = req.getString().trim();
+                if (!key.isEmpty()) {
+                    unique.putIfAbsent(key, req);
+                }
+            }
+        }
+        return List.copyOf(unique.values());
+    }
+
     private static int armorPieceOrder(ItemCategory category) {
         return switch (category) {
             case HELMET -> 0;
@@ -312,14 +833,24 @@ public final class CatalogModel {
         };
     }
 
-    private static String deriveSetDisplayName(String setId, SkyblockItem firstPiece) {
-        String raw = firstPiece.getDisplayName();
-        for (String suffix : List.of(" Helmet", " Chestplate", " Leggings", " Boots")) {
-            if (raw.endsWith(suffix)) {
-                return raw.substring(0, raw.length() - suffix.length()) + " Armor";
+    private static String deriveSetDisplayName(List<SkyblockItem> pieces) {
+        SkyblockItem first = pieces.getFirst();
+        if (pieces.size() == 1) {
+            return first.getDisplayName();
+        }
+        for (SkyblockItem piece : pieces) {
+            if (piece instanceof WearableItem w && w.getSetDisplayName() != null && !w.getSetDisplayName().isBlank()) {
+                return w.getSetDisplayName();
             }
         }
-        return setId;
+        String raw = first.getDisplayName();
+        for (String suffix : ARMOR_PIECE_SUFFIXES) {
+            if (raw.endsWith(suffix)) {
+                String base = raw.substring(0, raw.length() - suffix.length());
+                return base.endsWith(" Armor") ? base : base + " Armor";
+            }
+        }
+        return raw;
     }
 
     public static ItemData buildPieceData(SkyblockItem item, int dungeonStatBoost, DungeonFloor floor) {
@@ -366,6 +897,7 @@ public final class CatalogModel {
                         ChatFormatting.GREEN
                 ));
             } else {
+                MenuIcons.playErrorSound(player);
                 player.sendSystemMessage(MenuIcons.plain("No empty inventory slots available!", ChatFormatting.RED));
             }
             return;

@@ -26,6 +26,7 @@ import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
 import catgirlclaude.slayersim.ui.ScoreboardManager;
+import catgirlclaude.slayersim.ui.ServerSignInput;
 import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.HexGui;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
@@ -158,6 +159,7 @@ public class Slayersim implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.getPlayer();
+            ServerSignInput.clear(player.getUUID());
             HexGui.returnStagedItem(player);
             PendingJoinQueue.cancel(player.getUUID());
             BreakableBlockManager.clearPlayer(player);

@@ -2,14 +2,20 @@ package catgirlclaude.slayersim.ui.menu;
 
 import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.ui.ServerGui;
+import catgirlclaude.slayersim.ui.ServerSignInput;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.CatalogModel.ArmorSetEntry;
 import catgirlclaude.slayersim.ui.menu.CatalogModel.CatalogCategory;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.CatalogViewState;
+import catgirlclaude.slayersim.ui.menu.CatalogModel.SortMode;
 import catgirlclaude.slayersim.ui.menu.CatalogModel.UpgradeFamily;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -18,11 +24,12 @@ import net.minecraft.world.item.component.ItemLore;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
- * Revamped Alpha Centauri Item Catalog with categories, multi-tier upgrade submenus,
- * armor set piece submenus (staying open on click), fragged set pairing, and Dungeon
- * Mob Armor stat-boost &amp; floor-of-origin controls.
+ * Alpha Centauri Item Catalog with categories, multi-tier upgrade submenus,
+ * armor set previews &amp; piece submenus, Sort/Rarity Filter/Sign Search,
+ * and Dungeon Mob Armor Stat Boost &amp; Floor of Origin controls.
  */
 public final class SandboxCatalogGui {
 
@@ -32,8 +39,6 @@ public final class SandboxCatalogGui {
             28, 29, 30, 31, 32, 33, 34,
             37, 38, 39, 40, 41, 42, 43
     };
-
-    private static final int[] ARMOR_PIECE_SLOTS = {19, 21, 23, 25};
 
     private static final int[] CATEGORY_SLOTS = {19, 21, 23, 25, 29, 31, 33};
 
@@ -48,10 +53,7 @@ public final class SandboxCatalogGui {
                 "Item Catalog",
                 ChatFormatting.LIGHT_PURPLE,
                 List.of(
-                        MenuIcons.plain("Browse registered SkyBlock items by", ChatFormatting.GRAY),
-                        MenuIcons.plain("category, upgraded tiers, and armor sets.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click a category below to open!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Browse SkyBlock items by category.", ChatFormatting.GRAY)
                 )
         ));
 
@@ -63,8 +65,10 @@ public final class SandboxCatalogGui {
                     : CatalogModel.getItemsForCategory(cat).size();
             String unit = cat == CatalogCategory.ARMOR ? "Armor Sets" : "Entries";
 
-            gui.setSlot(CATEGORY_SLOTS[i], iconForCategory(cat, count, unit),
-                    (p, s, a) -> openCategory(p, cat, 0));
+            gui.setSlot(CATEGORY_SLOTS[i], iconForCategory(cat, count, unit), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openCategory(p, cat, CatalogViewState.DEFAULT);
+            });
         }
 
         MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
@@ -73,136 +77,137 @@ public final class SandboxCatalogGui {
     }
 
     public static void openCategory(ServerPlayer player, CatalogCategory category, int pageIndex) {
+        openCategory(player, category, CatalogViewState.DEFAULT.withPage(pageIndex));
+    }
+
+    public static void openCategory(ServerPlayer player, CatalogCategory category, CatalogViewState viewState) {
+        CatalogViewState active = viewState == null ? CatalogViewState.DEFAULT : viewState;
         if (category == CatalogCategory.ARMOR) {
-            openArmorCategory(player, pageIndex);
+            openArmorCategory(player, active);
             return;
         }
 
-        List<SkyblockItem> items = CatalogModel.getItemsForCategory(category);
+        List<SkyblockItem> items = CatalogModel.filterAndSortItems(CatalogModel.getItemsForCategory(category), active);
         int totalPages = Math.max(1, (int) Math.ceil(items.size() / (double) GRID_SLOTS.length));
-        int page = Math.clamp(pageIndex, 0, totalPages - 1);
+        int page = Math.clamp(active.page(), 0, totalPages - 1);
+        CatalogViewState normalized = active.withPage(page);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Catalog ➜ " + category.getDisplayName()));
+        ServerGui gui = new ServerGui(6, Component.literal("Catalog - " + category.getDisplayName()));
 
         gui.setSlot(4, MenuIcons.button(
                 Items.CHEST,
                 category.getDisplayName() + " (" + (page + 1) + "/" + totalPages + ")",
                 ChatFormatting.LIGHT_PURPLE,
-                List.of(
-                        MenuIcons.plain(category.getDescription(), ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Stack or Upgraded Versions", ChatFormatting.AQUA),
-                        MenuIcons.plain("Shift-Left-Click: Fill empty inventory", ChatFormatting.GOLD)
-                )
+                List.of(MenuIcons.plain(category.getDescription(), ChatFormatting.GRAY))
         ));
 
-        int start = page * GRID_SLOTS.length;
-        for (int i = 0; i < GRID_SLOTS.length; i++) {
-            int idx = start + i;
-            if (idx >= items.size()) {
-                break;
-            }
-            SkyblockItem item = items.get(idx);
-            UpgradeFamily family = category == CatalogCategory.COLLECTIONS
-                    ? CatalogModel.findUpgradeFamily(item.getSkyblockId())
-                    : null;
-
-            ItemStack preview = buildCategoryPreviewStack(item, family);
-
-            gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
-                if (family != null && action == ServerGui.ClickAction.RIGHT) {
-                    openUpgradeFamily(p, family, category, page);
-                    return;
+        if (items.isEmpty()) {
+            gui.setSlot(22, noResultsIcon());
+        } else {
+            int start = page * GRID_SLOTS.length;
+            for (int i = 0; i < GRID_SLOTS.length; i++) {
+                int idx = start + i;
+                if (idx >= items.size()) {
+                    break;
                 }
-                CatalogModel.giveCatalogItem(p, item, 0, null, action);
-            });
+                SkyblockItem item = items.get(idx);
+                UpgradeFamily family = category == CatalogCategory.COLLECTIONS
+                        ? CatalogModel.findUpgradeFamily(item.getSkyblockId())
+                        : null;
+
+                ItemStack preview = buildCategoryPreviewStack(item, family);
+
+                gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
+                    if (family != null && action == ServerGui.ClickAction.RIGHT) {
+                        MenuIcons.playClickSound(p);
+                        openUpgradeFamily(p, family, category, normalized, 0);
+                        return;
+                    }
+                    CatalogModel.giveCatalogItem(p, item, 0, null, action);
+                });
+            }
         }
 
         if (page > 0) {
             gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))),
-                    (p, s, a) -> openCategory(p, category, page - 1));
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openCategory(p, category, normalized.withPage(page - 1));
+            });
         }
         MenuIcons.addNavigationRow(gui, 5, "Item Catalog", SandboxCatalogGui::open);
+        addFilterSortSearchBar(gui, normalized, nextState -> openCategory(player, category, nextState));
         if (page + 1 < totalPages) {
             gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))),
-                    (p, s, a) -> openCategory(p, category, page + 1));
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openCategory(p, category, normalized.withPage(page + 1));
+            });
         }
 
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
 
-    private static void openArmorCategory(ServerPlayer player, int pageIndex) {
-        List<ArmorSetEntry> sets = CatalogModel.getArmorSets();
+    private static void openArmorCategory(ServerPlayer player, CatalogViewState viewState) {
+        CatalogViewState active = viewState == null ? CatalogViewState.DEFAULT : viewState;
+        List<ArmorSetEntry> sets = CatalogModel.filterAndSortArmorSets(CatalogModel.getArmorSets(), active);
         int totalPages = Math.max(1, (int) Math.ceil(sets.size() / (double) GRID_SLOTS.length));
-        int page = Math.clamp(pageIndex, 0, totalPages - 1);
+        int page = Math.clamp(active.page(), 0, totalPages - 1);
+        CatalogViewState normalized = active.withPage(page);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Catalog ➜ Armor"));
+        ServerGui gui = new ServerGui(6, Component.literal("Catalog - Armor"));
 
         gui.setSlot(4, MenuIcons.button(
                 Items.DIAMOND_CHESTPLATE,
                 "Armor Sets (" + (page + 1) + "/" + totalPages + ")",
                 ChatFormatting.LIGHT_PURPLE,
-                List.of(
-                        MenuIcons.plain("Armor sets are represented by their Helmet", ChatFormatting.GRAY),
-                        MenuIcons.plain("(or best piece). Fragged variants appear", ChatFormatting.GRAY),
-                        MenuIcons.plain("directly beside their base set.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Left-Click: Give full set", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Open pieces & options submenu", ChatFormatting.AQUA)
-                )
+                List.of(MenuIcons.plain("Armor sets and standalone pieces.", ChatFormatting.GRAY))
         ));
 
-        int start = page * GRID_SLOTS.length;
-        for (int i = 0; i < GRID_SLOTS.length; i++) {
-            int idx = start + i;
-            if (idx >= sets.size()) {
-                break;
-            }
-            ArmorSetEntry entry = sets.get(idx);
-            SkyblockItem rep = entry.representativePiece();
-            ItemStack preview = rep.createItemStack();
-            preview.set(DataComponents.CUSTOM_NAME, MenuIcons.text(entry.displayName(), rep.getBaseRarity().getColor()));
-
-            List<Component> extra = new ArrayList<>();
-            extra.add(Component.empty());
-            extra.add(MenuIcons.plain("Pieces in set (" + entry.pieces().size() + "):", ChatFormatting.GRAY));
-            for (SkyblockItem piece : entry.pieces()) {
-                extra.add(MenuIcons.plain("  • " + piece.getDisplayName(), piece.getBaseRarity().getColor()));
-            }
-            if (entry.fragged()) {
-                extra.add(MenuIcons.plain("⚚ Upgraded (Fragged) Variant", ChatFormatting.GOLD));
-            }
-            if (entry.dungeonMobArmor()) {
-                extra.add(MenuIcons.plain("Dungeon Mob Armor (Boost & Floor customizable)", ChatFormatting.LIGHT_PURPLE));
-            }
-            extra.add(Component.empty());
-            extra.add(MenuIcons.plain("Left-Click: Give full set", ChatFormatting.YELLOW));
-            extra.add(MenuIcons.plain("Right-Click: Choose pieces & options", ChatFormatting.AQUA));
-            appendPreviewLore(preview, extra);
-
-            gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
-                if (action == ServerGui.ClickAction.RIGHT) {
-                    openArmorSet(p, entry, page, 0, DungeonFloor.F7);
-                } else {
-                    CatalogModel.giveFullArmorSet(p, entry, 0, entry.dungeonMobArmor() ? DungeonFloor.F7 : null);
+        if (sets.isEmpty()) {
+            gui.setSlot(22, noResultsIcon());
+        } else {
+            int start = page * GRID_SLOTS.length;
+            for (int i = 0; i < GRID_SLOTS.length; i++) {
+                int idx = start + i;
+                if (idx >= sets.size()) {
+                    break;
                 }
-            });
+                ArmorSetEntry entry = sets.get(idx);
+                ItemStack preview = CatalogModel.buildArmorSetPreview(entry);
+
+                gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
+                    DungeonFloor defaultFloor = entry.obtainableFloors().isEmpty()
+                            ? null
+                            : entry.obtainableFloors().getLast();
+                    int defaultBoost = entry.dungeonMobArmor() ? 50 : 0;
+                    if (action == ServerGui.ClickAction.RIGHT
+                            && (entry.pieces().size() > 1 || entry.dungeonMobArmor())) {
+                        MenuIcons.playClickSound(p);
+                        openArmorSet(p, entry, normalized, defaultBoost, defaultFloor);
+                    } else {
+                        CatalogModel.giveFullArmorSet(p, entry, defaultBoost, defaultFloor);
+                    }
+                });
+            }
         }
 
         if (page > 0) {
             gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))),
-                    (p, s, a) -> openArmorCategory(p, page - 1));
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openArmorCategory(p, normalized.withPage(page - 1));
+            });
         }
         MenuIcons.addNavigationRow(gui, 5, "Item Catalog", SandboxCatalogGui::open);
+        addFilterSortSearchBar(gui, normalized, nextState -> openArmorCategory(player, nextState));
         if (page + 1 < totalPages) {
             gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))),
-                    (p, s, a) -> openArmorCategory(p, page + 1));
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openArmorCategory(p, normalized.withPage(page + 1));
+            });
         }
 
         gui.fillEmpty(ServerGui.glassPaneFiller());
@@ -215,14 +220,14 @@ public final class SandboxCatalogGui {
             CatalogCategory backCategory,
             int backPage
     ) {
-        openUpgradeFamily(player, family, backCategory, backPage, 0);
+        openUpgradeFamily(player, family, backCategory, CatalogViewState.DEFAULT.withPage(backPage), 0);
     }
 
     public static void openUpgradeFamily(
             ServerPlayer player,
             UpgradeFamily family,
             CatalogCategory backCategory,
-            int backPage,
+            CatalogViewState returnState,
             int pageIndex
     ) {
         List<SkyblockItem> tiers = family.resolveItems();
@@ -230,7 +235,7 @@ public final class SandboxCatalogGui {
         int totalPages = paginated ? Math.max(1, (int) Math.ceil(tiers.size() / (double) GRID_SLOTS.length)) : 1;
         int page = Math.clamp(pageIndex, 0, totalPages - 1);
 
-        ServerGui gui = new ServerGui(6, Component.literal("Versions ➜ " + family.displayName()));
+        ServerGui gui = new ServerGui(6, Component.literal("Versions - " + family.displayName()));
 
         String headerTitle = paginated
                 ? family.displayName() + " Tiers (" + (page + 1) + "/" + totalPages + ")"
@@ -239,13 +244,7 @@ public final class SandboxCatalogGui {
                 Items.CRAFTING_TABLE,
                 headerTitle,
                 ChatFormatting.AQUA,
-                List.of(
-                        MenuIcons.plain("Select any upgraded version below.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA),
-                        MenuIcons.plain("Shift-Left-Click: Fill all empty slots", ChatFormatting.GOLD)
-                )
+                List.of(MenuIcons.plain("Select an upgraded tier below.", ChatFormatting.GRAY))
         ));
 
         if (paginated) {
@@ -261,13 +260,17 @@ public final class SandboxCatalogGui {
             }
             if (page > 0) {
                 gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
-                        List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))),
-                        (p, s, a) -> openUpgradeFamily(p, family, backCategory, backPage, page - 1));
+                        List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
+                    MenuIcons.playClickSound(p);
+                    openUpgradeFamily(p, family, backCategory, returnState, page - 1);
+                });
             }
             if (page + 1 < totalPages) {
                 gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
-                        List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))),
-                        (p, s, a) -> openUpgradeFamily(p, family, backCategory, backPage, page + 1));
+                        List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
+                    MenuIcons.playClickSound(p);
+                    openUpgradeFamily(p, family, backCategory, returnState, page + 1);
+                });
             }
         } else {
             int[] slots = upgradeTierRowSlots(tiers.size());
@@ -279,7 +282,7 @@ public final class SandboxCatalogGui {
         }
 
         MenuIcons.addNavigationRow(gui, 5, backCategory.getDisplayName(),
-                p -> openCategory(p, backCategory, backPage));
+                p -> openCategory(p, backCategory, returnState));
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }
@@ -295,6 +298,15 @@ public final class SandboxCatalogGui {
             slots[i] = startSlot + i;
         }
         return slots;
+    }
+
+    static int[] armorPieceSlots(int pieceCount) {
+        return switch (Math.clamp(pieceCount, 1, 4)) {
+            case 1 -> new int[]{22};
+            case 2 -> new int[]{21, 23};
+            case 3 -> new int[]{20, 22, 24};
+            default -> new int[]{19, 21, 23, 25};
+        };
     }
 
     private static ItemStack buildUpgradeTierPreview(SkyblockItem tierItem) {
@@ -315,78 +327,109 @@ public final class SandboxCatalogGui {
             int statBoost,
             DungeonFloor floor
     ) {
-        int clampedBoost = Math.clamp(statBoost, 0, 50);
-        DungeonFloor activeFloor = floor != null ? floor : DungeonFloor.F7;
+        openArmorSet(player, entry, CatalogViewState.DEFAULT.withPage(backPage), statBoost, floor);
+    }
 
-        ServerGui gui = new ServerGui(6, Component.literal("Armor ➜ " + entry.displayName()));
+    public static void openArmorSet(
+            ServerPlayer player,
+            ArmorSetEntry entry,
+            CatalogViewState returnState,
+            int statBoost,
+            DungeonFloor floor
+    ) {
+        boolean isDungeon = entry.dungeonMobArmor();
+        int clampedBoost = isDungeon ? Math.clamp(statBoost, 1, 50) : 0;
+        List<DungeonFloor> allowedFloors = entry.obtainableFloors();
+        DungeonFloor activeFloor = resolveActiveFloor(floor, allowedFloors);
 
-        List<Component> fullSetLore = new ArrayList<>();
-        fullSetLore.add(MenuIcons.plain("Gives all " + entry.pieces().size() + " pieces without closing.", ChatFormatting.GRAY));
-        if (entry.dungeonMobArmor()) {
-            fullSetLore.add(MenuIcons.kv("Stat Boost", clampedBoost + "% / 50%", ChatFormatting.GOLD));
-            fullSetLore.add(MenuIcons.kv("Floor of Origin", activeFloor.getDisplayName(), ChatFormatting.AQUA));
-        }
-        fullSetLore.add(Component.empty());
-        fullSetLore.add(MenuIcons.plain("Click to give full set!", ChatFormatting.YELLOW));
-
-        gui.setSlot(13, MenuIcons.button(
-                Items.NETHER_STAR,
-                "Give Full Set",
-                ChatFormatting.GOLD,
-                fullSetLore
-        ), (p, s, a) -> CatalogModel.giveFullArmorSet(
-                p, entry, clampedBoost, entry.dungeonMobArmor() ? activeFloor : null));
+        ServerGui gui = new ServerGui(6, Component.literal("Armor - " + entry.displayName()));
 
         List<SkyblockItem> pieces = entry.pieces();
-        for (int i = 0; i < pieces.size() && i < ARMOR_PIECE_SLOTS.length; i++) {
+        if (pieces.size() > 1) {
+            List<Component> fullSetLore = new ArrayList<>();
+            fullSetLore.add(MenuIcons.plain("Grants all " + pieces.size() + " pieces.", ChatFormatting.GRAY));
+            if (isDungeon && activeFloor != null) {
+                fullSetLore.add(MenuIcons.kv("Stat Boost", clampedBoost + "%", ChatFormatting.GOLD));
+                fullSetLore.add(MenuIcons.kv("Floor", activeFloor.getCode(),
+                        activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.GREEN));
+            }
+            gui.setSlot(13, MenuIcons.button(
+                    Items.NETHER_STAR,
+                    "Give Full Set",
+                    ChatFormatting.GOLD,
+                    fullSetLore
+            ), (p, s, a) -> CatalogModel.giveFullArmorSet(p, entry, clampedBoost, activeFloor));
+        }
+
+        int[] pieceSlots = armorPieceSlots(pieces.size());
+        for (int i = 0; i < pieces.size() && i < pieceSlots.length; i++) {
             SkyblockItem piece = pieces.get(i);
-            ItemData data = CatalogModel.buildPieceData(
-                    piece, clampedBoost, entry.dungeonMobArmor() ? activeFloor : null);
+            ItemData data = CatalogModel.buildPieceData(piece, clampedBoost, activeFloor);
             ItemStack preview = piece.createItemStack(data);
             appendPreviewLore(preview, List.of(
                     Component.empty(),
-                    MenuIcons.plain("Click to give piece (stays open)!", ChatFormatting.YELLOW),
-                    MenuIcons.plain("Shift-Left-Click: Fill empty slots", ChatFormatting.GOLD)
+                    MenuIcons.plain("Click to give", ChatFormatting.YELLOW),
+                    MenuIcons.plain("Shift-Click to fill inventory", ChatFormatting.GOLD)
             ));
-            gui.setSlot(ARMOR_PIECE_SLOTS[i], preview, (p, s, action) -> {
+            gui.setSlot(pieceSlots[i], preview, (p, s, action) -> {
                 ServerGui.ClickAction spawnAction = action == ServerGui.ClickAction.SHIFT_LEFT
                         ? ServerGui.ClickAction.SHIFT_LEFT
                         : ServerGui.ClickAction.LEFT;
-                CatalogModel.giveCatalogItem(
-                        p, piece, clampedBoost, entry.dungeonMobArmor() ? activeFloor : null, spawnAction);
+                CatalogModel.giveCatalogItem(p, piece, clampedBoost, activeFloor, spawnAction);
             });
         }
 
-        if (entry.dungeonMobArmor()) {
-            // Row 3: Dungeon Stat Boost (0% - 50%) and Floor of Origin
+        if (isDungeon) {
             gui.setSlot(28, MenuIcons.button(
                     Items.STAINED_GLASS.red(),
                     "-10% Stat Boost",
                     ChatFormatting.RED,
-                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
-            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost - 10, activeFloor));
+                    List.of(MenuIcons.kv("Current", clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openArmorSet(p, entry, returnState, clampedBoost - 10, activeFloor);
+            });
 
             gui.setSlot(29, MenuIcons.button(
                     Items.STAINED_GLASS.orange(),
                     "-1% Stat Boost",
                     ChatFormatting.GOLD,
-                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
-            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost - 1, activeFloor));
+                    List.of(MenuIcons.kv("Current", clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openArmorSet(p, entry, returnState, clampedBoost - 1, activeFloor);
+            });
 
             gui.setSlot(30, MenuIcons.button(
                     Items.ANVIL,
-                    "Stat Boost: " + clampedBoost + "% / 50%",
+                    "Stat Boost: " + clampedBoost + "%",
                     clampedBoost >= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN,
                     List.of(
-                            MenuIcons.plain("Scales base item stats by +" + clampedBoost + "%.", ChatFormatting.GRAY),
-                            MenuIcons.plain("50% boost upgrades rarity by +1 tier!", ChatFormatting.LIGHT_PURPLE),
+                            MenuIcons.plain("50% upgrades rarity by +1.", ChatFormatting.LIGHT_PURPLE),
                             Component.empty(),
-                            MenuIcons.plain("Right-Click: Toggle 0% / 50% max", ChatFormatting.YELLOW)
+                            MenuIcons.plain("Left-Click: Enter exact value", ChatFormatting.YELLOW),
+                            MenuIcons.plain("Right-Click: Toggle 1% / 50%", ChatFormatting.AQUA)
                     )
             ), (p, s, action) -> {
                 if (action == ServerGui.ClickAction.RIGHT) {
-                    int toggled = clampedBoost >= 50 ? 0 : 50;
-                    openArmorSet(p, entry, backPage, toggled, activeFloor);
+                    MenuIcons.playClickSound(p);
+                    int toggled = clampedBoost >= 50 ? 1 : 50;
+                    openArmorSet(p, entry, returnState, toggled, activeFloor);
+                } else {
+                    MenuIcons.playClickSound(p);
+                    ServerSignInput.open(p, "", "^^^^^^^^^^^^^^^", "Enter Stat Boost", "(1 - 50)", raw -> {
+                        Integer parsed = parseStatBoostInput(raw);
+                        if (parsed != null) {
+                            MenuIcons.playClickSound(p);
+                            openArmorSet(p, entry, returnState, parsed, activeFloor);
+                        } else {
+                            if (raw != null && !raw.isBlank()) {
+                                MenuIcons.playErrorSound(p);
+                                p.sendSystemMessage(MenuIcons.plain("Enter a number between 1 and 50.", ChatFormatting.RED));
+                            }
+                            openArmorSet(p, entry, returnState, clampedBoost, activeFloor);
+                        }
+                    });
                 }
             });
 
@@ -394,54 +437,223 @@ public final class SandboxCatalogGui {
                     Items.STAINED_GLASS.lime(),
                     "+1% Stat Boost",
                     ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
-            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost + 1, activeFloor));
+                    List.of(MenuIcons.kv("Current", clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openArmorSet(p, entry, returnState, clampedBoost + 1, activeFloor);
+            });
 
             gui.setSlot(32, MenuIcons.button(
                     Items.EMERALD_BLOCK,
                     "+10% Stat Boost",
                     ChatFormatting.AQUA,
-                    List.of(MenuIcons.plain("Current: " + clampedBoost + "%", ChatFormatting.GRAY))
-            ), (p, s, a) -> openArmorSet(p, entry, backPage, clampedBoost + 10, activeFloor));
-
-            List<Component> floorLore = new ArrayList<>();
-            floorLore.add(MenuIcons.kv("Selected", activeFloor.getDisplayName() + " (" + activeFloor.getCode() + ")",
-                    activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.AQUA));
-            floorLore.add(Component.empty());
-            StringBuilder row = new StringBuilder();
-            for (DungeonFloor df : DungeonFloor.values()) {
-                if (!row.isEmpty()) {
-                    row.append(" ");
-                }
-                row.append(df == activeFloor ? "[" + df.getCode() + "]" : df.getCode());
-                if (df == DungeonFloor.F7 || df == DungeonFloor.M7) {
-                    floorLore.add(MenuIcons.plain(row.toString(), df.isMasterMode() ? ChatFormatting.RED : ChatFormatting.GRAY));
-                    row.setLength(0);
-                }
-            }
-            if (!row.isEmpty()) {
-                floorLore.add(MenuIcons.plain(row.toString(), ChatFormatting.GRAY));
-            }
-            floorLore.add(Component.empty());
-            floorLore.add(MenuIcons.plain("Left-Click: Next floor", ChatFormatting.YELLOW));
-            floorLore.add(MenuIcons.plain("Right-Click: Previous floor", ChatFormatting.AQUA));
-
-            gui.setSlot(34, MenuIcons.button(
-                    Items.MAP,
-                    "Floor of Origin: " + activeFloor.getCode(),
-                    activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.AQUA,
-                    floorLore
-            ), (p, s, action) -> {
-                DungeonFloor next = action == ServerGui.ClickAction.RIGHT
-                        ? activeFloor.previous()
-                        : activeFloor.next();
-                openArmorSet(p, entry, backPage, clampedBoost, next);
+                    List.of(MenuIcons.kv("Current", clampedBoost + "%", ChatFormatting.GRAY))
+            ), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openArmorSet(p, entry, returnState, clampedBoost + 10, activeFloor);
             });
+
+            if (activeFloor != null) {
+                List<Component> floorLore = buildFloorSelectorLore(allowedFloors, activeFloor);
+                gui.setSlot(34, MenuIcons.button(
+                        Items.MAP,
+                        "Floor: " + activeFloor.getCode(),
+                        activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.GREEN,
+                        floorLore
+                ), (p, s, action) -> {
+                    MenuIcons.playClickSound(p);
+                    DungeonFloor next = action == ServerGui.ClickAction.RIGHT
+                            ? activeFloor.previousIn(allowedFloors)
+                            : activeFloor.nextIn(allowedFloors);
+                    openArmorSet(p, entry, returnState, clampedBoost, next);
+                });
+            }
         }
 
-        MenuIcons.addNavigationRow(gui, 5, "Armor Sets", p -> openArmorCategory(p, backPage));
+        MenuIcons.addNavigationRow(gui, 5, "Armor Sets", p -> openArmorCategory(p, returnState));
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    static List<Component> buildFloorSelectorLore(List<DungeonFloor> allowedFloors, DungeonFloor activeFloor) {
+        List<Component> lore = new ArrayList<>();
+        lore.add(MenuIcons.kv("Selected", activeFloor.getDisplayName() + " (" + activeFloor.getCode() + ")",
+                activeFloor.isMasterMode() ? ChatFormatting.RED : ChatFormatting.GREEN));
+        lore.add(Component.empty());
+
+        List<DungeonFloor> normal = new ArrayList<>();
+        List<DungeonFloor> master = new ArrayList<>();
+        for (DungeonFloor df : allowedFloors) {
+            if (df.isMasterMode()) {
+                master.add(df);
+            } else {
+                normal.add(df);
+            }
+        }
+        if (!normal.isEmpty()) {
+            lore.add(formatFloorRow(normal, activeFloor, ChatFormatting.GREEN));
+        }
+        if (!master.isEmpty()) {
+            lore.add(formatFloorRow(master, activeFloor, ChatFormatting.RED));
+        }
+
+        lore.add(Component.empty());
+        lore.add(MenuIcons.plain("Left-Click: Next", ChatFormatting.YELLOW));
+        lore.add(MenuIcons.plain("Right-Click: Previous", ChatFormatting.AQUA));
+        return lore;
+    }
+
+    private static Component formatFloorRow(
+            List<DungeonFloor> floors,
+            DungeonFloor activeFloor,
+            ChatFormatting selectedColor
+    ) {
+        MutableComponent line = Component.empty();
+        for (int i = 0; i < floors.size(); i++) {
+            if (i > 0) {
+                line.append(MenuIcons.text(" ", ChatFormatting.GRAY));
+            }
+            DungeonFloor df = floors.get(i);
+            ChatFormatting color = df == activeFloor ? selectedColor : ChatFormatting.GRAY;
+            line.append(MenuIcons.text(df.getCode(), color));
+        }
+        return line;
+    }
+
+    private static DungeonFloor resolveActiveFloor(DungeonFloor requested, List<DungeonFloor> allowed) {
+        if (allowed == null || allowed.isEmpty()) {
+            return null;
+        }
+        if (requested != null && allowed.contains(requested)) {
+            return requested;
+        }
+        return allowed.getLast();
+    }
+
+    static Integer parseStatBoostInput(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String cleaned = raw.trim().replace("%", "").trim();
+        if (cleaned.isEmpty()) {
+            return null;
+        }
+        try {
+            return Math.clamp(Integer.parseInt(cleaned), 1, 50);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static void addFilterSortSearchBar(
+            ServerGui gui,
+            CatalogViewState state,
+            Consumer<CatalogViewState> onChange
+    ) {
+        // Slot 50: Search (Sign GUI)
+        List<Component> searchLore = new ArrayList<>();
+        if (!state.searchQuery().isEmpty()) {
+            searchLore.add(MenuIcons.kv("Filtered", "\"" + state.searchQuery() + "\"", ChatFormatting.AQUA));
+            searchLore.add(Component.empty());
+            searchLore.add(MenuIcons.plain("Left-Click: Edit search", ChatFormatting.YELLOW));
+            searchLore.add(MenuIcons.plain("Right-Click: Clear search", ChatFormatting.RED));
+        } else {
+            searchLore.add(MenuIcons.plain("Find items by name.", ChatFormatting.GRAY));
+            searchLore.add(Component.empty());
+            searchLore.add(MenuIcons.plain("Click to search!", ChatFormatting.YELLOW));
+        }
+        gui.setSlot(50, MenuIcons.button(Items.OAK_SIGN, "Search", ChatFormatting.GREEN, searchLore),
+                (p, s, action) -> {
+                    MenuIcons.playClickSound(p);
+                    if (action == ServerGui.ClickAction.RIGHT && !state.searchQuery().isEmpty()) {
+                        onChange.accept(state.withSearchQuery(""));
+                        return;
+                    }
+                    ServerSignInput.open(p, "", "^^^^^^^^^^^^^^^", "Enter search", "query above", query -> {
+                        MenuIcons.playClickSound(p);
+                        onChange.accept(state.withSearchQuery(query));
+                    });
+                });
+
+        // Slot 51: Rarity Filter
+        List<Component> filterLore = new ArrayList<>();
+        filterLore.add(Component.empty());
+        filterLore.add(filterOptionLine("No Filter", state.rarityFilter() == null, ChatFormatting.AQUA));
+        for (Rarity rarity : Rarity.values()) {
+            filterLore.add(filterOptionLine(rarity.getDisplayName(), state.rarityFilter() == rarity, rarity.getColor()));
+        }
+        filterLore.add(Component.empty());
+        filterLore.add(MenuIcons.plain("Left-Click: Next", ChatFormatting.YELLOW));
+        filterLore.add(MenuIcons.plain("Right-Click: Previous", ChatFormatting.AQUA));
+        if (state.rarityFilter() != null) {
+            filterLore.add(MenuIcons.plain("Shift-Click: Reset", ChatFormatting.RED));
+        }
+        gui.setSlot(51, MenuIcons.button(Items.ENDER_EYE, "Rarity Filter", ChatFormatting.GREEN, filterLore),
+                (p, s, action) -> {
+                    MenuIcons.playClickSound(p);
+                    if (action == ServerGui.ClickAction.SHIFT_LEFT || action == ServerGui.ClickAction.SHIFT_RIGHT) {
+                        onChange.accept(state.withRarityFilter(null));
+                        return;
+                    }
+                    Rarity next = action == ServerGui.ClickAction.RIGHT
+                            ? previousRarityFilter(state.rarityFilter())
+                            : nextRarityFilter(state.rarityFilter());
+                    onChange.accept(state.withRarityFilter(next));
+                });
+
+        // Slot 52: Sort
+        List<Component> sortLore = new ArrayList<>();
+        sortLore.add(Component.empty());
+        for (SortMode mode : SortMode.values()) {
+            boolean selected = state.sort() == mode;
+            sortLore.add(selected
+                    ? MenuIcons.plain(SkyblockIcons.PLAY_TRIANGLE + " " + mode.getLabel(), ChatFormatting.AQUA)
+                    : MenuIcons.plain("  " + mode.getLabel(), ChatFormatting.GRAY));
+        }
+        sortLore.add(Component.empty());
+        sortLore.add(MenuIcons.plain("Left-Click: Next", ChatFormatting.YELLOW));
+        sortLore.add(MenuIcons.plain("Right-Click: Previous", ChatFormatting.AQUA));
+        gui.setSlot(52, MenuIcons.button(Items.HOPPER, "Sort", ChatFormatting.GREEN, sortLore),
+                (p, s, action) -> {
+                    MenuIcons.playClickSound(p);
+                    SortMode next = action == ServerGui.ClickAction.RIGHT
+                            ? state.sort().previous()
+                            : state.sort().next();
+                    onChange.accept(state.withSort(next));
+                });
+    }
+
+    private static Component filterOptionLine(String label, boolean selected, ChatFormatting selectedColor) {
+        return selected
+                ? MenuIcons.plain(SkyblockIcons.PLAY_TRIANGLE + " " + label, selectedColor)
+                : MenuIcons.plain("  " + label, ChatFormatting.GRAY);
+    }
+
+    private static Rarity nextRarityFilter(Rarity current) {
+        Rarity[] all = Rarity.values();
+        if (current == null) {
+            return all[0];
+        }
+        int nextIdx = current.ordinal() + 1;
+        return nextIdx >= all.length ? null : all[nextIdx];
+    }
+
+    private static Rarity previousRarityFilter(Rarity current) {
+        Rarity[] all = Rarity.values();
+        if (current == null) {
+            return all[all.length - 1];
+        }
+        int prevIdx = current.ordinal() - 1;
+        return prevIdx < 0 ? null : all[prevIdx];
+    }
+
+    private static ItemStack noResultsIcon() {
+        return MenuIcons.button(
+                Items.BARRIER,
+                "No Results",
+                ChatFormatting.RED,
+                List.of(MenuIcons.plain("No items match your filter or search.", ChatFormatting.GRAY))
+        );
     }
 
     private static ItemStack iconForCategory(CatalogCategory cat, int count, String unit) {

@@ -1,9 +1,11 @@
 package catgirlclaude.slayersim.mixin;
 
 import catgirlclaude.slayersim.combat.ShortbowManager;
+import catgirlclaude.slayersim.ui.ServerSignInput;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
@@ -83,6 +85,14 @@ public abstract class PlayerInteractionPacketMixin {
                 && packet.getHand() == InteractionHand.MAIN_HAND
                 && !player.isSpectator()) {
             ShortbowManager.onPlayerSwing(player);
+        }
+    }
+
+    @Inject(method = "handleSignUpdate", at = @At("HEAD"), cancellable = true)
+    private void slayersim$onVirtualSignUpdate(ServerboundSignUpdatePacket packet, CallbackInfo ci) {
+        if (ServerSignInput.hasPending(player.getUUID())) {
+            ci.cancel();
+            player.level().getServer().execute(() -> ServerSignInput.complete(player, packet));
         }
     }
 }
