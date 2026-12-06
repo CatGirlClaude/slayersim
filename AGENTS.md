@@ -58,6 +58,14 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 - **Never copy player-specific data**: reference dumps come from a live SkyBlock profile; never hardcode its personal storage contents, exact skill/slayer levels, pet lists, accessory counts, coin balances, tuning counts, leaderboard numbers, or profile/loadout names. Always drive dynamic values from `SkyblockProfile`, `StatPipeline`, and player storage (or neutral zero/empty defaults where unimplemented).
 - **Never commit or track `reference/`** in git (`reference/` must remain in `.gitignore`).
 
+### Centauri Sandbox GUI Guidelines (`docs/CENTAURI_GUI_GUIDELINES.md`)
+- Before creating or modifying any Centauri GUI in `ui/menu/`, read **[`docs/CENTAURI_GUI_GUIDELINES.md`](docs/CENTAURI_GUI_GUIDELINES.md)**.
+- Key invariants enforced across all Centauri menus:
+  - **No `➜` arrows** in Centauri GUI titles (use `" - "`) and keep titles stable for in-place `ServerGui` updates.
+  - **Minimalist zero-redundancy lore**: never include redundant hints, `"TIP!"`, `"This item can be reforged!"`, or `"Right-click to view recipes!"` in catalog previews; always preserve item requirements.
+  - **Standard toolbar & Sign input**: use `ServerSignInput` (`ui/ServerSignInput.java`) for Search (slot 50) and exact numeric prompts, `Rarity Filter` (slot 51), `Sort` (`A to Z`, `Z to A`, `Rarity` in slot 52), and restrained click/error sounds (`MenuIcons.playClickSound` / `playErrorSound`).
+  - **Armor set parity**: 1 entry per set (variants separate), display piece priority `Helmet > Chestplate > Leggings > Boots`, set rarity = highest piece rarity, exact NEU-REPO leather dye colors, combined base stats (`min-max` from `1%` min obtainable floor to `50%` max obtainable floor for Dungeon Mob Armor), Full Set/Tiered bonuses only (no piece-only leaks on multi-piece sets), obtainable floors only (`M1–M4` omitted), and color-highlighted floor codes without brackets.
+
 ---
 
 ## 4. Architectural Conventions (Inspired by `strad-dev/m7`, Adapted to Fabric 26.2)
