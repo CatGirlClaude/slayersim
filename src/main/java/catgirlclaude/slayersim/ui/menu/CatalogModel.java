@@ -33,7 +33,8 @@ public final class CatalogModel {
     public enum CatalogCategory {
         WEAPONS("weapons", "Weapons", "Swords, Bows, Shortbows, and Wands."),
         ARMOR("armor", "Armor", "Full sets, fragged variants, and Dungeon armor."),
-        ITEMS("items", "Items & Materials", "Materials, enchanted forms, and utility items."),
+        COLLECTIONS("collections", "Collection Items", "Collection materials and their enchanted forms."),
+        MISCELLANEOUS("miscellaneous", "Miscellaneous", "Utility items, crafting ingredients, and other items."),
         UPGRADES("upgrades", "Upgrades & Stones", "Potato Books, Recombobulator, and Power Stones."),
         ACCESSORIES("accessories", "Accessories", "Talismans, Rings, Artifacts, and Relics."),
         EQUIPMENT("equipment", "Equipment", "Necklaces, Cloaks, Belts, and Gloves.");
@@ -180,9 +181,28 @@ public final class CatalogModel {
         return itemIdToFamilyCache.get(skyblockId);
     }
 
+    public static int getPreviewStackCount(UpgradeFamily family) {
+        if (family == null) {
+            return 1;
+        }
+        int count = family.resolveItems().size();
+        return Math.clamp(Math.max(1, count), 1, 99);
+    }
+
+    public static boolean isCollectionItem(SkyblockItem item) {
+        if (item == null) {
+            return false;
+        }
+        ensureFamiliesLoaded();
+        String id = item.getSkyblockId();
+        return item.getCategory() == ItemCategory.MATERIAL
+                || CollectionRegistry.findByItemId(id) != null
+                || itemIdToFamilyCache.containsKey(id);
+    }
+
     public static CatalogCategory classify(SkyblockItem item) {
         if (item == null) {
-            return CatalogCategory.ITEMS;
+            return CatalogCategory.MISCELLANEOUS;
         }
         ItemCategory cat = item.getCategory();
         if (cat.isWeapon() || cat == ItemCategory.DEPLOYABLE) {
@@ -200,7 +220,10 @@ public final class CatalogModel {
         if (cat.isEquipment()) {
             return CatalogCategory.EQUIPMENT;
         }
-        return CatalogCategory.ITEMS;
+        if (isCollectionItem(item)) {
+            return CatalogCategory.COLLECTIONS;
+        }
+        return CatalogCategory.MISCELLANEOUS;
     }
 
     public static List<SkyblockItem> getItemsForCategory(CatalogCategory category) {
@@ -210,7 +233,7 @@ public final class CatalogModel {
             if (classify(item) != category) {
                 continue;
             }
-            if (category == CatalogCategory.ITEMS) {
+            if (category == CatalogCategory.COLLECTIONS) {
                 UpgradeFamily family = findUpgradeFamily(item.getSkyblockId());
                 if (family != null) {
                     if (seenFamilies.add(family.id())) {

@@ -24,6 +24,7 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -89,11 +90,11 @@ class CatalogModelTest {
         assertTrue(upgrades.stream().anyMatch(i -> i.getSkyblockId().equals("MAGMA_URCHIN")));
         assertTrue(upgrades.stream().anyMatch(i -> i.getSkyblockId().equals("RECOMBOBULATOR_3000")));
 
-        // Wheat family is collapsed to base WHEAT in ITEMS category, with 3 tiers in submenu
-        List<SkyblockItem> items = CatalogModel.getItemsForCategory(CatalogCategory.ITEMS);
-        assertTrue(items.stream().anyMatch(i -> i.getSkyblockId().equals("WHEAT")));
-        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_WHEAT")));
-        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_HAY_BLOCK")));
+        // Wheat family is collapsed to base WHEAT in COLLECTIONS category, with 3 tiers in submenu
+        List<SkyblockItem> collections = CatalogModel.getItemsForCategory(CatalogCategory.COLLECTIONS);
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("WHEAT")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_WHEAT")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_HAY_BLOCK")));
 
         UpgradeFamily wheatFamily = CatalogModel.findUpgradeFamily("WHEAT");
         assertNotNull(wheatFamily);
@@ -168,11 +169,11 @@ class CatalogModelTest {
         assertEquals(cactusFamily, CatalogModel.findUpgradeFamily("ENCHANTED_CACTUS"));
         assertEquals(3, cactusFamily.resolveItems().size());
 
-        List<SkyblockItem> items = CatalogModel.getItemsForCategory(CatalogCategory.ITEMS);
-        assertTrue(items.stream().anyMatch(i -> i.getSkyblockId().equals("CACTUS")));
-        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CACTUS_GREEN")));
-        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CACTUS")));
-        assertFalse(items.stream().anyMatch(i -> i.getSkyblockId().equals("INK_SACK-2")));
+        List<SkyblockItem> collections = CatalogModel.getItemsForCategory(CatalogCategory.COLLECTIONS);
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("CACTUS")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CACTUS_GREEN")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CACTUS")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("INK_SACK-2")));
 
         List<String> familyHints = SandboxCatalogGui.buildCategoryPreviewHints(cactus, cactusFamily).stream()
                 .map(Component::getString)
@@ -180,5 +181,73 @@ class CatalogModelTest {
         assertFalse(familyHints.stream().anyMatch(line -> line.contains("Upgraded Versions")),
                 "Category preview lore must not list Upgraded Versions");
         assertTrue(familyHints.stream().anyMatch(line -> line.contains("Choose upgraded version")));
+    }
+
+    @Test
+    void collectionsAndMiscellaneousAreSeparatedAndPreviewStackShowsUpgradeCount() {
+        assertEquals(7, CatalogCategory.values().length);
+
+        List<SkyblockItem> collections = CatalogModel.getItemsForCategory(CatalogCategory.COLLECTIONS);
+        List<SkyblockItem> misc = CatalogModel.getItemsForCategory(CatalogCategory.MISCELLANEOUS);
+
+        // Collection items (including MISC-typed collection items) appear in COLLECTIONS only
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("CARROT_ITEM")));
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("WHEAT")));
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("CACTUS")));
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("HALF_EATEN_CARROT")));
+        assertTrue(collections.stream().anyMatch(i -> i.getSkyblockId().equals("REFINED_MITHRIL")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ARROW_SWAPPER")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ANVIL")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("APPLE")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("AUTO_SMELTER")));
+
+        // Miscellaneous items appear in MISCELLANEOUS only, without collection items
+        assertTrue(misc.stream().anyMatch(i -> i.getSkyblockId().equals("ARROW_SWAPPER")));
+        assertTrue(misc.stream().anyMatch(i -> i.getSkyblockId().equals("ANVIL")));
+        assertTrue(misc.stream().anyMatch(i -> i.getSkyblockId().equals("APPLE")));
+        assertTrue(misc.stream().anyMatch(i -> i.getSkyblockId().equals("AUTO_SMELTER")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("CARROT_ITEM")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CARROT")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("WHEAT")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("HALF_EATEN_CARROT")));
+        assertFalse(misc.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_FERMENTED_SPIDER_EYE")));
+
+        assertEquals(CatalogCategory.COLLECTIONS, CatalogModel.classify(ItemRegistry.get("CARROT_ITEM")));
+        assertEquals(CatalogCategory.COLLECTIONS, CatalogModel.classify(ItemRegistry.get("HALF_EATEN_CARROT")));
+        assertEquals(CatalogCategory.MISCELLANEOUS, CatalogModel.classify(ItemRegistry.get("ARROW_SWAPPER")));
+        assertEquals(CatalogCategory.MISCELLANEOUS, CatalogModel.classify(null));
+
+        // Carrot upgrade family collapsed & preview stack size = 3
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_CARROT")));
+        assertFalse(collections.stream().anyMatch(i -> i.getSkyblockId().equals("ENCHANTED_GOLDEN_CARROT")));
+        SkyblockItem carrot = ItemRegistry.get("CARROT_ITEM");
+        assertNotNull(carrot);
+        UpgradeFamily carrotFamily = CatalogModel.findUpgradeFamily("CARROT_ITEM");
+        assertNotNull(carrotFamily);
+        assertEquals(List.of("CARROT_ITEM", "ENCHANTED_CARROT", "ENCHANTED_GOLDEN_CARROT"), carrotFamily.itemIds());
+        assertEquals(3, CatalogModel.getPreviewStackCount(carrotFamily));
+        assertTrue(SandboxCatalogGui.buildCategoryPreviewHints(carrot, carrotFamily).stream()
+                .map(Component::getString)
+                .anyMatch(line -> line.contains("Choose upgraded version")));
+
+        // Other upgrade family sizes (2, 4, 6, 60)
+        assertEquals(2, CatalogModel.getPreviewStackCount(CatalogModel.findUpgradeFamily("SAND")));
+        assertEquals(4, CatalogModel.getPreviewStackCount(CatalogModel.findUpgradeFamily("SUGAR_CANE")));
+        assertEquals(6, CatalogModel.getPreviewStackCount(CatalogModel.findUpgradeFamily("BROWN_MUSHROOM")));
+        UpgradeFamily gemFamily = CatalogModel.findUpgradeFamily("ROUGH_RUBY_GEM");
+        assertNotNull(gemFamily);
+        assertEquals(60, CatalogModel.getPreviewStackCount(gemFamily));
+
+        // Non-family item has preview stack count 1
+        SkyblockItem arrowSwapper = ItemRegistry.get("ARROW_SWAPPER");
+        assertNotNull(arrowSwapper);
+        assertNull(CatalogModel.findUpgradeFamily("ARROW_SWAPPER"));
+        assertEquals(1, CatalogModel.getPreviewStackCount(null));
+
+        // Clamping bounds: empty/unresolved -> 1, >99 -> 99
+        UpgradeFamily emptyFamily = new UpgradeFamily("empty", "Empty", List.of("NONEXISTENT_ID"));
+        assertEquals(1, CatalogModel.getPreviewStackCount(emptyFamily));
+        UpgradeFamily oversizedFamily = new UpgradeFamily("oversized", "Oversized", Collections.nCopies(120, "CARROT_ITEM"));
+        assertEquals(99, CatalogModel.getPreviewStackCount(oversizedFamily));
     }
 }

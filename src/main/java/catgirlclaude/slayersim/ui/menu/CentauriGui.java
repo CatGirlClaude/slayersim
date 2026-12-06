@@ -74,8 +74,8 @@ public final class CentauriGui {
                 "Item Catalog",
                 ChatFormatting.LIGHT_PURPLE,
                 List.of(
-                        MenuIcons.plain("Browse Weapons, Armor, Items,", ChatFormatting.GRAY),
-                        MenuIcons.plain("Upgrades, Accessories, and Equipment.", ChatFormatting.GRAY),
+                        MenuIcons.plain("Browse Weapons, Armor, Collections,", ChatFormatting.GRAY),
+                        MenuIcons.plain("Misc, Upgrades, Accessories & Equipment.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.kv("Registered Items", Integer.toString(ItemRegistry.allIds().size()), ChatFormatting.AQUA),
                         Component.empty(),

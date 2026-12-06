@@ -35,7 +35,7 @@ public final class SandboxCatalogGui {
 
     private static final int[] ARMOR_PIECE_SLOTS = {19, 21, 23, 25};
 
-    private static final int[] CATEGORY_SLOTS = {19, 21, 22, 23, 25, 31};
+    private static final int[] CATEGORY_SLOTS = {19, 21, 23, 25, 29, 31, 33};
 
     private SandboxCatalogGui() {
     }
@@ -104,12 +104,11 @@ public final class SandboxCatalogGui {
                 break;
             }
             SkyblockItem item = items.get(idx);
-            UpgradeFamily family = category == CatalogCategory.ITEMS
+            UpgradeFamily family = category == CatalogCategory.COLLECTIONS
                     ? CatalogModel.findUpgradeFamily(item.getSkyblockId())
                     : null;
 
-            ItemStack preview = item.createItemStack();
-            appendPreviewLore(preview, buildCategoryPreviewHints(item, family));
+            ItemStack preview = buildCategoryPreviewStack(item, family);
 
             gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
                 if (family != null && action == ServerGui.ClickAction.RIGHT) {
@@ -216,11 +215,29 @@ public final class SandboxCatalogGui {
             CatalogCategory backCategory,
             int backPage
     ) {
+        openUpgradeFamily(player, family, backCategory, backPage, 0);
+    }
+
+    public static void openUpgradeFamily(
+            ServerPlayer player,
+            UpgradeFamily family,
+            CatalogCategory backCategory,
+            int backPage,
+            int pageIndex
+    ) {
+        List<SkyblockItem> tiers = family.resolveItems();
+        boolean paginated = tiers.size() > 7;
+        int totalPages = paginated ? Math.max(1, (int) Math.ceil(tiers.size() / (double) GRID_SLOTS.length)) : 1;
+        int page = Math.clamp(pageIndex, 0, totalPages - 1);
+
         ServerGui gui = new ServerGui(6, Component.literal("Versions ➜ " + family.displayName()));
 
+        String headerTitle = paginated
+                ? family.displayName() + " Tiers (" + (page + 1) + "/" + totalPages + ")"
+                : family.displayName() + " Tiers";
         gui.setSlot(4, MenuIcons.button(
                 Items.CRAFTING_TABLE,
-                family.displayName() + " Tiers",
+                headerTitle,
                 ChatFormatting.AQUA,
                 List.of(
                         MenuIcons.plain("Select any upgraded version below.", ChatFormatting.GRAY),
@@ -231,25 +248,51 @@ public final class SandboxCatalogGui {
                 )
         ));
 
-        List<SkyblockItem> tiers = family.resolveItems();
-        int startSlot = Math.max(19, 22 - tiers.size() / 2);
-        for (int i = 0; i < tiers.size() && i < 7; i++) {
-            SkyblockItem tierItem = tiers.get(i);
-            ItemStack preview = tierItem.createItemStack();
-            appendPreviewLore(preview, List.of(
-                    Component.empty(),
-                    MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
-                    MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA),
-                    MenuIcons.plain("Shift-Left-Click: Fill empty inventory", ChatFormatting.GOLD)
-            ));
-            gui.setSlot(startSlot + i, preview, (p, s, action) ->
-                    CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
+        if (paginated) {
+            int start = page * GRID_SLOTS.length;
+            for (int i = 0; i < GRID_SLOTS.length; i++) {
+                int idx = start + i;
+                if (idx >= tiers.size()) {
+                    break;
+                }
+                SkyblockItem tierItem = tiers.get(idx);
+                gui.setSlot(GRID_SLOTS[i], buildUpgradeTierPreview(tierItem), (p, s, action) ->
+                        CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
+            }
+            if (page > 0) {
+                gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
+                        List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))),
+                        (p, s, a) -> openUpgradeFamily(p, family, backCategory, backPage, page - 1));
+            }
+            if (page + 1 < totalPages) {
+                gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
+                        List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))),
+                        (p, s, a) -> openUpgradeFamily(p, family, backCategory, backPage, page + 1));
+            }
+        } else {
+            int startSlot = Math.max(19, 22 - tiers.size() / 2);
+            for (int i = 0; i < tiers.size() && i < 7; i++) {
+                SkyblockItem tierItem = tiers.get(i);
+                gui.setSlot(startSlot + i, buildUpgradeTierPreview(tierItem), (p, s, action) ->
+                        CatalogModel.giveCatalogItem(p, tierItem, 0, null, action));
+            }
         }
 
         MenuIcons.addNavigationRow(gui, 5, backCategory.getDisplayName(),
                 p -> openCategory(p, backCategory, backPage));
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    private static ItemStack buildUpgradeTierPreview(SkyblockItem tierItem) {
+        ItemStack preview = tierItem.createItemStack();
+        appendPreviewLore(preview, List.of(
+                Component.empty(),
+                MenuIcons.plain("Left-Click: Give 1", ChatFormatting.YELLOW),
+                MenuIcons.plain("Right-Click: Give stack (x64)", ChatFormatting.AQUA),
+                MenuIcons.plain("Shift-Left-Click: Fill empty inventory", ChatFormatting.GOLD)
+        ));
+        return preview;
     }
 
     public static void openArmorSet(
@@ -402,12 +445,24 @@ public final class SandboxCatalogGui {
         Item icon = switch (cat) {
             case WEAPONS -> Items.DIAMOND_SWORD;
             case ARMOR -> Items.DIAMOND_CHESTPLATE;
-            case ITEMS -> Items.WHEAT;
+            case COLLECTIONS -> Items.PAINTING;
+            case MISCELLANEOUS -> Items.SHULKER_BOX;
             case UPGRADES -> Items.ENCHANTED_BOOK;
             case EQUIPMENT -> Items.LEATHER_CHESTPLATE;
             default -> Items.CHEST;
         };
         return MenuIcons.button(icon, cat.getDisplayName(), ChatFormatting.LIGHT_PURPLE, lore);
+    }
+
+    static ItemStack buildCategoryPreviewStack(SkyblockItem item, UpgradeFamily family) {
+        ItemStack preview = item.createItemStack();
+        int previewCount = CatalogModel.getPreviewStackCount(family);
+        if (previewCount > preview.getMaxStackSize()) {
+            preview.set(DataComponents.MAX_STACK_SIZE, 99);
+        }
+        preview.setCount(previewCount);
+        appendPreviewLore(preview, buildCategoryPreviewHints(item, family));
+        return preview;
     }
 
     static List<Component> buildCategoryPreviewHints(SkyblockItem item, UpgradeFamily family) {
