@@ -87,7 +87,7 @@ public final class SlayersimTitleScreen extends Screen {
             return;
         }
         LevelSettings settings = new LevelSettings(
-                "SlayerSim SkyBlock",
+                SkyblockWorldScope.DEDICATED_WORLD_NAME,
                 GameType.SURVIVAL,
                 LevelSettings.DifficultySettings.DEFAULT,
                 true,

@@ -19,6 +19,8 @@
 		"client.OptionsScreenMixin",
 		"client.SharedConstantsAccessor",
 		"client.ShortbowMissTimeMixin",
+		"client.SkyblockWorldListEntryMixin",
+		"client.SkyblockWorldSelectionListMixin",
 		"client.SuppressExperimentalWarningMixin",
 		"client.ThemedAbstractButtonMixin",
 		"client.ThemedGenericMessageScreenMixin",

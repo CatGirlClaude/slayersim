@@ -16,6 +16,7 @@ import java.nio.file.Path;
 public final class SkyblockWorldScope {
 
     public static final String DEDICATED_WORLD_FOLDER = "SlayerSim_SkyBlock";
+    public static final String DEDICATED_WORLD_NAME = "SkyBlock";
     public static final String MARKER_FILE = "slayersim_skyblock.marker";
 
     private static final String IMPORTED_TOKEN = "islands_imported=true";
