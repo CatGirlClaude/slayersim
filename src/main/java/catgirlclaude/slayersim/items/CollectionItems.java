@@ -121,10 +121,10 @@ public final class CollectionItems {
                             skull, itemModel, leatherColor, setId, setDisplayName, rawLore, stackable
                     ));
                 } else {
-                    List<Component> lore = new ArrayList<>(rawLore.size());
-                    for (String rawLine : rawLore) {
-                        lore.add(parseLegacyLine(rawLine));
-                    }
+                    boolean parseLeadingStats = category.isWeapon()
+                            || category == ItemCategory.ACCESSORY
+                            || category == ItemCategory.DEPLOYABLE;
+                    ParsedLore parsed = parseItemLore(rawLore, parseLeadingStats);
                     ItemRegistry.register(new SimpleSkyblockItem(
                             id,
                             displayName,
@@ -135,7 +135,10 @@ public final class CollectionItems {
                             glint,
                             skull,
                             itemModel,
-                            lore,
+                            parsed.baseStats(),
+                            parsed.statBlockExtras(),
+                            parsed.extraLore(),
+                            parsed.requirementLore(),
                             stackable
                     ));
                 }
@@ -145,6 +148,15 @@ public final class CollectionItems {
         } catch (Exception e) {
             Slayersim.LOGGER.error("Failed to load {}", RESOURCE_PATH, e);
         }
+    }
+
+    private record ParsedLore(
+            StatBlock baseStats,
+            List<SimpleWearableItem.DisplayStat> extraDisplayStats,
+            List<Component> statBlockExtras,
+            List<Component> extraLore,
+            List<Component> requirementLore
+    ) {
     }
 
     private static SimpleWearableItem buildWearable(
@@ -163,55 +175,7 @@ public final class CollectionItems {
             List<String> rawLore,
             boolean stackable
     ) {
-        StatBlock.Builder baseStats = StatBlock.builder();
-        List<SimpleWearableItem.DisplayStat> extraDisplayStats = new ArrayList<>();
-        List<Component> statBlockExtras = new ArrayList<>();
-        List<Component> extraLore = new ArrayList<>();
-        List<Component> requirementLore = new ArrayList<>();
-
-        int index = 0;
-        while (index < rawLore.size()) {
-            String raw = rawLore.get(index);
-            String plain = stripLegacyCodes(raw).trim();
-            if (plain.isEmpty()) {
-                index++;
-                break;
-            }
-            if (plain.startsWith("Gemstones:")) {
-                statBlockExtras.add(parseLegacyLine(raw));
-                index++;
-                continue;
-            }
-            Matcher matcher = STAT_LINE_PATTERN.matcher(plain);
-            if (matcher.matches()) {
-                String statName = matcher.group(1).trim();
-                double value = Double.parseDouble(matcher.group(2).replace(",", ""));
-                String unit = matcher.group(3) != null ? matcher.group(3) : "";
-                Stat stat = STAT_BY_NAME.get(statName.toLowerCase(Locale.ROOT));
-                if (stat != null) {
-                    baseStats.add(stat, value);
-                } else {
-                    ChatFormatting valueColor = extractValueColor(raw);
-                    extraDisplayStats.add(new SimpleWearableItem.DisplayStat(statName, value, unit, valueColor));
-                    statBlockExtras.add(parseLegacyLine(raw));
-                }
-                index++;
-                continue;
-            }
-            break;
-        }
-
-        for (int i = index; i < rawLore.size(); i++) {
-            String raw = rawLore.get(i);
-            String plain = stripLegacyCodes(raw).trim();
-            if (isRequirementLine(plain)) {
-                requirementLore.add(parseLegacyLine(raw));
-            } else {
-                extraLore.add(parseLegacyLine(raw));
-            }
-        }
-        trimEdgeBlankLines(extraLore);
-
+        ParsedLore parsed = parseItemLore(rawLore, true);
         return new SimpleWearableItem(
                 id,
                 displayName,
@@ -225,12 +189,92 @@ public final class CollectionItems {
                 leatherColor,
                 setId,
                 setDisplayName,
+                parsed.baseStats(),
+                parsed.extraDisplayStats(),
+                parsed.statBlockExtras(),
+                parsed.extraLore(),
+                parsed.requirementLore(),
+                stackable
+        );
+    }
+
+    private static ParsedLore parseItemLore(List<String> rawLore, boolean parseLeadingStats) {
+        StatBlock.Builder baseStats = StatBlock.builder();
+        List<SimpleWearableItem.DisplayStat> extraDisplayStats = new ArrayList<>();
+        List<Component> statBlockExtras = new ArrayList<>();
+        List<Component> extraLore = new ArrayList<>();
+        List<Component> requirementLore = new ArrayList<>();
+
+        int index = 0;
+        if (parseLeadingStats) {
+            while (index < rawLore.size()) {
+                String raw = rawLore.get(index);
+                String plain = stripLegacyCodes(raw).trim();
+                if (plain.isEmpty()) {
+                    index++;
+                    break;
+                }
+                if (plain.startsWith("Gemstones:")) {
+                    statBlockExtras.add(parseLegacyLine(raw));
+                    index++;
+                    if (index < rawLore.size()) {
+                        String nextRaw = rawLore.get(index);
+                        String nextPlain = stripLegacyCodes(nextRaw).trim();
+                        if (nextPlain.startsWith("[")) {
+                            statBlockExtras.add(parseLegacyLine(nextRaw));
+                            index++;
+                        }
+                    }
+                    continue;
+                }
+                Matcher matcher = STAT_LINE_PATTERN.matcher(plain);
+                if (matcher.matches()) {
+                    String statName = matcher.group(1).trim();
+                    double value = Double.parseDouble(matcher.group(2).replace(",", ""));
+                    String unit = matcher.group(3) != null ? matcher.group(3) : "";
+                    Stat stat = STAT_BY_NAME.get(statName.toLowerCase(Locale.ROOT));
+                    if (stat != null) {
+                        baseStats.add(stat, value);
+                    } else {
+                        ChatFormatting valueColor = extractValueColor(raw);
+                        extraDisplayStats.add(new SimpleWearableItem.DisplayStat(statName, value, unit, valueColor));
+                        statBlockExtras.add(parseLegacyLine(raw));
+                    }
+                    index++;
+                    continue;
+                }
+                break;
+            }
+        }
+
+        for (int i = index; i < rawLore.size(); i++) {
+            String raw = rawLore.get(i);
+            String plain = stripLegacyCodes(raw).trim();
+            if (isRequirementLine(plain)) {
+                requirementLore.add(parseLegacyLine(raw));
+                if (plain.endsWith(":")) {
+                    while (i + 1 < rawLore.size()) {
+                        String nextRaw = rawLore.get(i + 1);
+                        String nextPlain = stripLegacyCodes(nextRaw).trim();
+                        if (nextPlain.isEmpty()) {
+                            break;
+                        }
+                        requirementLore.add(parseLegacyLine(nextRaw));
+                        i++;
+                    }
+                }
+            } else {
+                extraLore.add(parseLegacyLine(raw));
+            }
+        }
+        trimEdgeBlankLines(extraLore);
+
+        return new ParsedLore(
                 baseStats.build(),
                 extraDisplayStats,
                 statBlockExtras,
                 extraLore,
-                requirementLore,
-                stackable
+                requirementLore
         );
     }
 

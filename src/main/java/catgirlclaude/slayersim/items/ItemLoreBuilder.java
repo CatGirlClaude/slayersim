@@ -143,8 +143,9 @@ public final class ItemLoreBuilder {
             double gemVal = gemstoneStats.get(stat);
 
             String suffix = stat.isPercentage() ? "%" : "";
+            String sign = totalVal >= 0.0 ? "+" : "";
             MutableComponent line = plain(stat.getDisplayName() + ": ", ChatFormatting.GRAY)
-                    .append(plain("+" + formatStatNumber(totalVal) + suffix, statColorForLore(stat)));
+                    .append(plain(sign + formatStatNumber(totalVal) + suffix, statColorForLore(stat)));
             if (Math.abs(hpbAow) > 1e-6) {
                 line.append(plain(" (+" + formatStatNumber(hpbAow) + suffix + ")", ChatFormatting.YELLOW));
             }
