@@ -607,7 +607,7 @@ public final class CentauriGui {
             return;
         }
         List<Reforge> compatible = Arrays.stream(Reforge.values())
-                .filter(r -> r.isApplicableTo(def.item().getCategory()))
+                .filter(r -> r.isApplicableTo(def.item()))
                 .toList();
         if (compatible.isEmpty()) {
             MenuIcons.playErrorSound(player);

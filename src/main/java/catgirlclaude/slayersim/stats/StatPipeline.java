@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -89,10 +90,19 @@ public final class StatPipeline {
             List<ItemDef> equipmentDefs,
             Accumulator acc
     ) {
+        int cataLevel = profile != null ? profile.getSkillLevel(SkillType.DUNGEONEERING) : 0;
+
         if (heldDef != null
                 && !heldDef.item().getCategory().isArmor()
                 && heldDef.meetsRequirements(profile)) {
             acc.addBlock(heldDef.computeTotalStats(), "Held:" + heldDef.item().getSkyblockId());
+            Reforge heldReforge = heldDef.getReforge();
+            if (heldReforge == Reforge.WITHERED && cataLevel > 0) {
+                acc.addFlat(Stat.STRENGTH, cataLevel, "Reforge:Withered");
+            } else if (heldReforge == Reforge.COLDFUSED && hasActiveWispPet(profile)) {
+                acc.addFlat(Stat.STRENGTH, 75.0, "Reforge:Coldfused");
+                acc.addFlat(Stat.CRIT_DAMAGE, 55.0, "Reforge:Coldfused");
+            }
         }
 
         int renownedPieces = 0;
@@ -107,6 +117,10 @@ public final class StatPipeline {
                         renownedPieces++;
                     } else if (reforge == Reforge.LOVING) {
                         acc.addFlat(Stat.ABILITY_DAMAGE, 5.0, "Reforge:Loving");
+                    } else if (reforge == Reforge.ANCIENT && cataLevel > 0) {
+                        acc.addFlat(Stat.CRIT_DAMAGE, cataLevel, "Reforge:Ancient");
+                    } else if (reforge == Reforge.PERFECT) {
+                        acc.addAdditivePercent(Stat.DEFENSE, 2.0, "Reforge:Perfect");
                     }
                 }
             }
@@ -129,6 +143,15 @@ public final class StatPipeline {
                 acc.addMultiplicative(stat, factor, "Reforge:Renowned");
             }
         }
+    }
+
+    private static boolean hasActiveWispPet(SkyblockProfile profile) {
+        if (profile == null || profile.getPetStorage() == null) {
+            return false;
+        }
+        return profile.getPetStorage().getActivePet()
+                .map(pet -> pet.petTypeId().toLowerCase(Locale.ROOT).contains("wisp"))
+                .orElse(false);
     }
 
     private StatPipeline() {

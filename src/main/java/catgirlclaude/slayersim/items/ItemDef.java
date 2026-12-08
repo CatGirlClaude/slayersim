@@ -74,7 +74,7 @@ public record ItemDef(SkyblockItem item, ItemData data) {
 
     public StatBlock computeReforgeStats() {
         Reforge reforge = getReforge();
-        if (reforge == null || !reforge.isApplicableTo(item.getCategory())) {
+        if (reforge == null || !reforge.isApplicableTo(item)) {
             return StatBlock.empty();
         }
         return reforge.getStats(effectiveRarity());

@@ -185,8 +185,8 @@ public final class ItemCommands {
             source.sendFailure(Component.literal("Unknown reforge: " + reforgeId));
             return 0;
         }
-        if (!reforge.isApplicableTo(def.item().getCategory())) {
-            source.sendFailure(Component.literal(reforge.getDisplayName() + " cannot be applied to " + def.item().getCategory().getDisplayName()));
+        if (!reforge.isApplicableTo(def.item())) {
+            source.sendFailure(Component.literal(reforge.getDisplayName() + " cannot be applied to " + def.item().getDisplayName()));
             return 0;
         }
         updateHeld(player, def, def.data().toBuilder().reforge(reforge).build());

@@ -81,6 +81,7 @@ public final class ItemRegistry {
         register(new WandOfAtonementItem());
         MentionedItems.registerAll();
         CollectionItems.registerAll();
+        ReforgeStoneItems.registerMissing();
     }
 
     /**

@@ -165,7 +165,8 @@ public final class ItemLoreBuilder {
                 line.append(plain(" (+" + formatStatNumber(hpbAow) + suffix + ")", ChatFormatting.YELLOW));
             }
             if (Math.abs(refVal) > 1e-6) {
-                line.append(plain(" (+" + formatStatNumber(refVal) + suffix + ")", ChatFormatting.BLUE));
+                String refSign = refVal >= 0.0 ? "+" : "";
+                line.append(plain(" (" + refSign + formatStatNumber(refVal) + suffix + ")", ChatFormatting.BLUE));
             }
             if (Math.abs(gemVal) > 1e-6) {
                 line.append(plain(" (+" + formatStatNumber(gemVal) + suffix + ")", ChatFormatting.LIGHT_PURPLE));
@@ -280,7 +281,7 @@ public final class ItemLoreBuilder {
         // Reforge bonus blurb
         Reforge reforge = def.getReforge();
         if (reforge != null && !reforge.getBonusLoreLines().isEmpty()) {
-            lines.add(plain(reforge.getDisplayName() + " Bonus", ChatFormatting.BLUE));
+            lines.add(plain(reforge.getBonusTitle(), ChatFormatting.BLUE));
             lines.addAll(reforge.getBonusLoreLines());
             appendBlankLine(lines);
         }

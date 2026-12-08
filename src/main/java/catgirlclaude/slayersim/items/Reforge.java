@@ -1,275 +1,186 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.Slayersim;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
-import catgirlclaude.slayersim.ui.SkyblockIcons;
-import catgirlclaude.slayersim.ui.menu.MenuIcons;
-import net.minecraft.ChatFormatting;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * Hypixel SkyBlock item reforges keyed by {@code (Reforge, ItemCategory, Rarity)}.
+ * Hypixel SkyBlock item reforges (Basic Blacksmith reforges and Reforge Stones)
+ * keyed by {@code (Reforge, ItemCategory, Rarity)}, with SkyBlock 0.27.2 apply costs
+ * determined by the Reforge Stone's rarity (or flat 500 Coins for basic reforges).
  */
 public enum Reforge {
-    // Melee Weapons
-    WITHERED("withered", "Withered", 30, ItemCategory::isMeleeWeapon,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
-                            MenuIcons.text("+1" + SkyblockIcons.STRENGTH + " Strength ", ChatFormatting.RED),
-                            MenuIcons.text("per ", ChatFormatting.GRAY),
-                            MenuIcons.text("Catacombs", ChatFormatting.RED)
-                    ),
-                    MenuIcons.plain("skill level you have.", ChatFormatting.GRAY)
-            ),
-            table(
-                    block(Stat.STRENGTH, 60),
-                    block(Stat.STRENGTH, 75),
-                    block(Stat.STRENGTH, 90),
-                    block(Stat.STRENGTH, 110),
-                    block(Stat.STRENGTH, 135),
-                    block(Stat.STRENGTH, 170)
-            )),
+    // -------------------------------------------------------------------------
+    // Melee Weapon Reforge Stones (first 7 match reference/guis/393_the_hex_reforges.md order)
+    // -------------------------------------------------------------------------
+    WITHERED("withered", "Withered", true, ItemCategory::isMeleeWeapon),
+    FABLED("fabled", "Fabled", true, ItemCategory::isMeleeWeapon),
+    BULKY("bulky", "Bulky", true, ItemCategory::isMeleeWeapon),
+    WARPED("warped", "Warped", true, ItemCategory::isMeleeWeapon),
+    DIRTY("dirty", "Dirty", true, ItemCategory::isMeleeWeapon),
+    SUSPICIOUS("suspicious", "Suspicious", true, ItemCategory::isMeleeWeapon),
+    FANGED("fanged", "Fanged", true, ItemCategory::isMeleeWeapon),
+    COLDFUSED("coldfused", "Coldfused", true, ItemCategory::isMeleeWeapon),
+    GILDED("gilded", "Gilded", true, ItemCategory::isMeleeWeapon),
+    JERRYS("jerrys", "Jerry's", true, ItemCategory::isMeleeWeapon),
 
-    FABLED("fabled", "Fabled", 22, ItemCategory::isMeleeWeapon,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text(SkyblockIcons.CRIT_DAMAGE + " Crits ", ChatFormatting.BLUE),
-                            MenuIcons.text("have a chance to deal up to", ChatFormatting.GRAY)
-                    ),
-                    MenuIcons.line(
-                            MenuIcons.text("+15% ", ChatFormatting.RED),
-                            MenuIcons.text("more ", ChatFormatting.GRAY),
-                            MenuIcons.text(SkyblockIcons.DAMAGE + " Damage", ChatFormatting.RED),
-                            MenuIcons.text(".", ChatFormatting.GRAY)
-                    )
-            ),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 30).set(Stat.CRIT_DAMAGE, 15).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 35).set(Stat.CRIT_DAMAGE, 20).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 40).set(Stat.CRIT_DAMAGE, 25).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 50).set(Stat.CRIT_DAMAGE, 32).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 60).set(Stat.CRIT_DAMAGE, 40).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 75).set(Stat.CRIT_DAMAGE, 50).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Melee Weapon Basic Reforges
+    // -------------------------------------------------------------------------
+    GENTLE("gentle", "Gentle", false, ItemCategory::isMeleeWeapon),
+    ODD("odd", "Odd", false, ItemCategory::isMeleeWeapon),
+    FAST("fast", "Fast", false, ItemCategory::isMeleeWeapon),
+    FAIR("fair", "Fair", false, ItemCategory::isMeleeWeapon),
+    EPIC("epic", "Epic", false, ItemCategory::isMeleeWeapon),
+    SHARP("sharp", "Sharp", false, ItemCategory::isMeleeWeapon),
+    HEROIC("heroic", "Heroic", false, ItemCategory::isMeleeWeapon),
+    SPICY("spicy", "Spicy", false, ItemCategory::isMeleeWeapon),
+    LEGENDARY("legendary", "Legendary", false, ItemCategory::isMeleeWeapon),
 
-    HEROIC("heroic", "Heroic", 0, ItemCategory::isWeapon,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 15).set(Stat.BONUS_ATTACK_SPEED, 1).set(Stat.INTELLIGENCE, 40).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 20).set(Stat.BONUS_ATTACK_SPEED, 2).set(Stat.INTELLIGENCE, 50).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 25).set(Stat.BONUS_ATTACK_SPEED, 2).set(Stat.INTELLIGENCE, 65).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 32).set(Stat.BONUS_ATTACK_SPEED, 3).set(Stat.INTELLIGENCE, 80).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 40).set(Stat.BONUS_ATTACK_SPEED, 5).set(Stat.INTELLIGENCE, 100).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 50).set(Stat.BONUS_ATTACK_SPEED, 7).set(Stat.INTELLIGENCE, 125).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Bow Reforge Stones
+    // -------------------------------------------------------------------------
+    SPIRITUAL("spiritual", "Spiritual", true, ItemCategory::isBow),
+    PRECISE("precise", "Precise", true, ItemCategory::isBow),
+    HEADSTRONG("headstrong", "Headstrong", true, ItemCategory::isBow),
 
-    SPICY("spicy", "Spicy", 0, ItemCategory::isMeleeWeapon,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 25).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 35).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 4).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 45).set(Stat.BONUS_ATTACK_SPEED, 4).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 60).set(Stat.BONUS_ATTACK_SPEED, 7).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 10).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 80).set(Stat.BONUS_ATTACK_SPEED, 10).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 100).set(Stat.BONUS_ATTACK_SPEED, 15).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Bow Basic Reforges
+    // -------------------------------------------------------------------------
+    AWKWARD("awkward", "Awkward", false, ItemCategory::isBow),
+    DEADLY("deadly", "Deadly", false, ItemCategory::isBow),
+    FINE("fine", "Fine", false, ItemCategory::isBow),
+    GRAND("grand", "Grand", false, ItemCategory::isBow),
+    HASTY("hasty", "Hasty", false, ItemCategory::isBow),
+    NEAT("neat", "Neat", false, ItemCategory::isBow),
+    RAPID("rapid", "Rapid", false, ItemCategory::isBow),
+    RICH("rich", "Rich", false, ItemCategory::isBow),
+    UNREAL("unreal", "Unreal", false, ItemCategory::isBow),
 
-    // Bows
-    SPIRITUAL("spiritual", "Spiritual", 24, ItemCategory::isBow,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text("Killing an enemy has a ", ChatFormatting.GRAY),
-                            MenuIcons.text("10% ", ChatFormatting.GREEN),
-                            MenuIcons.text("chance to", ChatFormatting.GRAY)
-                    ),
-                    MenuIcons.plain("spawn a Spirit Decoy while in " + SkyblockIcons.DUNGEON, ChatFormatting.GRAY),
-                    MenuIcons.line(
-                            MenuIcons.text("Dungeons", ChatFormatting.RED),
-                            MenuIcons.text(".", ChatFormatting.GRAY)
-                    )
-            ),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 4).set(Stat.CRIT_CHANCE, 7).set(Stat.CRIT_DAMAGE, 10).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 8).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 15).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 14).set(Stat.CRIT_CHANCE, 9).set(Stat.CRIT_DAMAGE, 23).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 20).set(Stat.CRIT_CHANCE, 10).set(Stat.CRIT_DAMAGE, 37).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 28).set(Stat.CRIT_CHANCE, 12).set(Stat.CRIT_DAMAGE, 55).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 38).set(Stat.CRIT_CHANCE, 14).set(Stat.CRIT_DAMAGE, 75).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Armor Reforge Stones
+    // -------------------------------------------------------------------------
+    ANCIENT("ancient", "Ancient", true, ItemCategory::isArmor),
+    RENOWNED("renowned", "Renowned", true, ItemCategory::isArmor),
+    NECROTIC("necrotic", "Necrotic", true, ItemCategory::isArmor),
+    LOVING("loving", "Loving", true, cat -> cat == ItemCategory.CHESTPLATE),
+    GIANT("giant", "Giant", true, ItemCategory::isArmor),
+    PERFECT("perfect", "Perfect", true, ItemCategory::isArmor),
+    REINFORCED("reinforced", "Reinforced", true, ItemCategory::isArmor),
+    SPIKED("spiked", "Spiked", true, ItemCategory::isArmor),
+    EMPOWERED("empowered", "Empowered", true, ItemCategory::isArmor),
+    UNDEAD("undead", "Undead", true, ItemCategory::isArmor),
+    CUBIC("cubic", "Cubic", true, ItemCategory::isArmor),
+    HYPER("hyper", "Hyper", true, ItemCategory::isArmor),
+    RIDICULOUS("ridiculous", "Ridiculous", true, cat -> cat == ItemCategory.HELMET),
+    CANDIED("candied", "Candied", true, ItemCategory::isArmor),
+    SUBMERGED("submerged", "Submerged", true, ItemCategory::isArmor),
+    FESTIVE("festive", "Festive", true, ItemCategory::isArmor),
+    SUNNY("sunny", "Sunny", true, ItemCategory::isArmor),
+    GREATER_SPOOK("greater_spook", "Greater Spook", true, cat -> cat.isArmor() || cat.isEquipment()),
 
-    PRECISE("precise", "Precise", 22, ItemCategory::isBow,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text("Deal ", ChatFormatting.GRAY),
-                            MenuIcons.text("+10% " + SkyblockIcons.DAMAGE + " Damage ", ChatFormatting.RED),
-                            MenuIcons.text("when hitting a", ChatFormatting.GRAY)
-                    ),
-                    MenuIcons.plain("mob's head.", ChatFormatting.GRAY)
-            ),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 5).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 9).set(Stat.CRIT_DAMAGE, 10).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_CHANCE, 10).set(Stat.CRIT_DAMAGE, 18).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 18).set(Stat.CRIT_CHANCE, 11).set(Stat.CRIT_DAMAGE, 32).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 25).set(Stat.CRIT_CHANCE, 13).set(Stat.CRIT_DAMAGE, 50).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 34).set(Stat.CRIT_CHANCE, 15).set(Stat.CRIT_DAMAGE, 70).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Armor Basic Reforges
+    // -------------------------------------------------------------------------
+    CLEAN("clean", "Clean", false, ItemCategory::isArmor),
+    FIERCE("fierce", "Fierce", false, ItemCategory::isArmor),
+    HEAVY("heavy", "Heavy", false, ItemCategory::isArmor),
+    LIGHT("light", "Light", false, ItemCategory::isArmor),
+    MYTHIC("mythic", "Mythic", false, ItemCategory::isArmor),
+    PURE("pure", "Pure", false, ItemCategory::isArmor),
+    SMART("smart", "Smart", false, ItemCategory::isArmor),
+    TITANIC("titanic", "Titanic", false, ItemCategory::isArmor),
+    WISE("wise", "Wise", false, ItemCategory::isArmor),
 
-    RAPID("rapid", "Rapid", 0, ItemCategory::isBow,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_DAMAGE, 35).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_DAMAGE, 45).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 4).set(Stat.CRIT_DAMAGE, 55).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_DAMAGE, 65).set(Stat.BONUS_ATTACK_SPEED, 3).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 10).set(Stat.CRIT_DAMAGE, 75).set(Stat.BONUS_ATTACK_SPEED, 4).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_DAMAGE, 90).set(Stat.BONUS_ATTACK_SPEED, 5).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Equipment Reforge Stones
+    // -------------------------------------------------------------------------
+    STRENGTHENED("strengthened", "Strengthened", true, ItemCategory::isEquipment),
+    WAXED("waxed", "Waxed", true, ItemCategory::isEquipment),
+    FORTIFIED("fortified", "Fortified", true, ItemCategory::isEquipment),
+    GLISTENING("glistening", "Glistening", true, ItemCategory::isEquipment),
+    BLOOD_SOAKED("blood_soaked", "Blood-Soaked", true, cat -> cat == ItemCategory.CLOAK),
+    BLOODSHOT("bloodshot", "Bloodshot", true, cat -> cat == ItemCategory.BELT),
+    BLAZING("blazing", "Blazing", true, ItemCategory::isEquipment),
+    BLOOMING("blooming", "Blooming", true, ItemCategory::isEquipment),
+    ROOTED("rooted", "Rooted", true, ItemCategory::isEquipment),
+    LUNAR("lunar", "Lunar", true, ItemCategory::isEquipment),
 
-    HASTY("hasty", "Hasty", 0, ItemCategory::isBow,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 20).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 5).set(Stat.CRIT_CHANCE, 25).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 30).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 10).set(Stat.CRIT_CHANCE, 40).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 15).set(Stat.CRIT_CHANCE, 50).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 20).set(Stat.CRIT_CHANCE, 55).build()
-            )),
+    // -------------------------------------------------------------------------
+    // Equipment Basic Reforges
+    // -------------------------------------------------------------------------
+    ASTUTE("astute", "Astute", false, ItemCategory::isEquipment),
+    BLENDED("blended", "Blended", false, ItemCategory::isEquipment),
+    BRILLIANT("brilliant", "Brilliant", false, ItemCategory::isEquipment),
+    COLOSSAL("colossal", "Colossal", false, ItemCategory::isEquipment),
+    HEFTY("hefty", "Hefty", false, ItemCategory::isEquipment),
+    HONORED("honored", "Honored", false, ItemCategory::isEquipment),
+    MENACING("menacing", "Menacing", false, ItemCategory::isEquipment),
+    SOFT("soft", "Soft", false, ItemCategory::isEquipment),
+    STAINED("stained", "Stained", false, ItemCategory::isEquipment);
 
-    UNREAL("unreal", "Unreal", 0, ItemCategory::isBow,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 5).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 7).set(Stat.CRIT_CHANCE, 9).set(Stat.CRIT_DAMAGE, 10).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_CHANCE, 10).set(Stat.CRIT_DAMAGE, 18).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 18).set(Stat.CRIT_CHANCE, 11).set(Stat.CRIT_DAMAGE, 32).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 25).set(Stat.CRIT_CHANCE, 13).set(Stat.CRIT_DAMAGE, 50).build(),
-                    StatBlock.builder().set(Stat.STRENGTH, 34).set(Stat.CRIT_CHANCE, 15).set(Stat.CRIT_DAMAGE, 70).build()
-            )),
+    /**
+     * Flat coin fee for rolling a random basic reforge (SkyBlock 0.27.2).
+     */
+    public static final double BASIC_REFORGE_COIN_COST = 500.0;
 
-    // Armor
-    ANCIENT("ancient", "Ancient", 30, ItemCategory::isArmor,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
-                            MenuIcons.text("+1" + SkyblockIcons.CRIT_DAMAGE + " Crit Damage ", ChatFormatting.BLUE),
-                            MenuIcons.text("per", ChatFormatting.GRAY)
-                    ),
-                    MenuIcons.line(
-                            MenuIcons.text("Catacombs ", ChatFormatting.RED),
-                            MenuIcons.text("skill level you have.", ChatFormatting.GRAY)
-                    )
-            ),
-            table(
-                    StatBlock.builder().set(Stat.HEALTH, 7).set(Stat.DEFENSE, 7).set(Stat.STRENGTH, 4).set(Stat.CRIT_CHANCE, 3).set(Stat.INTELLIGENCE, 6).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 10).set(Stat.DEFENSE, 10).set(Stat.STRENGTH, 6).set(Stat.CRIT_CHANCE, 4).set(Stat.INTELLIGENCE, 9).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 15).set(Stat.DEFENSE, 15).set(Stat.STRENGTH, 9).set(Stat.CRIT_CHANCE, 5).set(Stat.INTELLIGENCE, 13).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 20).set(Stat.DEFENSE, 20).set(Stat.STRENGTH, 12).set(Stat.CRIT_CHANCE, 6).set(Stat.INTELLIGENCE, 18).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 25).set(Stat.DEFENSE, 25).set(Stat.STRENGTH, 16).set(Stat.CRIT_CHANCE, 7).set(Stat.INTELLIGENCE, 24).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 30).set(Stat.DEFENSE, 30).set(Stat.STRENGTH, 20).set(Stat.CRIT_CHANCE, 8).set(Stat.INTELLIGENCE, 30).build()
-            )),
-
-    RENOWNED("renowned", "Renowned", 25, ItemCategory::isArmor,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text("Increases all ", ChatFormatting.GRAY),
-                            MenuIcons.text("Combat ", ChatFormatting.RED),
-                            MenuIcons.text("Stats by ", ChatFormatting.GRAY),
-                            MenuIcons.text("+1%", ChatFormatting.GREEN),
-                            MenuIcons.text(".", ChatFormatting.GRAY)
-                    )
-            ),
-            table(
-                    StatBlock.builder().set(Stat.HEALTH, 2).set(Stat.DEFENSE, 2).set(Stat.STRENGTH, 3).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 3).set(Stat.CRIT_CHANCE, 2).set(Stat.CRIT_DAMAGE, 3).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 3).set(Stat.DEFENSE, 3).set(Stat.STRENGTH, 4).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 4).set(Stat.CRIT_CHANCE, 4).set(Stat.CRIT_DAMAGE, 4).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 4).set(Stat.DEFENSE, 4).set(Stat.STRENGTH, 6).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 6).set(Stat.CRIT_CHANCE, 6).set(Stat.CRIT_DAMAGE, 6).set(Stat.BONUS_ATTACK_SPEED, 2).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 6).set(Stat.DEFENSE, 6).set(Stat.STRENGTH, 8).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 8).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 8).set(Stat.BONUS_ATTACK_SPEED, 3).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 8).set(Stat.DEFENSE, 8).set(Stat.STRENGTH, 10).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 10).set(Stat.CRIT_CHANCE, 10).set(Stat.CRIT_DAMAGE, 10).set(Stat.BONUS_ATTACK_SPEED, 4).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 10).set(Stat.DEFENSE, 10).set(Stat.STRENGTH, 12).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 12).set(Stat.CRIT_CHANCE, 12).set(Stat.CRIT_DAMAGE, 12).set(Stat.BONUS_ATTACK_SPEED, 5).build()
-            )),
-
-    NECROTIC("necrotic", "Necrotic", 19, ItemCategory::isArmor,
-            List.of(),
-            table(
-                    block(Stat.INTELLIGENCE, 30),
-                    block(Stat.INTELLIGENCE, 60),
-                    block(Stat.INTELLIGENCE, 90),
-                    block(Stat.INTELLIGENCE, 120),
-                    block(Stat.INTELLIGENCE, 150),
-                    block(Stat.INTELLIGENCE, 200)
-            )),
-
-    LOVING("loving", "Loving", 21, cat -> cat == ItemCategory.CHESTPLATE,
-            List.of(
-                    MenuIcons.line(
-                            MenuIcons.text("Grants ", ChatFormatting.GRAY),
-                            MenuIcons.text("+5% " + SkyblockIcons.ABILITY_DAMAGE + " Ability Damage", ChatFormatting.RED),
-                            MenuIcons.text(".", ChatFormatting.GRAY)
-                    )
-            ),
-            table(
-                    StatBlock.builder().set(Stat.HEALTH, 4).set(Stat.DEFENSE, 4).set(Stat.INTELLIGENCE, 20).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 5).set(Stat.DEFENSE, 5).set(Stat.INTELLIGENCE, 40).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 6).set(Stat.DEFENSE, 6).set(Stat.INTELLIGENCE, 60).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 8).set(Stat.DEFENSE, 8).set(Stat.INTELLIGENCE, 80).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 10).set(Stat.DEFENSE, 10).set(Stat.INTELLIGENCE, 100).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 14).set(Stat.DEFENSE, 14).set(Stat.INTELLIGENCE, 120).build()
-            )),
-
-    // Equipment
-    STRENGTHENED("strengthened", "Strengthened", 24, ItemCategory::isEquipment,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.DEFENSE, 3).set(Stat.STRENGTH, 2).build(),
-                    StatBlock.builder().set(Stat.DEFENSE, 4).set(Stat.STRENGTH, 3).build(),
-                    StatBlock.builder().set(Stat.DEFENSE, 5).set(Stat.STRENGTH, 4).build(),
-                    StatBlock.builder().set(Stat.DEFENSE, 6).set(Stat.STRENGTH, 5).build(),
-                    StatBlock.builder().set(Stat.DEFENSE, 8).set(Stat.STRENGTH, 6).build(),
-                    StatBlock.builder().set(Stat.DEFENSE, 10).set(Stat.STRENGTH, 7).build()
-            )),
-
-    WAXED("waxed", "Waxed", 24, ItemCategory::isEquipment,
-            List.of(),
-            table(
-                    StatBlock.builder().set(Stat.HEALTH, 5).set(Stat.CRIT_CHANCE, 2).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 6).set(Stat.CRIT_CHANCE, 3).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 8).set(Stat.CRIT_CHANCE, 4).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 10).set(Stat.CRIT_CHANCE, 5).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 12).set(Stat.CRIT_CHANCE, 6).build(),
-                    StatBlock.builder().set(Stat.HEALTH, 15).set(Stat.CRIT_CHANCE, 7).build()
-            ));
+    private static final String RESOURCE_PATH = "/data/slayersim/reforges.json";
 
     private final String id;
     private final String displayName;
-    private final int requiredMiningLevel;
+    private final boolean reforgeStone;
     private final Predicate<ItemCategory> applicablePredicate;
-    private final List<Component> bonusLoreLines;
-    private final Map<Rarity, StatBlock> statsByRarity;
+
+    private Map<Rarity, StatBlock> statsByRarity = Map.of();
+    private int requiredMiningLevel;
+    private String stoneItemId;
+    private String stoneDisplayName;
+    private Rarity stoneRarity;
+    private Identifier stoneItemModelId;
+    private boolean stoneGlint;
+    private List<Component> stoneFlavorLines = List.of();
+    private String bonusTitle;
+    private List<Component> bonusLoreLines = List.of();
+    private List<String> rawStoneItemLore = List.of();
+    private Set<String> allowedItemIds = Set.of();
+    private double bazaarReferencePrice;
+
+    static {
+        loadDefinitions();
+    }
 
     Reforge(
             String id,
             String displayName,
-            int requiredMiningLevel,
-            Predicate<ItemCategory> applicablePredicate,
-            List<Component> bonusLoreLines,
-            Map<Rarity, StatBlock> statsByRarity
+            boolean reforgeStone,
+            Predicate<ItemCategory> applicablePredicate
     ) {
         this.id = id;
         this.displayName = displayName;
-        this.requiredMiningLevel = requiredMiningLevel;
+        this.reforgeStone = reforgeStone;
         this.applicablePredicate = applicablePredicate;
-        this.bonusLoreLines = bonusLoreLines == null ? List.of() : List.copyOf(bonusLoreLines);
-        this.statsByRarity = statsByRarity;
     }
 
     public String getId() {
@@ -278,6 +189,14 @@ public enum Reforge {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public boolean isReforgeStone() {
+        return reforgeStone;
+    }
+
+    public boolean isBasicReforge() {
+        return !reforgeStone;
     }
 
     public int getRequiredMiningLevel() {
@@ -297,6 +216,34 @@ public enum Reforge {
         return req == null || req.isMet(profile);
     }
 
+    public String getStoneItemId() {
+        return stoneItemId;
+    }
+
+    public String getStoneDisplayName() {
+        return stoneDisplayName;
+    }
+
+    public Rarity getStoneRarity() {
+        return stoneRarity;
+    }
+
+    public Identifier getStoneItemModelId() {
+        return stoneItemModelId;
+    }
+
+    public boolean hasStoneGlint() {
+        return stoneGlint;
+    }
+
+    public List<Component> getStoneFlavorLines() {
+        return stoneFlavorLines;
+    }
+
+    public String getBonusTitle() {
+        return bonusTitle != null && !bonusTitle.isBlank() ? bonusTitle : displayName + " Bonus";
+    }
+
     public List<Component> getBonusLoreLines() {
         return bonusLoreLines;
     }
@@ -310,16 +257,83 @@ public enum Reforge {
                 .collect(Collectors.joining(" "));
     }
 
+    public List<String> getRawStoneItemLore() {
+        return rawStoneItemLore;
+    }
+
+    public Set<String> getAllowedItemIds() {
+        return allowedItemIds;
+    }
+
+    public double getBazaarReferencePrice() {
+        return bazaarReferencePrice;
+    }
+
+    /**
+     * Coin cost to apply a Reforge Stone based strictly on the stone's rarity (SkyBlock 0.27.2),
+     * never the rarity of the target item.
+     */
+    public static double getApplyCostForStoneRarity(Rarity stoneRarity) {
+        if (stoneRarity == null) {
+            return 5_000.0;
+        }
+        return switch (stoneRarity) {
+            case COMMON -> 5_000.0;
+            case UNCOMMON -> 25_000.0;
+            case RARE -> 100_000.0;
+            case EPIC -> 250_000.0;
+            case LEGENDARY -> 500_000.0;
+            case MYTHIC -> 1_000_000.0;
+            case DIVINE, SPECIAL, VERY_SPECIAL -> 2_000_000.0;
+        };
+    }
+
+    /**
+     * Returns the coin application fee for this reforge: stone-rarity scaled for Reforge Stones,
+     * or {@link #BASIC_REFORGE_COIN_COST} (500 Coins) for Basic Reforges.
+     */
+    public double getApplyCoinCost() {
+        if (!reforgeStone) {
+            return BASIC_REFORGE_COIN_COST;
+        }
+        return getApplyCostForStoneRarity(stoneRarity);
+    }
+
     public boolean isApplicableTo(ItemCategory category) {
         return category != null && applicablePredicate.test(category);
+    }
+
+    /**
+     * Checks both category compatibility and item-ID restrictions (e.g., Warped on AOTE/AOTV,
+     * Coldfused on Blaze daggers, Gilded on Midas items, Greater Spook on Great Spook gear).
+     */
+    public boolean isApplicableTo(SkyblockItem item) {
+        if (item == null || !isApplicableTo(item.getCategory())) {
+            return false;
+        }
+        if (allowedItemIds.isEmpty()) {
+            return true;
+        }
+        String itemId = item.getSkyblockId();
+        return itemId != null && allowedItemIds.contains(itemId.toUpperCase(Locale.ROOT));
     }
 
     public StatBlock getStats(Rarity effectiveRarity) {
         if (effectiveRarity == null) {
             return StatBlock.empty();
         }
-        Rarity lookup = effectiveRarity.ordinal() >= Rarity.MYTHIC.ordinal() ? Rarity.MYTHIC : effectiveRarity;
-        return statsByRarity.getOrDefault(lookup, StatBlock.empty());
+        Rarity lookup = effectiveRarity.ordinal() >= Rarity.DIVINE.ordinal() ? Rarity.DIVINE : effectiveRarity;
+        StatBlock direct = statsByRarity.get(lookup);
+        if (direct != null) {
+            return direct;
+        }
+        if (lookup == Rarity.DIVINE) {
+            StatBlock mythic = statsByRarity.get(Rarity.MYTHIC);
+            if (mythic != null) {
+                return mythic;
+            }
+        }
+        return StatBlock.empty();
     }
 
     public static Reforge fromId(String id) {
@@ -334,25 +348,133 @@ public enum Reforge {
         return null;
     }
 
-    private static StatBlock block(Stat stat, double value) {
-        return StatBlock.builder().set(stat, value).build();
+    public static Reforge fromStoneItemId(String stoneItemId) {
+        if (stoneItemId == null || stoneItemId.isEmpty()) {
+            return null;
+        }
+        for (Reforge reforge : values()) {
+            if (reforge.stoneItemId != null && reforge.stoneItemId.equalsIgnoreCase(stoneItemId)) {
+                return reforge;
+            }
+        }
+        return null;
     }
 
-    private static Map<Rarity, StatBlock> table(
-            StatBlock common,
-            StatBlock uncommon,
-            StatBlock rare,
-            StatBlock epic,
-            StatBlock legendary,
-            StatBlock mythic
-    ) {
-        EnumMap<Rarity, StatBlock> map = new EnumMap<>(Rarity.class);
-        map.put(Rarity.COMMON, common);
-        map.put(Rarity.UNCOMMON, uncommon);
-        map.put(Rarity.RARE, rare);
-        map.put(Rarity.EPIC, epic);
-        map.put(Rarity.LEGENDARY, legendary);
-        map.put(Rarity.MYTHIC, mythic);
-        return map;
+    private static void loadDefinitions() {
+        try (InputStream stream = Reforge.class.getResourceAsStream(RESOURCE_PATH)) {
+            if (stream == null) {
+                Slayersim.LOGGER.error("Missing bundled resource: {}", RESOURCE_PATH);
+                return;
+            }
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            if (!root.has("reforges") || !root.get("reforges").isJsonArray()) {
+                return;
+            }
+            Map<String, Reforge> byEnumName = new HashMap<>();
+            for (Reforge r : values()) {
+                byEnumName.put(r.name(), r);
+            }
+            for (JsonElement elem : root.getAsJsonArray("reforges")) {
+                if (!elem.isJsonObject()) {
+                    continue;
+                }
+                JsonObject obj = elem.getAsJsonObject();
+                String enumName = obj.get("enumName").getAsString();
+                Reforge target = byEnumName.get(enumName);
+                if (target == null) {
+                    continue;
+                }
+                target.applyJson(obj);
+            }
+        } catch (Exception e) {
+            Slayersim.LOGGER.error("Failed to load {}", RESOURCE_PATH, e);
+        }
+    }
+
+    private void applyJson(JsonObject obj) {
+        if (obj.has("stats") && obj.get("stats").isJsonObject()) {
+            EnumMap<Rarity, StatBlock> parsedStats = new EnumMap<>(Rarity.class);
+            JsonObject statsObj = obj.getAsJsonObject("stats");
+            for (Map.Entry<String, JsonElement> rarityEntry : statsObj.entrySet()) {
+                Rarity rarity = Rarity.fromName(rarityEntry.getKey());
+                if (rarity == null || !rarityEntry.getValue().isJsonObject()) {
+                    continue;
+                }
+                StatBlock.Builder builder = StatBlock.builder();
+                for (Map.Entry<String, JsonElement> statEntry : rarityEntry.getValue().getAsJsonObject().entrySet()) {
+                    try {
+                        Stat stat = Stat.valueOf(statEntry.getKey());
+                        builder.set(stat, statEntry.getValue().getAsDouble());
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+                parsedStats.put(rarity, builder.build());
+            }
+            this.statsByRarity = Map.copyOf(parsedStats);
+        }
+
+        if (!reforgeStone) {
+            return;
+        }
+
+        this.stoneItemId = optString(obj, "stoneItemId", null);
+        this.stoneDisplayName = optString(obj, "stoneDisplayName", displayName);
+        String rarityRaw = optString(obj, "stoneRarity", "COMMON");
+        Rarity parsedStoneRarity = Rarity.fromName(rarityRaw);
+        this.stoneRarity = parsedStoneRarity != null ? parsedStoneRarity : Rarity.COMMON;
+
+        String modelRaw = optString(obj, "stoneItemModel", null);
+        this.stoneItemModelId = (modelRaw != null && !modelRaw.isBlank()) ? Identifier.tryParse(modelRaw) : null;
+        this.stoneGlint = obj.has("stoneGlint") && obj.get("stoneGlint").getAsBoolean();
+        this.requiredMiningLevel = obj.has("requiredMiningLevel") ? obj.get("requiredMiningLevel").getAsInt() : 0;
+
+        this.stoneFlavorLines = parseLoreArray(obj, "flavorLines");
+
+        String rawBonusTitle = optString(obj, "bonusTitle", null);
+        this.bonusTitle = rawBonusTitle != null
+                ? CollectionItems.stripLegacyCodes(rawBonusTitle).trim()
+                : null;
+        this.bonusLoreLines = parseLoreArray(obj, "bonusLoreLines");
+
+        if (obj.has("stoneItemLore") && obj.get("stoneItemLore").isJsonArray()) {
+            List<String> raw = new ArrayList<>();
+            for (JsonElement line : obj.getAsJsonArray("stoneItemLore")) {
+                raw.add(line.getAsString());
+            }
+            this.rawStoneItemLore = List.copyOf(raw);
+        }
+
+        if (obj.has("allowedItemIds") && obj.get("allowedItemIds").isJsonArray()) {
+            Set<String> allowed = new HashSet<>();
+            for (JsonElement idEl : obj.getAsJsonArray("allowedItemIds")) {
+                String val = idEl.getAsString().trim().toUpperCase(Locale.ROOT);
+                if (!val.isEmpty()) {
+                    allowed.add(val);
+                }
+            }
+            this.allowedItemIds = Set.copyOf(allowed);
+        }
+
+        this.bazaarReferencePrice = obj.has("bazaarPrice") ? obj.get("bazaarPrice").getAsDouble() : 100_000.0;
+    }
+
+    private static List<Component> parseLoreArray(JsonObject obj, String key) {
+        if (!obj.has(key) || !obj.get(key).isJsonArray()) {
+            return List.of();
+        }
+        JsonArray arr = obj.getAsJsonArray(key);
+        List<Component> lines = new ArrayList<>(arr.size());
+        for (JsonElement el : arr) {
+            lines.add(CollectionItems.parseLegacyLine(el.getAsString()));
+        }
+        return List.copyOf(lines);
+    }
+
+    private static String optString(JsonObject obj, String key, String fallback) {
+        if (!obj.has(key) || obj.get(key).isJsonNull()) {
+            return fallback;
+        }
+        return obj.get(key).getAsString();
     }
 }

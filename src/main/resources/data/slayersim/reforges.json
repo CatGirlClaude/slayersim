@@ -1,0 +1,4808 @@
+{
+  "reforges": [
+    {
+      "enumName": "GENTLE",
+      "id": "gentle",
+      "displayName": "Gentle",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 3.0,
+          "BONUS_ATTACK_SPEED": 8.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 5.0,
+          "BONUS_ATTACK_SPEED": 10.0
+        },
+        "RARE": {
+          "STRENGTH": 7.0,
+          "BONUS_ATTACK_SPEED": 15.0
+        },
+        "EPIC": {
+          "STRENGTH": 10.0,
+          "BONUS_ATTACK_SPEED": 20.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 15.0,
+          "BONUS_ATTACK_SPEED": 25.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 20.0,
+          "BONUS_ATTACK_SPEED": 30.0
+        },
+        "DIVINE": {
+          "STRENGTH": 25.0,
+          "BONUS_ATTACK_SPEED": 35.0
+        }
+      }
+    },
+    {
+      "enumName": "ODD",
+      "id": "odd",
+      "displayName": "Odd",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 5.0,
+          "INTELLIGENCE": -5.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 10.0,
+          "INTELLIGENCE": -10.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 15.0,
+          "CRIT_DAMAGE": 15.0,
+          "INTELLIGENCE": -18.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 20.0,
+          "CRIT_DAMAGE": 22.0,
+          "INTELLIGENCE": -32.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 30.0,
+          "INTELLIGENCE": -50.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 30.0,
+          "CRIT_DAMAGE": 40.0,
+          "INTELLIGENCE": -75.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 35.0,
+          "CRIT_DAMAGE": 50.0,
+          "INTELLIGENCE": -100.0
+        }
+      }
+    },
+    {
+      "enumName": "FAST",
+      "id": "fast",
+      "displayName": "Fast",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "BONUS_ATTACK_SPEED": 10.0
+        },
+        "UNCOMMON": {
+          "BONUS_ATTACK_SPEED": 20.0
+        },
+        "RARE": {
+          "BONUS_ATTACK_SPEED": 30.0
+        },
+        "EPIC": {
+          "BONUS_ATTACK_SPEED": 40.0
+        },
+        "LEGENDARY": {
+          "BONUS_ATTACK_SPEED": 50.0
+        },
+        "MYTHIC": {
+          "BONUS_ATTACK_SPEED": 60.0
+        },
+        "DIVINE": {
+          "BONUS_ATTACK_SPEED": 70.0
+        }
+      }
+    },
+    {
+      "enumName": "FAIR",
+      "id": "fair",
+      "displayName": "Fair",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "INTELLIGENCE": 2.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 3.0,
+          "BONUS_ATTACK_SPEED": 3.0,
+          "INTELLIGENCE": 3.0
+        },
+        "RARE": {
+          "STRENGTH": 4.0,
+          "CRIT_CHANCE": 4.0,
+          "CRIT_DAMAGE": 4.0,
+          "BONUS_ATTACK_SPEED": 4.0,
+          "INTELLIGENCE": 4.0
+        },
+        "EPIC": {
+          "STRENGTH": 7.0,
+          "CRIT_CHANCE": 7.0,
+          "CRIT_DAMAGE": 7.0,
+          "BONUS_ATTACK_SPEED": 7.0,
+          "INTELLIGENCE": 7.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 10.0,
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 10.0,
+          "BONUS_ATTACK_SPEED": 10.0,
+          "INTELLIGENCE": 10.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 12.0,
+          "BONUS_ATTACK_SPEED": 12.0,
+          "INTELLIGENCE": 12.0
+        },
+        "DIVINE": {
+          "STRENGTH": 14.0,
+          "CRIT_CHANCE": 14.0,
+          "CRIT_DAMAGE": 14.0,
+          "BONUS_ATTACK_SPEED": 14.0,
+          "INTELLIGENCE": 14.0
+        }
+      }
+    },
+    {
+      "enumName": "EPIC",
+      "id": "epic",
+      "displayName": "Epic",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 15.0,
+          "CRIT_DAMAGE": 10.0,
+          "BONUS_ATTACK_SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 20.0,
+          "CRIT_DAMAGE": 15.0,
+          "BONUS_ATTACK_SPEED": 2.0
+        },
+        "RARE": {
+          "STRENGTH": 25.0,
+          "CRIT_DAMAGE": 20.0,
+          "BONUS_ATTACK_SPEED": 4.0
+        },
+        "EPIC": {
+          "STRENGTH": 32.0,
+          "CRIT_DAMAGE": 27.0,
+          "BONUS_ATTACK_SPEED": 7.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 40.0,
+          "CRIT_DAMAGE": 35.0,
+          "BONUS_ATTACK_SPEED": 10.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 50.0,
+          "CRIT_DAMAGE": 45.0,
+          "BONUS_ATTACK_SPEED": 15.0
+        },
+        "DIVINE": {
+          "STRENGTH": 60.0,
+          "CRIT_DAMAGE": 55.0,
+          "BONUS_ATTACK_SPEED": 20.0
+        }
+      }
+    },
+    {
+      "enumName": "SHARP",
+      "id": "sharp",
+      "displayName": "Sharp",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 20.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 30.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 14.0,
+          "CRIT_DAMAGE": 40.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 17.0,
+          "CRIT_DAMAGE": 55.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 20.0,
+          "CRIT_DAMAGE": 75.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 90.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 30.0,
+          "CRIT_DAMAGE": 105.0
+        }
+      }
+    },
+    {
+      "enumName": "HEROIC",
+      "id": "heroic",
+      "displayName": "Heroic",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 15.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 40.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 20.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "INTELLIGENCE": 50.0
+        },
+        "RARE": {
+          "STRENGTH": 25.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "INTELLIGENCE": 65.0
+        },
+        "EPIC": {
+          "STRENGTH": 32.0,
+          "BONUS_ATTACK_SPEED": 3.0,
+          "INTELLIGENCE": 80.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 40.0,
+          "BONUS_ATTACK_SPEED": 5.0,
+          "INTELLIGENCE": 100.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 50.0,
+          "BONUS_ATTACK_SPEED": 7.0,
+          "INTELLIGENCE": 125.0
+        },
+        "DIVINE": {
+          "STRENGTH": 60.0,
+          "BONUS_ATTACK_SPEED": 9.0,
+          "INTELLIGENCE": 150.0
+        }
+      }
+    },
+    {
+      "enumName": "SPICY",
+      "id": "spicy",
+      "displayName": "Spicy",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 25.0,
+          "BONUS_ATTACK_SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 35.0,
+          "BONUS_ATTACK_SPEED": 2.0
+        },
+        "RARE": {
+          "STRENGTH": 4.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 45.0,
+          "BONUS_ATTACK_SPEED": 4.0
+        },
+        "EPIC": {
+          "STRENGTH": 7.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 60.0,
+          "BONUS_ATTACK_SPEED": 7.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 10.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 80.0,
+          "BONUS_ATTACK_SPEED": 10.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 100.0,
+          "BONUS_ATTACK_SPEED": 15.0
+        },
+        "DIVINE": {
+          "STRENGTH": 14.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 120.0,
+          "BONUS_ATTACK_SPEED": 20.0
+        }
+      }
+    },
+    {
+      "enumName": "LEGENDARY",
+      "id": "legendary",
+      "displayName": "Legendary",
+      "kind": "BASIC",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 5.0,
+          "CRIT_DAMAGE": 5.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "INTELLIGENCE": 5.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 7.0,
+          "CRIT_CHANCE": 7.0,
+          "CRIT_DAMAGE": 10.0,
+          "BONUS_ATTACK_SPEED": 3.0,
+          "INTELLIGENCE": 8.0
+        },
+        "RARE": {
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 9.0,
+          "CRIT_DAMAGE": 15.0,
+          "BONUS_ATTACK_SPEED": 5.0,
+          "INTELLIGENCE": 12.0
+        },
+        "EPIC": {
+          "STRENGTH": 18.0,
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 22.0,
+          "BONUS_ATTACK_SPEED": 7.0,
+          "INTELLIGENCE": 18.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 25.0,
+          "CRIT_CHANCE": 15.0,
+          "CRIT_DAMAGE": 28.0,
+          "BONUS_ATTACK_SPEED": 10.0,
+          "INTELLIGENCE": 25.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 32.0,
+          "CRIT_CHANCE": 18.0,
+          "CRIT_DAMAGE": 36.0,
+          "BONUS_ATTACK_SPEED": 15.0,
+          "INTELLIGENCE": 35.0
+        },
+        "DIVINE": {
+          "STRENGTH": 39.0,
+          "CRIT_CHANCE": 21.0,
+          "CRIT_DAMAGE": 44.0,
+          "BONUS_ATTACK_SPEED": 20.0,
+          "INTELLIGENCE": 45.0
+        }
+      }
+    },
+    {
+      "enumName": "AWKWARD",
+      "id": "awkward",
+      "displayName": "Awkward",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 5.0,
+          "INTELLIGENCE": -5.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 10.0,
+          "INTELLIGENCE": -10.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 15.0,
+          "CRIT_DAMAGE": 15.0,
+          "INTELLIGENCE": -18.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 20.0,
+          "CRIT_DAMAGE": 22.0,
+          "INTELLIGENCE": -32.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 30.0,
+          "INTELLIGENCE": -50.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 30.0,
+          "CRIT_DAMAGE": 40.0,
+          "INTELLIGENCE": -60.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 35.0,
+          "CRIT_DAMAGE": 50.0,
+          "INTELLIGENCE": -70.0
+        }
+      }
+    },
+    {
+      "enumName": "DEADLY",
+      "id": "deadly",
+      "displayName": "Deadly",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 5.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 13.0,
+          "CRIT_DAMAGE": 10.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 16.0,
+          "CRIT_DAMAGE": 18.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 19.0,
+          "CRIT_DAMAGE": 32.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 22.0,
+          "CRIT_DAMAGE": 50.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 70.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 28.0,
+          "CRIT_DAMAGE": 90.0
+        }
+      }
+    },
+    {
+      "enumName": "FINE",
+      "id": "fine",
+      "displayName": "Fine",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 5.0,
+          "CRIT_DAMAGE": 2.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 7.0,
+          "CRIT_CHANCE": 7.0,
+          "CRIT_DAMAGE": 4.0
+        },
+        "RARE": {
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 9.0,
+          "CRIT_DAMAGE": 7.0
+        },
+        "EPIC": {
+          "STRENGTH": 18.0,
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 10.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 25.0,
+          "CRIT_CHANCE": 15.0,
+          "CRIT_DAMAGE": 15.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 40.0,
+          "CRIT_CHANCE": 20.0,
+          "CRIT_DAMAGE": 20.0
+        },
+        "DIVINE": {
+          "STRENGTH": 55.0,
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 25.0
+        }
+      }
+    },
+    {
+      "enumName": "GRAND",
+      "id": "grand",
+      "displayName": "Grand",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 25.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 32.0
+        },
+        "RARE": {
+          "STRENGTH": 40.0
+        },
+        "EPIC": {
+          "STRENGTH": 50.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 60.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 70.0
+        },
+        "DIVINE": {
+          "STRENGTH": 80.0
+        }
+      }
+    },
+    {
+      "enumName": "HASTY",
+      "id": "hasty",
+      "displayName": "Hasty",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 20.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 5.0,
+          "CRIT_CHANCE": 25.0
+        },
+        "RARE": {
+          "STRENGTH": 7.0,
+          "CRIT_CHANCE": 30.0
+        },
+        "EPIC": {
+          "STRENGTH": 10.0,
+          "CRIT_CHANCE": 40.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 15.0,
+          "CRIT_CHANCE": 50.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 20.0,
+          "CRIT_CHANCE": 60.0
+        },
+        "DIVINE": {
+          "STRENGTH": 25.0,
+          "CRIT_CHANCE": 70.0
+        }
+      }
+    },
+    {
+      "enumName": "NEAT",
+      "id": "neat",
+      "displayName": "Neat",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 4.0,
+          "INTELLIGENCE": 3.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 8.0,
+          "INTELLIGENCE": 6.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 14.0,
+          "CRIT_DAMAGE": 14.0,
+          "INTELLIGENCE": 10.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 17.0,
+          "CRIT_DAMAGE": 20.0,
+          "INTELLIGENCE": 15.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 20.0,
+          "CRIT_DAMAGE": 30.0,
+          "INTELLIGENCE": 20.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 40.0,
+          "INTELLIGENCE": 30.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 30.0,
+          "CRIT_DAMAGE": 50.0,
+          "INTELLIGENCE": 40.0
+        }
+      }
+    },
+    {
+      "enumName": "RAPID",
+      "id": "rapid",
+      "displayName": "Rapid",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2.0,
+          "CRIT_DAMAGE": 35.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_DAMAGE": 45.0
+        },
+        "RARE": {
+          "STRENGTH": 4.0,
+          "CRIT_DAMAGE": 55.0
+        },
+        "EPIC": {
+          "STRENGTH": 7.0,
+          "CRIT_DAMAGE": 65.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 10.0,
+          "CRIT_DAMAGE": 75.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 12.0,
+          "CRIT_DAMAGE": 90.0
+        },
+        "DIVINE": {
+          "STRENGTH": 14.0,
+          "CRIT_DAMAGE": 105.0
+        }
+      }
+    },
+    {
+      "enumName": "RICH",
+      "id": "rich",
+      "displayName": "Rich",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 2.0,
+          "INTELLIGENCE": 3.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 4.0,
+          "INTELLIGENCE": 6.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 14.0,
+          "CRIT_DAMAGE": 7.0,
+          "INTELLIGENCE": 10.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 17.0,
+          "CRIT_DAMAGE": 10.0,
+          "INTELLIGENCE": 15.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 20.0,
+          "CRIT_DAMAGE": 15.0,
+          "INTELLIGENCE": 20.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 25.0,
+          "CRIT_DAMAGE": 20.0,
+          "INTELLIGENCE": 30.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 30.0,
+          "CRIT_DAMAGE": 25.0,
+          "INTELLIGENCE": 40.0
+        }
+      }
+    },
+    {
+      "enumName": "UNREAL",
+      "id": "unreal",
+      "displayName": "Unreal",
+      "kind": "BASIC",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 8.0,
+          "CRIT_DAMAGE": 5.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 7.0,
+          "CRIT_CHANCE": 9.0,
+          "CRIT_DAMAGE": 10.0
+        },
+        "RARE": {
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 18.0
+        },
+        "EPIC": {
+          "STRENGTH": 18.0,
+          "CRIT_CHANCE": 11.0,
+          "CRIT_DAMAGE": 32.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 25.0,
+          "CRIT_CHANCE": 13.0,
+          "CRIT_DAMAGE": 50.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 34.0,
+          "CRIT_CHANCE": 15.0,
+          "CRIT_DAMAGE": 70.0
+        },
+        "DIVINE": {
+          "STRENGTH": 43.0,
+          "CRIT_CHANCE": 17.0,
+          "CRIT_DAMAGE": 90.0
+        }
+      }
+    },
+    {
+      "enumName": "CLEAN",
+      "id": "clean",
+      "displayName": "Clean",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 5.0,
+          "DEFENSE": 5.0,
+          "CRIT_CHANCE": 2.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 7.0,
+          "DEFENSE": 7.0,
+          "CRIT_CHANCE": 4.0
+        },
+        "RARE": {
+          "HEALTH": 10.0,
+          "DEFENSE": 10.0,
+          "CRIT_CHANCE": 6.0
+        },
+        "EPIC": {
+          "HEALTH": 15.0,
+          "DEFENSE": 15.0,
+          "CRIT_CHANCE": 8.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 20.0,
+          "DEFENSE": 20.0,
+          "CRIT_CHANCE": 10.0
+        },
+        "MYTHIC": {
+          "HEALTH": 25.0,
+          "DEFENSE": 25.0,
+          "CRIT_CHANCE": 12.0
+        },
+        "DIVINE": {
+          "HEALTH": 30.0,
+          "DEFENSE": 30.0,
+          "CRIT_CHANCE": 14.0
+        }
+      }
+    },
+    {
+      "enumName": "FIERCE",
+      "id": "fierce",
+      "displayName": "Fierce",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 4.0
+        },
+        "UNCOMMON": {
+          "STRENGTH": 4.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 7.0
+        },
+        "RARE": {
+          "STRENGTH": 6.0,
+          "CRIT_CHANCE": 4.0,
+          "CRIT_DAMAGE": 10.0
+        },
+        "EPIC": {
+          "STRENGTH": 8.0,
+          "CRIT_CHANCE": 5.0,
+          "CRIT_DAMAGE": 14.0
+        },
+        "LEGENDARY": {
+          "STRENGTH": 10.0,
+          "CRIT_CHANCE": 6.0,
+          "CRIT_DAMAGE": 18.0
+        },
+        "MYTHIC": {
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 8.0,
+          "CRIT_DAMAGE": 24.0
+        },
+        "DIVINE": {
+          "STRENGTH": 14.0,
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 30.0
+        }
+      }
+    },
+    {
+      "enumName": "HEAVY",
+      "id": "heavy",
+      "displayName": "Heavy",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "DEFENSE": 25.0,
+          "CRIT_DAMAGE": -1.0,
+          "SPEED": -1.0
+        },
+        "UNCOMMON": {
+          "DEFENSE": 35.0,
+          "CRIT_DAMAGE": -2.0,
+          "SPEED": -1.0
+        },
+        "RARE": {
+          "DEFENSE": 50.0,
+          "CRIT_DAMAGE": -2.0,
+          "SPEED": -1.0
+        },
+        "EPIC": {
+          "DEFENSE": 65.0,
+          "CRIT_DAMAGE": -3.0,
+          "SPEED": -1.0
+        },
+        "LEGENDARY": {
+          "DEFENSE": 80.0,
+          "CRIT_DAMAGE": -5.0,
+          "SPEED": -1.0
+        },
+        "MYTHIC": {
+          "DEFENSE": 110.0,
+          "CRIT_DAMAGE": -7.0,
+          "SPEED": -1.0
+        },
+        "DIVINE": {
+          "DEFENSE": 140.0,
+          "CRIT_DAMAGE": -9.0,
+          "SPEED": -1.0
+        }
+      }
+    },
+    {
+      "enumName": "LIGHT",
+      "id": "light",
+      "displayName": "Light",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 5.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 1.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 7.0,
+          "DEFENSE": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "SPEED": 2.0
+        },
+        "RARE": {
+          "HEALTH": 10.0,
+          "DEFENSE": 3.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 3.0,
+          "BONUS_ATTACK_SPEED": 3.0,
+          "SPEED": 3.0
+        },
+        "EPIC": {
+          "HEALTH": 15.0,
+          "DEFENSE": 4.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 4.0,
+          "BONUS_ATTACK_SPEED": 4.0,
+          "SPEED": 4.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 20.0,
+          "DEFENSE": 5.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 5.0,
+          "BONUS_ATTACK_SPEED": 5.0,
+          "SPEED": 5.0
+        },
+        "MYTHIC": {
+          "HEALTH": 25.0,
+          "DEFENSE": 6.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 6.0,
+          "BONUS_ATTACK_SPEED": 6.0,
+          "SPEED": 6.0
+        },
+        "DIVINE": {
+          "HEALTH": 35.0,
+          "DEFENSE": 7.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 7.0,
+          "BONUS_ATTACK_SPEED": 7.0,
+          "SPEED": 7.0
+        }
+      }
+    },
+    {
+      "enumName": "MYTHIC",
+      "id": "mythic",
+      "displayName": "Mythic",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2.0,
+          "DEFENSE": 2.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "INTELLIGENCE": 20.0,
+          "SPEED": 2.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 4.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 4.0,
+          "CRIT_CHANCE": 2.0,
+          "INTELLIGENCE": 25.0,
+          "SPEED": 2.0
+        },
+        "RARE": {
+          "HEALTH": 6.0,
+          "DEFENSE": 6.0,
+          "STRENGTH": 6.0,
+          "CRIT_CHANCE": 3.0,
+          "INTELLIGENCE": 30.0,
+          "SPEED": 2.0
+        },
+        "EPIC": {
+          "HEALTH": 8.0,
+          "DEFENSE": 8.0,
+          "STRENGTH": 8.0,
+          "CRIT_CHANCE": 4.0,
+          "INTELLIGENCE": 40.0,
+          "SPEED": 2.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 10.0,
+          "DEFENSE": 10.0,
+          "STRENGTH": 10.0,
+          "CRIT_CHANCE": 5.0,
+          "INTELLIGENCE": 50.0,
+          "SPEED": 2.0
+        },
+        "MYTHIC": {
+          "HEALTH": 12.0,
+          "DEFENSE": 12.0,
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 6.0,
+          "INTELLIGENCE": 60.0,
+          "SPEED": 2.0
+        },
+        "DIVINE": {
+          "HEALTH": 14.0,
+          "DEFENSE": 14.0,
+          "STRENGTH": 14.0,
+          "CRIT_CHANCE": 7.0,
+          "INTELLIGENCE": 70.0,
+          "SPEED": 2.0
+        }
+      }
+    },
+    {
+      "enumName": "PURE",
+      "id": "pure",
+      "displayName": "Pure",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2.0,
+          "DEFENSE": 2.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 2.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 4.0,
+          "CRIT_DAMAGE": 3.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 3.0,
+          "SPEED": 1.0
+        },
+        "RARE": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0,
+          "STRENGTH": 4.0,
+          "CRIT_CHANCE": 6.0,
+          "CRIT_DAMAGE": 4.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "INTELLIGENCE": 4.0,
+          "SPEED": 1.0
+        },
+        "EPIC": {
+          "HEALTH": 6.0,
+          "DEFENSE": 6.0,
+          "STRENGTH": 6.0,
+          "CRIT_CHANCE": 8.0,
+          "CRIT_DAMAGE": 6.0,
+          "BONUS_ATTACK_SPEED": 3.0,
+          "INTELLIGENCE": 6.0,
+          "SPEED": 1.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 8.0,
+          "DEFENSE": 8.0,
+          "STRENGTH": 8.0,
+          "CRIT_CHANCE": 10.0,
+          "CRIT_DAMAGE": 8.0,
+          "BONUS_ATTACK_SPEED": 4.0,
+          "INTELLIGENCE": 8.0,
+          "SPEED": 1.0
+        },
+        "MYTHIC": {
+          "HEALTH": 10.0,
+          "DEFENSE": 10.0,
+          "STRENGTH": 10.0,
+          "CRIT_CHANCE": 12.0,
+          "CRIT_DAMAGE": 10.0,
+          "BONUS_ATTACK_SPEED": 5.0,
+          "INTELLIGENCE": 10.0,
+          "SPEED": 1.0
+        },
+        "DIVINE": {
+          "HEALTH": 12.0,
+          "DEFENSE": 12.0,
+          "STRENGTH": 12.0,
+          "CRIT_CHANCE": 14.0,
+          "CRIT_DAMAGE": 12.0,
+          "BONUS_ATTACK_SPEED": 6.0,
+          "INTELLIGENCE": 12.0,
+          "SPEED": 1.0
+        }
+      }
+    },
+    {
+      "enumName": "SMART",
+      "id": "smart",
+      "displayName": "Smart",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0,
+          "INTELLIGENCE": 20.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 6.0,
+          "DEFENSE": 6.0,
+          "INTELLIGENCE": 40.0
+        },
+        "RARE": {
+          "HEALTH": 9.0,
+          "DEFENSE": 9.0,
+          "INTELLIGENCE": 60.0
+        },
+        "EPIC": {
+          "HEALTH": 12.0,
+          "DEFENSE": 12.0,
+          "INTELLIGENCE": 80.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 15.0,
+          "DEFENSE": 15.0,
+          "INTELLIGENCE": 100.0
+        },
+        "MYTHIC": {
+          "HEALTH": 20.0,
+          "DEFENSE": 20.0,
+          "INTELLIGENCE": 120.0
+        },
+        "DIVINE": {
+          "HEALTH": 25.0,
+          "DEFENSE": 25.0,
+          "INTELLIGENCE": 140.0
+        }
+      }
+    },
+    {
+      "enumName": "TITANIC",
+      "id": "titanic",
+      "displayName": "Titanic",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 10.0,
+          "DEFENSE": 10.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 15.0,
+          "DEFENSE": 15.0
+        },
+        "RARE": {
+          "HEALTH": 20.0,
+          "DEFENSE": 20.0
+        },
+        "EPIC": {
+          "HEALTH": 25.0,
+          "DEFENSE": 25.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 35.0,
+          "DEFENSE": 35.0
+        },
+        "MYTHIC": {
+          "HEALTH": 50.0,
+          "DEFENSE": 50.0
+        },
+        "DIVINE": {
+          "HEALTH": 65.0,
+          "DEFENSE": 65.0
+        }
+      }
+    },
+    {
+      "enumName": "WISE",
+      "id": "wise",
+      "displayName": "Wise",
+      "kind": "BASIC",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 6.0,
+          "INTELLIGENCE": 25.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 8.0,
+          "INTELLIGENCE": 50.0,
+          "SPEED": 1.0
+        },
+        "RARE": {
+          "HEALTH": 10.0,
+          "INTELLIGENCE": 75.0,
+          "SPEED": 1.0
+        },
+        "EPIC": {
+          "HEALTH": 12.0,
+          "INTELLIGENCE": 100.0,
+          "SPEED": 2.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 15.0,
+          "INTELLIGENCE": 125.0,
+          "SPEED": 2.0
+        },
+        "MYTHIC": {
+          "HEALTH": 20.0,
+          "INTELLIGENCE": 150.0,
+          "SPEED": 3.0
+        },
+        "DIVINE": {
+          "HEALTH": 25.0,
+          "INTELLIGENCE": 175.0,
+          "SPEED": 3.0
+        }
+      }
+    },
+    {
+      "enumName": "ASTUTE",
+      "id": "astute",
+      "displayName": "Astute",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 1.0,
+          "DEFENSE": 1.0,
+          "INTELLIGENCE": 3.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 1.0,
+          "DEFENSE": 2.0,
+          "INTELLIGENCE": 4.0
+        },
+        "RARE": {
+          "HEALTH": 2.0,
+          "DEFENSE": 2.0,
+          "INTELLIGENCE": 5.0
+        },
+        "EPIC": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0,
+          "INTELLIGENCE": 6.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0,
+          "INTELLIGENCE": 8.0
+        },
+        "MYTHIC": {
+          "HEALTH": 5.0,
+          "DEFENSE": 5.0,
+          "INTELLIGENCE": 10.0
+        },
+        "DIVINE": {
+          "HEALTH": 6.0,
+          "DEFENSE": 6.0,
+          "INTELLIGENCE": 12.0
+        }
+      }
+    },
+    {
+      "enumName": "BLENDED",
+      "id": "blended",
+      "displayName": "Blended",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 1.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 1.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 1.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 1.0,
+          "DEFENSE": 1.0,
+          "STRENGTH": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 1.0,
+          "SPEED": 1.0
+        },
+        "RARE": {
+          "HEALTH": 2.0,
+          "DEFENSE": 1.0,
+          "STRENGTH": 1.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 1.0,
+          "SPEED": 1.0
+        },
+        "EPIC": {
+          "HEALTH": 2.0,
+          "DEFENSE": 2.0,
+          "STRENGTH": 1.0,
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 2.0,
+          "SPEED": 1.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 2.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 2.0,
+          "SPEED": 1.0
+        },
+        "MYTHIC": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 3.0,
+          "SPEED": 1.0
+        },
+        "DIVINE": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 3.0,
+          "CRIT_DAMAGE": 3.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "INTELLIGENCE": 3.0,
+          "SPEED": 1.0
+        }
+      }
+    },
+    {
+      "enumName": "BRILLIANT",
+      "id": "brilliant",
+      "displayName": "Brilliant",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 1.0,
+          "INTELLIGENCE": 5.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 1.0,
+          "INTELLIGENCE": 6.0,
+          "SPEED": 1.0
+        },
+        "RARE": {
+          "HEALTH": 2.0,
+          "INTELLIGENCE": 7.0,
+          "SPEED": 2.0
+        },
+        "EPIC": {
+          "HEALTH": 3.0,
+          "INTELLIGENCE": 9.0,
+          "SPEED": 2.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 4.0,
+          "INTELLIGENCE": 12.0,
+          "SPEED": 2.0
+        },
+        "MYTHIC": {
+          "HEALTH": 5.0,
+          "INTELLIGENCE": 15.0,
+          "SPEED": 2.0
+        },
+        "DIVINE": {
+          "HEALTH": 6.0,
+          "INTELLIGENCE": 18.0,
+          "SPEED": 2.0
+        }
+      }
+    },
+    {
+      "enumName": "COLOSSAL",
+      "id": "colossal",
+      "displayName": "Colossal",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0
+        },
+        "RARE": {
+          "HEALTH": 6.0,
+          "DEFENSE": 6.0
+        },
+        "EPIC": {
+          "HEALTH": 8.0,
+          "DEFENSE": 8.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 10.0,
+          "DEFENSE": 10.0
+        },
+        "MYTHIC": {
+          "HEALTH": 12.0,
+          "DEFENSE": 12.0
+        },
+        "DIVINE": {
+          "HEALTH": 14.0,
+          "DEFENSE": 14.0
+        }
+      }
+    },
+    {
+      "enumName": "HEFTY",
+      "id": "hefty",
+      "displayName": "Hefty",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "DEFENSE": 7.0,
+          "CRIT_DAMAGE": -2.0,
+          "SPEED": -1.0
+        },
+        "UNCOMMON": {
+          "DEFENSE": 9.0,
+          "CRIT_DAMAGE": -2.0,
+          "SPEED": -1.0
+        },
+        "RARE": {
+          "DEFENSE": 12.0,
+          "CRIT_DAMAGE": -3.0,
+          "SPEED": -1.0
+        },
+        "EPIC": {
+          "DEFENSE": 15.0,
+          "CRIT_DAMAGE": -3.0,
+          "SPEED": -1.0
+        },
+        "LEGENDARY": {
+          "DEFENSE": 20.0,
+          "CRIT_DAMAGE": -4.0,
+          "SPEED": -1.0
+        },
+        "MYTHIC": {
+          "DEFENSE": 25.0,
+          "CRIT_DAMAGE": -5.0,
+          "SPEED": -1.0
+        },
+        "DIVINE": {
+          "DEFENSE": 30.0,
+          "CRIT_DAMAGE": -6.0,
+          "SPEED": -1.0
+        }
+      }
+    },
+    {
+      "enumName": "HONORED",
+      "id": "honored",
+      "displayName": "Honored",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 1.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "INTELLIGENCE": 3.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 1.0,
+          "DEFENSE": 2.0,
+          "STRENGTH": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "INTELLIGENCE": 3.0,
+          "SPEED": 1.0
+        },
+        "RARE": {
+          "HEALTH": 2.0,
+          "DEFENSE": 2.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "INTELLIGENCE": 4.0,
+          "SPEED": 1.0
+        },
+        "EPIC": {
+          "HEALTH": 2.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 2.0,
+          "CRIT_CHANCE": 2.0,
+          "INTELLIGENCE": 5.0,
+          "SPEED": 1.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0,
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 2.0,
+          "INTELLIGENCE": 6.0,
+          "SPEED": 1.0
+        },
+        "MYTHIC": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0,
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 2.0,
+          "INTELLIGENCE": 7.0,
+          "SPEED": 1.0
+        },
+        "DIVINE": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0,
+          "STRENGTH": 3.0,
+          "CRIT_CHANCE": 2.0,
+          "INTELLIGENCE": 8.0,
+          "SPEED": 1.0
+        }
+      }
+    },
+    {
+      "enumName": "MENACING",
+      "id": "menacing",
+      "displayName": "Menacing",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 3.0
+        },
+        "RARE": {
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 3.0
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 4.0
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 4.0
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 5.0
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 2.0,
+          "CRIT_DAMAGE": 6.0
+        }
+      }
+    },
+    {
+      "enumName": "SOFT",
+      "id": "soft",
+      "displayName": "Soft",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 1.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "SPEED": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 3.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 1.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "SPEED": 1.0
+        },
+        "RARE": {
+          "HEALTH": 4.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 1.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "SPEED": 1.0
+        },
+        "EPIC": {
+          "HEALTH": 5.0,
+          "DEFENSE": 1.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "SPEED": 1.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 6.0,
+          "DEFENSE": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 1.0,
+          "SPEED": 2.0
+        },
+        "MYTHIC": {
+          "HEALTH": 7.0,
+          "DEFENSE": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "SPEED": 2.0
+        },
+        "DIVINE": {
+          "HEALTH": 8.0,
+          "DEFENSE": 2.0,
+          "CRIT_CHANCE": 1.0,
+          "CRIT_DAMAGE": 2.0,
+          "BONUS_ATTACK_SPEED": 2.0,
+          "SPEED": 2.0
+        }
+      }
+    },
+    {
+      "enumName": "STAINED",
+      "id": "stained",
+      "displayName": "Stained",
+      "kind": "BASIC",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2.0,
+          "DEFENSE": 2.0,
+          "CRIT_CHANCE": 1.0
+        },
+        "UNCOMMON": {
+          "HEALTH": 3.0,
+          "DEFENSE": 3.0,
+          "CRIT_CHANCE": 1.0
+        },
+        "RARE": {
+          "HEALTH": 4.0,
+          "DEFENSE": 4.0,
+          "CRIT_CHANCE": 2.0
+        },
+        "EPIC": {
+          "HEALTH": 5.0,
+          "DEFENSE": 5.0,
+          "CRIT_CHANCE": 2.0
+        },
+        "LEGENDARY": {
+          "HEALTH": 5.0,
+          "DEFENSE": 6.0,
+          "CRIT_CHANCE": 3.0
+        },
+        "MYTHIC": {
+          "HEALTH": 7.0,
+          "DEFENSE": 7.0,
+          "CRIT_CHANCE": 4.0
+        },
+        "DIVINE": {
+          "HEALTH": 9.0,
+          "DEFENSE": 9.0,
+          "CRIT_CHANCE": 5.0
+        }
+      }
+    },
+    {
+      "enumName": "WITHERED",
+      "id": "withered",
+      "displayName": "Withered",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 60
+        },
+        "UNCOMMON": {
+          "STRENGTH": 75
+        },
+        "RARE": {
+          "STRENGTH": 90
+        },
+        "EPIC": {
+          "STRENGTH": 110
+        },
+        "LEGENDARY": {
+          "STRENGTH": 135
+        },
+        "MYTHIC": {
+          "STRENGTH": 170
+        },
+        "DIVINE": {
+          "STRENGTH": 220
+        }
+      },
+      "stoneItemId": "WITHER_BLOOD",
+      "stoneDisplayName": "Wither Blood",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/wither_blood",
+      "stoneGlint": false,
+      "requiredMiningLevel": 30,
+      "flavorLines": [],
+      "bonusTitle": "§9Withered Bonus",
+      "bonusLoreLines": [
+        "§7Grants §c+1 Strength §7per §cCatacombs",
+        "§7skill level you have."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Withered §7reforge when",
+        "§7combined with a §cMelee Weapon§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        "",
+        "§9Withered Bonus",
+        "§7Grants §c+1 Strength §7per §cCatacombs",
+        "§7skill level you have.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 30§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1700000.0
+    },
+    {
+      "enumName": "FABLED",
+      "id": "fabled",
+      "displayName": "Fabled",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 30,
+          "CRIT_DAMAGE": 15
+        },
+        "UNCOMMON": {
+          "STRENGTH": 35,
+          "CRIT_DAMAGE": 20
+        },
+        "RARE": {
+          "STRENGTH": 40,
+          "CRIT_DAMAGE": 25
+        },
+        "EPIC": {
+          "STRENGTH": 50,
+          "CRIT_DAMAGE": 32
+        },
+        "LEGENDARY": {
+          "STRENGTH": 60,
+          "CRIT_DAMAGE": 40
+        },
+        "MYTHIC": {
+          "STRENGTH": 75,
+          "CRIT_DAMAGE": 50
+        },
+        "DIVINE": {
+          "STRENGTH": 90,
+          "CRIT_DAMAGE": 65
+        }
+      },
+      "stoneItemId": "DRAGON_CLAW",
+      "stoneDisplayName": "Dragon Claw",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/dragon_claw",
+      "stoneGlint": false,
+      "requiredMiningLevel": 22,
+      "flavorLines": [
+        "§8§oDragons rarely use their claws.",
+        "§8§oThey should."
+      ],
+      "bonusTitle": "§9Fabled Bonus",
+      "bonusLoreLines": [
+        "§9 Crits §7have a chance to deal up to",
+        "§c+15% §7more §c Damage§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Fabled §7reforge when",
+        "§7combined with a §cMelee Weapon§7.",
+        "",
+        "§8§oDragons rarely use their claws.",
+        "§8§oThey should.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Damage",
+        "",
+        "§9Fabled Bonus",
+        "§9 Crits §7have a chance to deal up to",
+        "§c+15% §7more §c Damage§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 22§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 2600000.0
+    },
+    {
+      "enumName": "BULKY",
+      "id": "bulky",
+      "displayName": "Bulky",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 4,
+          "DEFENSE": 2
+        },
+        "UNCOMMON": {
+          "HEALTH": 6,
+          "DEFENSE": 3
+        },
+        "RARE": {
+          "HEALTH": 9,
+          "DEFENSE": 5
+        },
+        "EPIC": {
+          "HEALTH": 12,
+          "DEFENSE": 8
+        },
+        "LEGENDARY": {
+          "HEALTH": 15,
+          "DEFENSE": 13
+        },
+        "MYTHIC": {
+          "HEALTH": 20,
+          "DEFENSE": 21
+        },
+        "DIVINE": {
+          "HEALTH": 25,
+          "DEFENSE": 30
+        }
+      },
+      "stoneItemId": "BULKY_STONE",
+      "stoneDisplayName": "Bulky Stone",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/bulky_stone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 25,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Bulky §7reforge when",
+        "§7combined with a §cMelee Weapon§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 25§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 8600000.0
+    },
+    {
+      "enumName": "WARPED",
+      "id": "warped",
+      "displayName": "Warped",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "DAMAGE": 165,
+          "STRENGTH": 165
+        },
+        "UNCOMMON": {
+          "DAMAGE": 165,
+          "STRENGTH": 165
+        },
+        "RARE": {
+          "DAMAGE": 165,
+          "STRENGTH": 165,
+          "INTELLIGENCE": 65
+        },
+        "EPIC": {
+          "DAMAGE": 165,
+          "STRENGTH": 165,
+          "INTELLIGENCE": 100
+        },
+        "LEGENDARY": {
+          "DAMAGE": 165,
+          "STRENGTH": 165,
+          "INTELLIGENCE": 150
+        },
+        "MYTHIC": {
+          "DAMAGE": 165,
+          "STRENGTH": 165,
+          "INTELLIGENCE": 150
+        }
+      },
+      "stoneItemId": "AOTE_STONE",
+      "stoneDisplayName": "Warped Stone",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/aote_stone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 26,
+      "flavorLines": [
+        "§8§oIf you look deep inside, you risk",
+        "§8§ofinding yourself somewhere else."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Warped §7reforge when",
+        "§7combined with §9Aspect of the End§7 and",
+        "§5Aspect of the Void§7.",
+        "",
+        "§8§oIf you look deep inside, you risk",
+        "§8§ofinding yourself somewhere else.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Damage",
+        " §c Strength",
+        " §b Intelligence",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 26§c."
+      ],
+      "allowedItemIds": [
+        "ASPECT_OF_THE_END",
+        "ASPECT_OF_THE_VOID"
+      ],
+      "bazaarPrice": 5450000.0
+    },
+    {
+      "enumName": "DIRTY",
+      "id": "dirty",
+      "displayName": "Dirty",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2,
+          "BONUS_ATTACK_SPEED": 2,
+          "FEROCITY": 2
+        },
+        "UNCOMMON": {
+          "STRENGTH": 4,
+          "BONUS_ATTACK_SPEED": 3,
+          "FEROCITY": 3
+        },
+        "RARE": {
+          "STRENGTH": 6,
+          "BONUS_ATTACK_SPEED": 5,
+          "FEROCITY": 6
+        },
+        "EPIC": {
+          "STRENGTH": 10,
+          "BONUS_ATTACK_SPEED": 10,
+          "FEROCITY": 9
+        },
+        "LEGENDARY": {
+          "STRENGTH": 12,
+          "BONUS_ATTACK_SPEED": 15,
+          "FEROCITY": 12
+        },
+        "MYTHIC": {
+          "STRENGTH": 15,
+          "BONUS_ATTACK_SPEED": 20,
+          "FEROCITY": 15
+        },
+        "DIVINE": {
+          "STRENGTH": 20,
+          "BONUS_ATTACK_SPEED": 25,
+          "FEROCITY": 18
+        }
+      },
+      "stoneItemId": "DIRT_BOTTLE",
+      "stoneDisplayName": "Dirt Bottle",
+      "stoneRarity": "UNCOMMON",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/dirt_bottle",
+      "stoneGlint": false,
+      "requiredMiningLevel": 10,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Dirty §7reforge when",
+        "§7combined with a §cMelee Weapon§7 or",
+        "§bFishing Rod§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §e Attack Speed",
+        " §c Ferocity",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 10§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 250000.0
+    },
+    {
+      "enumName": "SUSPICIOUS",
+      "id": "suspicious",
+      "displayName": "Suspicious",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "DAMAGE": 5,
+          "CRIT_CHANCE": 1,
+          "CRIT_DAMAGE": 30
+        },
+        "UNCOMMON": {
+          "DAMAGE": 7,
+          "CRIT_CHANCE": 2,
+          "CRIT_DAMAGE": 40
+        },
+        "RARE": {
+          "DAMAGE": 9,
+          "CRIT_CHANCE": 3,
+          "CRIT_DAMAGE": 50
+        },
+        "EPIC": {
+          "DAMAGE": 11,
+          "CRIT_CHANCE": 5,
+          "CRIT_DAMAGE": 65
+        },
+        "LEGENDARY": {
+          "DAMAGE": 13,
+          "CRIT_CHANCE": 7,
+          "CRIT_DAMAGE": 85
+        },
+        "MYTHIC": {
+          "DAMAGE": 15,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 110
+        },
+        "DIVINE": {
+          "DAMAGE": 17,
+          "CRIT_CHANCE": 13,
+          "CRIT_DAMAGE": 140
+        }
+      },
+      "stoneItemId": "SUSPICIOUS_VIAL",
+      "stoneDisplayName": "Suspicious Vial",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/suspicious_vial",
+      "stoneGlint": false,
+      "requiredMiningLevel": 23,
+      "flavorLines": [
+        "§8§oSmells like fish."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Suspicious §7reforge when",
+        "§7combined with a §cMelee Weapon§7.",
+        "",
+        "§8§oSmells like fish.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        "",
+        "§9Suspicious Bonus",
+        "§7Adds §c+15 Damage §7to this item's",
+        "§7base stats.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 23§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 95000.0
+    },
+    {
+      "enumName": "FANGED",
+      "id": "fanged",
+      "displayName": "Fanged",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 30,
+          "CRIT_CHANCE": 3,
+          "BONUS_ATTACK_SPEED": 2,
+          "VITALITY": 1
+        },
+        "UNCOMMON": {
+          "STRENGTH": 35,
+          "CRIT_CHANCE": 4,
+          "BONUS_ATTACK_SPEED": 3,
+          "VITALITY": 1
+        },
+        "RARE": {
+          "STRENGTH": 40,
+          "CRIT_CHANCE": 5,
+          "BONUS_ATTACK_SPEED": 4,
+          "VITALITY": 2
+        },
+        "EPIC": {
+          "STRENGTH": 50,
+          "CRIT_CHANCE": 7,
+          "BONUS_ATTACK_SPEED": 6,
+          "VITALITY": 3
+        },
+        "LEGENDARY": {
+          "STRENGTH": 60,
+          "CRIT_CHANCE": 8,
+          "BONUS_ATTACK_SPEED": 9,
+          "VITALITY": 4
+        },
+        "MYTHIC": {
+          "STRENGTH": 65,
+          "CRIT_CHANCE": 10,
+          "BONUS_ATTACK_SPEED": 10,
+          "VITALITY": 5
+        },
+        "DIVINE": {
+          "STRENGTH": 75,
+          "CRIT_CHANCE": 12,
+          "BONUS_ATTACK_SPEED": 12,
+          "VITALITY": 12
+        }
+      },
+      "stoneItemId": "FULL_JAW_FANGING_KIT",
+      "stoneDisplayName": "Full-Jaw Fanging Kit",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/full_jaw_fanging_kit",
+      "stoneGlint": true,
+      "requiredMiningLevel": 13,
+      "flavorLines": [
+        "§8§oFangs! Very menacing."
+      ],
+      "bonusTitle": "§9Fanged Bonus",
+      "bonusLoreLines": [
+        "§7Every §c7th §7melee hit on a mob deals",
+        "§c+100%  Damage§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Fanged §7reforge when",
+        "§7combined with a §cMelee Weapon§7.",
+        "",
+        "§8§oFangs! Very menacing.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §e Attack Speed",
+        " §4 Vitality",
+        "",
+        "§9Fanged Bonus",
+        "§7Every §c7th §7melee hit on a mob deals",
+        "§c+100%  Damage§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 13§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 2500000.0
+    },
+    {
+      "enumName": "COLDFUSED",
+      "id": "coldfused",
+      "displayName": "Coldfused",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 15,
+          "CRIT_DAMAGE": 20,
+          "MAGIC_FIND": 2
+        },
+        "UNCOMMON": {
+          "STRENGTH": 20,
+          "CRIT_DAMAGE": 30,
+          "MAGIC_FIND": 2
+        },
+        "RARE": {
+          "STRENGTH": 25,
+          "CRIT_DAMAGE": 40,
+          "MAGIC_FIND": 2
+        },
+        "EPIC": {
+          "STRENGTH": 35,
+          "CRIT_DAMAGE": 50,
+          "MAGIC_FIND": 2
+        },
+        "LEGENDARY": {
+          "STRENGTH": 45,
+          "CRIT_DAMAGE": 60,
+          "MAGIC_FIND": 2
+        },
+        "MYTHIC": {
+          "STRENGTH": 55,
+          "CRIT_DAMAGE": 70,
+          "MAGIC_FIND": 2
+        },
+        "DIVINE": {
+          "STRENGTH": 65,
+          "CRIT_DAMAGE": 90,
+          "MAGIC_FIND": 2
+        }
+      },
+      "stoneItemId": "ENTROPY_SUPPRESSOR",
+      "stoneDisplayName": "Entropy Suppressor",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/entropy_suppressor",
+      "stoneGlint": false,
+      "requiredMiningLevel": 20,
+      "flavorLines": [
+        "§8§oCan be used with Blaze Slayer",
+        "§8§odaggers."
+      ],
+      "bonusTitle": "§9Coldfused Bonus",
+      "bonusLoreLines": [
+        "§8While a Wisp Pet is active:",
+        "§c+75 Strength",
+        "§9+55 Crit Damage",
+        "",
+        "§7Deal §c+1 Damage §7to Fire Pillars. Breaking one",
+        "§7grants §f+30 True Defense §7and §c+15% ",
+        "§cDamage §7for §a60s§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Coldfused §7reforge when",
+        "§7combined with a §cMelee Weapon§7.",
+        "",
+        "§8§oCan be used with Blaze Slayer",
+        "§8§odaggers.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Damage",
+        " §b Magic Find",
+        "",
+        "§9Coldfused Bonus",
+        "§8While a Wisp Pet is active:",
+        "§c+75 Strength",
+        "§9+55 Crit Damage",
+        "",
+        "§7Deal §c+1 Damage §7to Fire Pillars. Breaking one",
+        "§7grants §f+30 True Defense §7and §c+15% ",
+        "§cDamage §7for §a60s§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 20§c."
+      ],
+      "allowedItemIds": [
+        "BURSTFIRE_DAGGER",
+        "BURSTMAW_DAGGER",
+        "FIREDUST_DAGGER",
+        "HEARTFIRE_DAGGER",
+        "HEARTMAW_DAGGER",
+        "MAWDUST_DAGGER"
+      ],
+      "bazaarPrice": 6500000.0
+    },
+    {
+      "enumName": "GILDED",
+      "id": "gilded",
+      "displayName": "Gilded",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "LEGENDARY": {
+          "DAMAGE": 75,
+          "STRENGTH": 75,
+          "ABILITY_DAMAGE": 8
+        },
+        "MYTHIC": {
+          "DAMAGE": 90,
+          "STRENGTH": 90,
+          "ABILITY_DAMAGE": 10
+        }
+      },
+      "stoneItemId": "MIDAS_JEWEL",
+      "stoneDisplayName": "Midas Jewel",
+      "stoneRarity": "LEGENDARY",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/midas_jewel",
+      "stoneGlint": false,
+      "requiredMiningLevel": 25,
+      "flavorLines": [
+        "§8§oMidas' most prized possession - a",
+        "§8§ogift from his older brother, whose",
+        "§8§oboundless generosity got the better",
+        "§8§oof him. While he always admired his",
+        "§8§obrother, Midas swore his kingdom",
+        "§8§owould not end the same way."
+      ],
+      "bonusTitle": "§9Byron's Compassion §8(Gilded)",
+      "bonusLoreLines": [
+        "§7Killing a mob has a rare chance to",
+        "§7grant §6Coins §7to a nearby player."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Gilded §7reforge when",
+        "§7combined with §6Midas Staff§7, §6 Midas",
+        "§6Staff§7, §6Midas' Sword§7, and §6 Midas'",
+        "§6Sword§7.",
+        "",
+        "§8§oMidas' most prized possession - a",
+        "§8§ogift from his older brother, whose",
+        "§8§oboundless generosity got the better",
+        "§8§oof him. While he always admired his",
+        "§8§obrother, Midas swore his kingdom",
+        "§8§owould not end the same way.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Damage",
+        " §c Strength",
+        " §c Ability Damage",
+        "",
+        "§9Byron's Compassion §8(Gilded)",
+        "§7Killing a mob has a rare chance to",
+        "§7grant §6Coins §7to a nearby player.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 25§c."
+      ],
+      "allowedItemIds": [
+        "MIDAS_SWORD",
+        "MIDAS_STAFF",
+        "STARRED_MIDAS_STAFF",
+        "STARRED_MIDAS_SWORD"
+      ],
+      "bazaarPrice": 3000000.0
+    },
+    {
+      "enumName": "JERRYS",
+      "id": "jerrys",
+      "displayName": "Jerry's",
+      "kind": "STONE",
+      "category": "SWORD",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        },
+        "UNCOMMON": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        },
+        "RARE": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        },
+        "EPIC": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        },
+        "LEGENDARY": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        },
+        "MYTHIC": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        },
+        "DIVINE": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 50
+        }
+      },
+      "stoneItemId": "JERRY_STONE",
+      "stoneDisplayName": "Jerry Stone",
+      "stoneRarity": "UNCOMMON",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/jerry_stone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 1,
+      "flavorLines": [
+        "§8§oUse with your favorite Aspect of the",
+        "§8§oJerry."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Jerry's §7reforge when",
+        "§7combined with §fAspect of the Jerry",
+        "§7and §aAspect of the Jerry, Signature",
+        "§aEdition§7.",
+        "",
+        "§8§oUse with your favorite Aspect of the",
+        "§8§oJerry.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 1§c."
+      ],
+      "allowedItemIds": [
+        "ASPECT_OF_THE_JERRY",
+        "ASPECT_OF_THE_JERRY_SIGNATURE"
+      ],
+      "bazaarPrice": 50000.0
+    },
+    {
+      "enumName": "SPIRITUAL",
+      "id": "spiritual",
+      "displayName": "Spiritual",
+      "kind": "STONE",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 4,
+          "CRIT_CHANCE": 7,
+          "CRIT_DAMAGE": 10
+        },
+        "UNCOMMON": {
+          "STRENGTH": 8,
+          "CRIT_CHANCE": 8,
+          "CRIT_DAMAGE": 15
+        },
+        "RARE": {
+          "STRENGTH": 14,
+          "CRIT_CHANCE": 9,
+          "CRIT_DAMAGE": 23
+        },
+        "EPIC": {
+          "STRENGTH": 20,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 37
+        },
+        "LEGENDARY": {
+          "STRENGTH": 28,
+          "CRIT_CHANCE": 12,
+          "CRIT_DAMAGE": 55
+        },
+        "MYTHIC": {
+          "STRENGTH": 38,
+          "CRIT_CHANCE": 14,
+          "CRIT_DAMAGE": 75
+        },
+        "DIVINE": {
+          "STRENGTH": 50,
+          "CRIT_CHANCE": 16,
+          "CRIT_DAMAGE": 100
+        }
+      },
+      "stoneItemId": "SPIRIT_DECOY",
+      "stoneDisplayName": "Spirit Stone",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/spirit_decoy",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [
+        "§8§oAs light as a feather, and you can",
+        "§8§oalmost see through it. Some people",
+        "§8§osay looking at it for too long can",
+        "§8§ochange your personality."
+      ],
+      "bonusTitle": "§9Spiritual Bonus",
+      "bonusLoreLines": [
+        "§7Killing an enemy has a §a10% §7chance to",
+        "§7spawn a Spirit Decoy while in ",
+        "§cDungeons§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Spiritual §7reforge when",
+        "§7combined with a §cBow§7.",
+        "",
+        "§8§oAs light as a feather, and you can",
+        "§8§oalmost see through it. Some people",
+        "§8§osay looking at it for too long can",
+        "§8§ochange your personality.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        "",
+        "§9Spiritual Bonus",
+        "§7Killing an enemy has a §a10% §7chance to",
+        "§7spawn a Spirit Decoy while in ",
+        "§cDungeons§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 4500000.0
+    },
+    {
+      "enumName": "PRECISE",
+      "id": "precise",
+      "displayName": "Precise",
+      "kind": "STONE",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 3,
+          "CRIT_CHANCE": 8,
+          "CRIT_DAMAGE": 5
+        },
+        "UNCOMMON": {
+          "STRENGTH": 7,
+          "CRIT_CHANCE": 9,
+          "CRIT_DAMAGE": 10
+        },
+        "RARE": {
+          "STRENGTH": 12,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 18
+        },
+        "EPIC": {
+          "STRENGTH": 18,
+          "CRIT_CHANCE": 11,
+          "CRIT_DAMAGE": 32
+        },
+        "LEGENDARY": {
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 13,
+          "CRIT_DAMAGE": 50
+        },
+        "MYTHIC": {
+          "STRENGTH": 34,
+          "CRIT_CHANCE": 15,
+          "CRIT_DAMAGE": 70
+        },
+        "DIVINE": {
+          "STRENGTH": 45,
+          "CRIT_CHANCE": 18,
+          "CRIT_DAMAGE": 90
+        }
+      },
+      "stoneItemId": "OPTICAL_LENS",
+      "stoneDisplayName": "Optical Lens",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/optical_lens",
+      "stoneGlint": false,
+      "requiredMiningLevel": 22,
+      "flavorLines": [
+        "§8§oThis vicious material can sometimes",
+        "§8§obe found on the floor of The",
+        "§8§oCatacombs."
+      ],
+      "bonusTitle": "§9Precise Bonus",
+      "bonusLoreLines": [
+        "§7Deal §c+10%  Damage §7when hitting a",
+        "§7mob's head."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Precise §7reforge when",
+        "§7combined with a §cBow§7.",
+        "",
+        "§8§oThis vicious material can sometimes",
+        "§8§obe found on the floor of The",
+        "§8§oCatacombs.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        "",
+        "§9Precise Bonus",
+        "§7Deal §c+10%  Damage §7when hitting a",
+        "§7mob's head.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 22§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1200000.0
+    },
+    {
+      "enumName": "HEADSTRONG",
+      "id": "headstrong",
+      "displayName": "Headstrong",
+      "kind": "STONE",
+      "category": "BOW",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 4
+        },
+        "UNCOMMON": {
+          "STRENGTH": 5,
+          "CRIT_CHANCE": 11,
+          "CRIT_DAMAGE": 8
+        },
+        "RARE": {
+          "STRENGTH": 10,
+          "CRIT_CHANCE": 12,
+          "CRIT_DAMAGE": 16
+        },
+        "EPIC": {
+          "STRENGTH": 16,
+          "CRIT_CHANCE": 13,
+          "CRIT_DAMAGE": 28
+        },
+        "LEGENDARY": {
+          "STRENGTH": 23,
+          "CRIT_CHANCE": 15,
+          "CRIT_DAMAGE": 42
+        },
+        "MYTHIC": {
+          "STRENGTH": 33,
+          "CRIT_CHANCE": 17,
+          "CRIT_DAMAGE": 60
+        },
+        "DIVINE": {
+          "STRENGTH": 45,
+          "CRIT_CHANCE": 20,
+          "CRIT_DAMAGE": 80
+        }
+      },
+      "stoneItemId": "SALMON_OPAL",
+      "stoneDisplayName": "Kaleidoscopic Mineral",
+      "stoneRarity": "UNCOMMON",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/salmon_opal",
+      "stoneGlint": false,
+      "requiredMiningLevel": 15,
+      "flavorLines": [
+        "§8§ohttps://en.wikipedia.org/wiki/Opal."
+      ],
+      "bonusTitle": "§9Headstrong Bonus",
+      "bonusLoreLines": [
+        "§7Deal §c+8%  Damage §7when hitting a",
+        "§7mob's head."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Headstrong §7reforge",
+        "§7when combined with a §cBow§7.",
+        "",
+        "§8§ohttps://en.wikipedia.org/wiki/Opal.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        "",
+        "§9Headstrong Bonus",
+        "§7Deal §c+8%  Damage §7when hitting a",
+        "§7mob's head.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 15§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 150000.0
+    },
+    {
+      "enumName": "ANCIENT",
+      "id": "ancient",
+      "displayName": "Ancient",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 4,
+          "CRIT_CHANCE": 3,
+          "INTELLIGENCE": 6
+        },
+        "UNCOMMON": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 8,
+          "CRIT_CHANCE": 5,
+          "INTELLIGENCE": 9
+        },
+        "RARE": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 12,
+          "CRIT_CHANCE": 7,
+          "INTELLIGENCE": 12
+        },
+        "EPIC": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 18,
+          "CRIT_CHANCE": 9,
+          "INTELLIGENCE": 16
+        },
+        "LEGENDARY": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 25,
+          "CRIT_CHANCE": 12,
+          "INTELLIGENCE": 20
+        },
+        "MYTHIC": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 35,
+          "CRIT_CHANCE": 15,
+          "INTELLIGENCE": 25
+        },
+        "DIVINE": {
+          "HEALTH": 7,
+          "DEFENSE": 7,
+          "STRENGTH": 50,
+          "CRIT_CHANCE": 20,
+          "INTELLIGENCE": 30
+        }
+      },
+      "stoneItemId": "PRECURSOR_GEAR",
+      "stoneDisplayName": "Precursor Gear",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/precursor_gear",
+      "stoneGlint": false,
+      "requiredMiningLevel": 30,
+      "flavorLines": [],
+      "bonusTitle": "§9Ancient Bonus",
+      "bonusLoreLines": [
+        "§7Grants §9+1 Crit Damage §7per",
+        "§cCatacombs §7skill level you have."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Ancient §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §b Intelligence",
+        "",
+        "§9Ancient Bonus",
+        "§7Grants §9+1 Crit Damage §7per",
+        "§cCatacombs §7skill level you have.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 30§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1200000.0
+    },
+    {
+      "enumName": "RENOWNED",
+      "id": "renowned",
+      "displayName": "Renowned",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2,
+          "DEFENSE": 2,
+          "STRENGTH": 3,
+          "CRIT_CHANCE": 2,
+          "CRIT_DAMAGE": 3,
+          "BONUS_ATTACK_SPEED": 1,
+          "INTELLIGENCE": 3,
+          "SPEED": 1
+        },
+        "UNCOMMON": {
+          "HEALTH": 3,
+          "DEFENSE": 3,
+          "STRENGTH": 4,
+          "CRIT_CHANCE": 4,
+          "CRIT_DAMAGE": 4,
+          "BONUS_ATTACK_SPEED": 1,
+          "INTELLIGENCE": 4,
+          "SPEED": 1
+        },
+        "RARE": {
+          "HEALTH": 4,
+          "DEFENSE": 4,
+          "STRENGTH": 6,
+          "CRIT_CHANCE": 6,
+          "CRIT_DAMAGE": 6,
+          "BONUS_ATTACK_SPEED": 2,
+          "INTELLIGENCE": 6,
+          "SPEED": 1
+        },
+        "EPIC": {
+          "HEALTH": 6,
+          "DEFENSE": 6,
+          "STRENGTH": 8,
+          "CRIT_CHANCE": 8,
+          "CRIT_DAMAGE": 8,
+          "BONUS_ATTACK_SPEED": 3,
+          "INTELLIGENCE": 8,
+          "SPEED": 1
+        },
+        "LEGENDARY": {
+          "HEALTH": 8,
+          "DEFENSE": 8,
+          "STRENGTH": 10,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 10,
+          "BONUS_ATTACK_SPEED": 4,
+          "INTELLIGENCE": 10,
+          "SPEED": 1
+        },
+        "MYTHIC": {
+          "HEALTH": 10,
+          "DEFENSE": 10,
+          "STRENGTH": 12,
+          "CRIT_CHANCE": 12,
+          "CRIT_DAMAGE": 12,
+          "BONUS_ATTACK_SPEED": 5,
+          "INTELLIGENCE": 12,
+          "SPEED": 1
+        },
+        "DIVINE": {
+          "HEALTH": 12,
+          "DEFENSE": 12,
+          "STRENGTH": 15,
+          "CRIT_CHANCE": 15,
+          "CRIT_DAMAGE": 15,
+          "BONUS_ATTACK_SPEED": 6,
+          "INTELLIGENCE": 15,
+          "SPEED": 1
+        }
+      },
+      "stoneItemId": "DRAGON_HORN",
+      "stoneDisplayName": "Dragon Horn",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/dragon_horn",
+      "stoneGlint": false,
+      "requiredMiningLevel": 25,
+      "flavorLines": [],
+      "bonusTitle": "§9Renowned Bonus",
+      "bonusLoreLines": [
+        "§7Increases all §cCombat §7Stats by §a+1%§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Renowned §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        " §e Attack Speed",
+        " §b Intelligence",
+        " §f Speed",
+        "",
+        "§9Renowned Bonus",
+        "§7Increases all §cCombat §7Stats by §a+1%§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 25§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 12000000.0
+    },
+    {
+      "enumName": "NECROTIC",
+      "id": "necrotic",
+      "displayName": "Necrotic",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "INTELLIGENCE": 30
+        },
+        "UNCOMMON": {
+          "INTELLIGENCE": 60
+        },
+        "RARE": {
+          "INTELLIGENCE": 90
+        },
+        "EPIC": {
+          "INTELLIGENCE": 120
+        },
+        "LEGENDARY": {
+          "INTELLIGENCE": 150
+        },
+        "MYTHIC": {
+          "INTELLIGENCE": 200
+        },
+        "DIVINE": {
+          "INTELLIGENCE": 250
+        }
+      },
+      "stoneItemId": "NECROMANCER_BROOCH",
+      "stoneDisplayName": "Necromancer's Brooch",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/necromancer_brooch",
+      "stoneGlint": false,
+      "requiredMiningLevel": 19,
+      "flavorLines": [
+        "§8§oRewarded to every Necromancer who",
+        "§8§opasses the final exam."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Necrotic §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oRewarded to every Necromancer who",
+        "§8§opasses the final exam.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §b Intelligence",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 19§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 60000.0
+    },
+    {
+      "enumName": "LOVING",
+      "id": "loving",
+      "displayName": "Loving",
+      "kind": "STONE",
+      "category": "CHESTPLATE",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 4,
+          "DEFENSE": 4,
+          "INTELLIGENCE": 20
+        },
+        "UNCOMMON": {
+          "HEALTH": 5,
+          "DEFENSE": 5,
+          "INTELLIGENCE": 40
+        },
+        "RARE": {
+          "HEALTH": 6,
+          "DEFENSE": 6,
+          "INTELLIGENCE": 60
+        },
+        "EPIC": {
+          "HEALTH": 8,
+          "DEFENSE": 7,
+          "INTELLIGENCE": 80
+        },
+        "LEGENDARY": {
+          "HEALTH": 10,
+          "DEFENSE": 10,
+          "INTELLIGENCE": 100
+        },
+        "MYTHIC": {
+          "HEALTH": 14,
+          "DEFENSE": 14,
+          "INTELLIGENCE": 120
+        },
+        "DIVINE": {
+          "HEALTH": 20,
+          "DEFENSE": 20,
+          "INTELLIGENCE": 140
+        }
+      },
+      "stoneItemId": "RED_SCARF",
+      "stoneDisplayName": "Red Scarf",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/red_scarf",
+      "stoneGlint": false,
+      "requiredMiningLevel": 21,
+      "flavorLines": [
+        "§8§oGiven by his mother. Scarf always",
+        "§8§ostudied harder than everyone else,",
+        "§8§ohoping that one day he could bring",
+        "§8§oher back."
+      ],
+      "bonusTitle": "§9Loving Bonus",
+      "bonusLoreLines": [
+        "§7Grants §c+5%  Ability Damage§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Loving §7reforge when",
+        "§7combined with a §cChestplate§7.",
+        "",
+        "§8§oGiven by his mother. Scarf always",
+        "§8§ostudied harder than everyone else,",
+        "§8§ohoping that one day he could bring",
+        "§8§oher back.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §b Intelligence",
+        "",
+        "§9Loving Bonus",
+        "§7Grants §c+5%  Ability Damage§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 21§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 500000.0
+    },
+    {
+      "enumName": "GIANT",
+      "id": "giant",
+      "displayName": "Giant",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 50
+        },
+        "UNCOMMON": {
+          "HEALTH": 60
+        },
+        "RARE": {
+          "HEALTH": 80
+        },
+        "EPIC": {
+          "HEALTH": 120
+        },
+        "LEGENDARY": {
+          "HEALTH": 180
+        },
+        "MYTHIC": {
+          "HEALTH": 240
+        },
+        "DIVINE": {
+          "HEALTH": 300
+        }
+      },
+      "stoneItemId": "GIANT_TOOTH",
+      "stoneDisplayName": "Giant Tooth",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/giant_tooth",
+      "stoneGlint": false,
+      "requiredMiningLevel": 25,
+      "flavorLines": [
+        "§8§oSuper clean, great hygiene."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Giant §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oSuper clean, great hygiene.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 25§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1800000.0
+    },
+    {
+      "enumName": "PERFECT",
+      "id": "perfect",
+      "displayName": "Perfect",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "DEFENSE": 25
+        },
+        "UNCOMMON": {
+          "DEFENSE": 35
+        },
+        "RARE": {
+          "DEFENSE": 50
+        },
+        "EPIC": {
+          "DEFENSE": 65
+        },
+        "LEGENDARY": {
+          "DEFENSE": 80
+        },
+        "MYTHIC": {
+          "DEFENSE": 110
+        },
+        "DIVINE": {
+          "DEFENSE": 140
+        }
+      },
+      "stoneItemId": "DIAMOND_ATOM",
+      "stoneDisplayName": "Diamond Atom",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/diamond_atom",
+      "stoneGlint": false,
+      "requiredMiningLevel": 22,
+      "flavorLines": [
+        "§8§oThis miniscule stone is the dream of",
+        "§8§oevery blacksmith."
+      ],
+      "bonusTitle": "§9Perfect Bonus",
+      "bonusLoreLines": [
+        "§7Grants §a+2%  Defense§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Perfect §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oThis miniscule stone is the dream of",
+        "§8§oevery blacksmith.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §a Defense",
+        "",
+        "§9Perfect Bonus",
+        "§7Grants §a+2%  Defense§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 22§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1500000.0
+    },
+    {
+      "enumName": "REINFORCED",
+      "id": "reinforced",
+      "displayName": "Reinforced",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "DEFENSE": 25
+        },
+        "UNCOMMON": {
+          "DEFENSE": 35
+        },
+        "RARE": {
+          "DEFENSE": 50
+        },
+        "EPIC": {
+          "DEFENSE": 65
+        },
+        "LEGENDARY": {
+          "DEFENSE": 80
+        },
+        "MYTHIC": {
+          "DEFENSE": 110
+        },
+        "DIVINE": {
+          "DEFENSE": 140
+        }
+      },
+      "stoneItemId": "RARE_DIAMOND",
+      "stoneDisplayName": "Rare Diamond",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/rare_diamond",
+      "stoneGlint": false,
+      "requiredMiningLevel": 8,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Reinforced §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §a Defense",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 8§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 50000.0
+    },
+    {
+      "enumName": "SPIKED",
+      "id": "spiked",
+      "displayName": "Spiked",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2,
+          "DEFENSE": 2,
+          "STRENGTH": 3,
+          "CRIT_CHANCE": 2,
+          "CRIT_DAMAGE": 3,
+          "BONUS_ATTACK_SPEED": 1,
+          "INTELLIGENCE": 3,
+          "SPEED": 1
+        },
+        "UNCOMMON": {
+          "HEALTH": 3,
+          "DEFENSE": 3,
+          "STRENGTH": 4,
+          "CRIT_CHANCE": 4,
+          "CRIT_DAMAGE": 4,
+          "BONUS_ATTACK_SPEED": 1,
+          "INTELLIGENCE": 4,
+          "SPEED": 1
+        },
+        "RARE": {
+          "HEALTH": 4,
+          "DEFENSE": 4,
+          "STRENGTH": 6,
+          "CRIT_CHANCE": 6,
+          "CRIT_DAMAGE": 6,
+          "BONUS_ATTACK_SPEED": 2,
+          "INTELLIGENCE": 6,
+          "SPEED": 1
+        },
+        "EPIC": {
+          "HEALTH": 6,
+          "DEFENSE": 6,
+          "STRENGTH": 8,
+          "CRIT_CHANCE": 8,
+          "CRIT_DAMAGE": 8,
+          "BONUS_ATTACK_SPEED": 3,
+          "INTELLIGENCE": 8,
+          "SPEED": 1
+        },
+        "LEGENDARY": {
+          "HEALTH": 8,
+          "DEFENSE": 8,
+          "STRENGTH": 10,
+          "CRIT_CHANCE": 10,
+          "CRIT_DAMAGE": 10,
+          "BONUS_ATTACK_SPEED": 4,
+          "INTELLIGENCE": 10,
+          "SPEED": 1
+        },
+        "MYTHIC": {
+          "HEALTH": 10,
+          "DEFENSE": 10,
+          "STRENGTH": 12,
+          "CRIT_CHANCE": 12,
+          "CRIT_DAMAGE": 12,
+          "BONUS_ATTACK_SPEED": 5,
+          "INTELLIGENCE": 12,
+          "SPEED": 1
+        },
+        "DIVINE": {
+          "HEALTH": 12,
+          "DEFENSE": 12,
+          "STRENGTH": 15,
+          "CRIT_CHANCE": 15,
+          "CRIT_DAMAGE": 15,
+          "BONUS_ATTACK_SPEED": 6,
+          "INTELLIGENCE": 15,
+          "SPEED": 1
+        }
+      },
+      "stoneItemId": "DRAGON_SCALE",
+      "stoneDisplayName": "Dragon Scale",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/dragon_scale",
+      "stoneGlint": false,
+      "requiredMiningLevel": 20,
+      "flavorLines": [
+        "§8§oSome people say it is harder than",
+        "§8§odiamond. Hard to tell, really."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Spiked §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oSome people say it is harder than",
+        "§8§odiamond. Hard to tell, really.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        " §e Attack Speed",
+        " §b Intelligence",
+        " §f Speed",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 20§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 300000.0
+    },
+    {
+      "enumName": "EMPOWERED",
+      "id": "empowered",
+      "displayName": "Empowered",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 10,
+          "DEFENSE": 10
+        },
+        "UNCOMMON": {
+          "HEALTH": 15,
+          "DEFENSE": 15
+        },
+        "RARE": {
+          "HEALTH": 20,
+          "DEFENSE": 20
+        },
+        "EPIC": {
+          "HEALTH": 25,
+          "DEFENSE": 25
+        },
+        "LEGENDARY": {
+          "HEALTH": 35,
+          "DEFENSE": 35
+        },
+        "MYTHIC": {
+          "HEALTH": 50,
+          "DEFENSE": 50
+        },
+        "DIVINE": {
+          "HEALTH": 70,
+          "DEFENSE": 70
+        }
+      },
+      "stoneItemId": "SADAN_BROOCH",
+      "stoneDisplayName": "Sadan's Brooch",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/sadan_brooch",
+      "stoneGlint": false,
+      "requiredMiningLevel": 25,
+      "flavorLines": [
+        "§8§oVery original..."
+      ],
+      "bonusTitle": "§9Empowered Bonus",
+      "bonusLoreLines": [
+        "§7Grants §a+10 Mending §7while in",
+        "§7 §cDungeons§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Empowered §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oVery original...",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        "",
+        "§9Empowered Bonus",
+        "§7Grants §a+10 Mending §7while in",
+        "§7 §cDungeons§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 25§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 400000.0
+    },
+    {
+      "enumName": "UNDEAD",
+      "id": "undead",
+      "displayName": "Undead",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 6,
+          "DEFENSE": 6,
+          "STRENGTH": 1,
+          "BONUS_ATTACK_SPEED": 1
+        },
+        "UNCOMMON": {
+          "HEALTH": 8,
+          "DEFENSE": 8,
+          "STRENGTH": 2,
+          "BONUS_ATTACK_SPEED": 2
+        },
+        "RARE": {
+          "HEALTH": 12,
+          "DEFENSE": 12,
+          "STRENGTH": 2,
+          "BONUS_ATTACK_SPEED": 3
+        },
+        "EPIC": {
+          "HEALTH": 18,
+          "DEFENSE": 18,
+          "STRENGTH": 3,
+          "BONUS_ATTACK_SPEED": 4
+        },
+        "LEGENDARY": {
+          "HEALTH": 25,
+          "DEFENSE": 25,
+          "STRENGTH": 5,
+          "BONUS_ATTACK_SPEED": 5
+        },
+        "MYTHIC": {
+          "HEALTH": 33,
+          "DEFENSE": 33,
+          "STRENGTH": 7,
+          "BONUS_ATTACK_SPEED": 6
+        },
+        "DIVINE": {
+          "HEALTH": 45,
+          "DEFENSE": 45,
+          "STRENGTH": 10,
+          "BONUS_ATTACK_SPEED": 7
+        }
+      },
+      "stoneItemId": "PREMIUM_FLESH",
+      "stoneDisplayName": "Premium Flesh",
+      "stoneRarity": "UNCOMMON",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/premium_flesh",
+      "stoneGlint": false,
+      "requiredMiningLevel": 16,
+      "flavorLines": [
+        "§8§oThe Zombie it came from was",
+        "§8§oprobably a great warrior before its",
+        "§8§odeath."
+      ],
+      "bonusTitle": "§9Undead Bonus",
+      "bonusLoreLines": [
+        "§7Take §c-2%  Damage §7from §2 Undead",
+        "§7mobs."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Undead §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oThe Zombie it came from was",
+        "§8§oprobably a great warrior before its",
+        "§8§odeath.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §c Strength",
+        " §e Attack Speed",
+        "",
+        "§9Undead Bonus",
+        "§7Take §c-2%  Damage §7from §2 Undead",
+        "§7mobs.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 16§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 25000.0
+    },
+    {
+      "enumName": "CUBIC",
+      "id": "cubic",
+      "displayName": "Cubic",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 5,
+          "STRENGTH": 3
+        },
+        "UNCOMMON": {
+          "HEALTH": 7,
+          "STRENGTH": 5
+        },
+        "RARE": {
+          "HEALTH": 10,
+          "STRENGTH": 7
+        },
+        "EPIC": {
+          "HEALTH": 15,
+          "STRENGTH": 10
+        },
+        "LEGENDARY": {
+          "HEALTH": 20,
+          "STRENGTH": 12
+        },
+        "MYTHIC": {
+          "HEALTH": 25,
+          "STRENGTH": 15
+        },
+        "DIVINE": {
+          "HEALTH": 30,
+          "STRENGTH": 18
+        }
+      },
+      "stoneItemId": "MOLTEN_CUBE",
+      "stoneDisplayName": "Molten Cube",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/molten_cube",
+      "stoneGlint": false,
+      "requiredMiningLevel": 20,
+      "flavorLines": [
+        "§8§oThe center of Magma Cubes is the",
+        "§8§ohottest part...also the hardest. Giant",
+        "§8§oones can even create stones like",
+        "§8§othis one."
+      ],
+      "bonusTitle": "§9Cubic Bonus",
+      "bonusLoreLines": [
+        "§7Take §c-2%  Damage §7from §4 Infernal",
+        "§7mobs."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Cubic §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oThe center of Magma Cubes is the",
+        "§8§ohottest part...also the hardest. Giant",
+        "§8§oones can even create stones like",
+        "§8§othis one.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §c Strength",
+        "",
+        "§9Cubic Bonus",
+        "§7Take §c-2%  Damage §7from §4 Infernal",
+        "§7mobs.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 20§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 50000.0
+    },
+    {
+      "enumName": "HYPER",
+      "id": "hyper",
+      "displayName": "Hyper",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 2,
+          "BONUS_ATTACK_SPEED": 2,
+          "SPEED": 1
+        },
+        "UNCOMMON": {
+          "STRENGTH": 4,
+          "BONUS_ATTACK_SPEED": 3,
+          "SPEED": 1
+        },
+        "RARE": {
+          "STRENGTH": 6,
+          "BONUS_ATTACK_SPEED": 4,
+          "SPEED": 2
+        },
+        "EPIC": {
+          "STRENGTH": 7,
+          "BONUS_ATTACK_SPEED": 5,
+          "SPEED": 2
+        },
+        "LEGENDARY": {
+          "STRENGTH": 10,
+          "BONUS_ATTACK_SPEED": 6,
+          "SPEED": 3
+        },
+        "MYTHIC": {
+          "STRENGTH": 12,
+          "BONUS_ATTACK_SPEED": 7,
+          "SPEED": 3
+        },
+        "DIVINE": {
+          "STRENGTH": 14,
+          "BONUS_ATTACK_SPEED": 8,
+          "SPEED": 4
+        }
+      },
+      "stoneItemId": "ENDSTONE_GEODE",
+      "stoneDisplayName": "End Stone Geode",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/endstone_geode",
+      "stoneGlint": false,
+      "requiredMiningLevel": 14,
+      "flavorLines": [],
+      "bonusTitle": "§9Hyper Bonus",
+      "bonusLoreLines": [
+        "§7Grants §f+5 Speed §7for §a5s §7after",
+        "§7using a §6Transmission §7ability."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Hyper §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §e Attack Speed",
+        " §f Speed",
+        "",
+        "§9Hyper Bonus",
+        "§7Grants §f+5 Speed §7for §a5s §7after",
+        "§7using a §6Transmission §7ability.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 14§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 100000.0
+    },
+    {
+      "enumName": "RIDICULOUS",
+      "id": "ridiculous",
+      "displayName": "Ridiculous",
+      "kind": "STONE",
+      "category": "HELMET",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 10,
+          "DEFENSE": 10,
+          "CRIT_CHANCE": 1
+        },
+        "UNCOMMON": {
+          "HEALTH": 15,
+          "DEFENSE": 15,
+          "CRIT_CHANCE": 2
+        },
+        "RARE": {
+          "HEALTH": 20,
+          "DEFENSE": 20,
+          "CRIT_CHANCE": 3
+        },
+        "EPIC": {
+          "HEALTH": 25,
+          "DEFENSE": 25,
+          "CRIT_CHANCE": 4
+        },
+        "LEGENDARY": {
+          "HEALTH": 35,
+          "DEFENSE": 35,
+          "CRIT_CHANCE": 5
+        },
+        "MYTHIC": {
+          "HEALTH": 50,
+          "DEFENSE": 50,
+          "CRIT_CHANCE": 6
+        },
+        "DIVINE": {
+          "HEALTH": 70,
+          "DEFENSE": 70,
+          "CRIT_CHANCE": 7
+        }
+      },
+      "stoneItemId": "RED_NOSE",
+      "stoneDisplayName": "Red Nose",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/red_nose",
+      "stoneGlint": false,
+      "requiredMiningLevel": 17,
+      "flavorLines": [
+        "§8§oBonzo never wears it in the",
+        "§8§opresence of other Necromancers."
+      ],
+      "bonusTitle": "§9Ridiculous Bonus",
+      "bonusLoreLines": [
+        "§e§lSNEAK§7: Fart, granting §a+30 Defense",
+        "§7and §b+50 Mana §7for §a5s§7, but inflicts",
+        "§9-20%  Crit Chance §7for §a20s§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Ridiculous §7reforge when",
+        "§7combined with a §cHelmet§7.",
+        "",
+        "§8§oBonzo never wears it in the",
+        "§8§opresence of other Necromancers.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §9 Crit Chance",
+        "",
+        "§9Ridiculous Bonus",
+        "§e§lSNEAK§7: Fart, granting §a+30 Defense",
+        "§7and §b+50 Mana §7for §a5s§7, but inflicts",
+        "§9-20%  Crit Chance §7for §a20s§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 17§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 50000.0
+    },
+    {
+      "enumName": "CANDIED",
+      "id": "candied",
+      "displayName": "Candied",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 1,
+          "DEFENSE": 1
+        },
+        "UNCOMMON": {
+          "HEALTH": 2,
+          "DEFENSE": 1
+        },
+        "RARE": {
+          "HEALTH": 4,
+          "DEFENSE": 2
+        },
+        "EPIC": {
+          "HEALTH": 6,
+          "DEFENSE": 3
+        },
+        "LEGENDARY": {
+          "HEALTH": 8,
+          "DEFENSE": 4
+        },
+        "MYTHIC": {
+          "HEALTH": 10,
+          "DEFENSE": 5
+        },
+        "DIVINE": {
+          "HEALTH": 12,
+          "DEFENSE": 6
+        }
+      },
+      "stoneItemId": "CANDY_CORN",
+      "stoneDisplayName": "Candy Corn",
+      "stoneRarity": "UNCOMMON",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/candy_corn",
+      "stoneGlint": false,
+      "requiredMiningLevel": 0,
+      "flavorLines": [],
+      "bonusTitle": "§9Candied Bonus",
+      "bonusLoreLines": [
+        "§7Mobs are §a1%§7 more likely to drop",
+        "§7candy during the §6Spooky Festival§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Candied §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        "",
+        "§9Candied Bonus",
+        "§7Mobs are §a1%§7 more likely to drop",
+        "§7candy during the §6Spooky Festival§7.",
+        "",
+        "§eRight-click to view rarity scaling!"
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 20000.0
+    },
+    {
+      "enumName": "SUBMERGED",
+      "id": "submerged",
+      "displayName": "Submerged",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "CRIT_CHANCE": 2
+        },
+        "UNCOMMON": {
+          "CRIT_CHANCE": 4
+        },
+        "RARE": {
+          "CRIT_CHANCE": 6
+        },
+        "EPIC": {
+          "CRIT_CHANCE": 8
+        },
+        "LEGENDARY": {
+          "CRIT_CHANCE": 10
+        },
+        "MYTHIC": {
+          "CRIT_CHANCE": 12
+        },
+        "DIVINE": {
+          "CRIT_CHANCE": 14
+        }
+      },
+      "stoneItemId": "DEEP_SEA_ORB",
+      "stoneDisplayName": "Deep Sea Orb",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/deep_sea_orb",
+      "stoneGlint": false,
+      "requiredMiningLevel": 0,
+      "flavorLines": [
+        "§8§oThe smell of the deep sea attracts",
+        "§8§osea monsters."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Submerged §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§8§oThe smell of the deep sea attracts",
+        "§8§osea monsters.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §9 Crit Chance",
+        " §b Fishing Speed",
+        " §3 Sea Creature Chance",
+        "",
+        "§eRight-click to view rarity scaling!"
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 4500000.0
+    },
+    {
+      "enumName": "FESTIVE",
+      "id": "festive",
+      "displayName": "Festive",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "INTELLIGENCE": 5
+        },
+        "UNCOMMON": {
+          "INTELLIGENCE": 10
+        },
+        "RARE": {
+          "INTELLIGENCE": 15
+        },
+        "EPIC": {
+          "INTELLIGENCE": 20
+        },
+        "LEGENDARY": {
+          "INTELLIGENCE": 25
+        },
+        "MYTHIC": {
+          "INTELLIGENCE": 30
+        },
+        "DIVINE": {
+          "INTELLIGENCE": 35
+        }
+      },
+      "stoneItemId": "FROZEN_BAUBLE",
+      "stoneDisplayName": "Frozen Bauble",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/frozen_bauble",
+      "stoneGlint": false,
+      "requiredMiningLevel": 20,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Festive §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §b Intelligence",
+        " §b Fishing Speed",
+        " §3 Sea Creature Chance",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 20§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 800000.0
+    },
+    {
+      "enumName": "SUNNY",
+      "id": "sunny",
+      "displayName": "Sunny",
+      "kind": "STONE",
+      "category": "ARMOR",
+      "stats": {
+        "COMMON": {
+          "SPEED": 2
+        },
+        "UNCOMMON": {
+          "SPEED": 3
+        },
+        "RARE": {
+          "SPEED": 4
+        },
+        "EPIC": {
+          "SPEED": 6
+        },
+        "LEGENDARY": {
+          "SPEED": 8
+        },
+        "MYTHIC": {
+          "SPEED": 10
+        },
+        "DIVINE": {
+          "SPEED": 12
+        }
+      },
+      "stoneItemId": "SUNSTONE",
+      "stoneDisplayName": "Sunstone",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/sunstone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 11,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Sunny §7reforge when",
+        "§7combined with §cArmor§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §f Speed",
+        " §3☯ Farming Wisdom",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 11§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 80000.0
+    },
+    {
+      "enumName": "GREATER_SPOOK",
+      "id": "greater_spook",
+      "displayName": "Greater Spook",
+      "kind": "STONE",
+      "category": "ARMOR_OR_EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "FEAR": 1
+        },
+        "UNCOMMON": {
+          "FEAR": 2
+        },
+        "RARE": {
+          "FEAR": 3
+        },
+        "EPIC": {
+          "FEAR": 4
+        },
+        "LEGENDARY": {
+          "FEAR": 5
+        },
+        "MYTHIC": {
+          "FEAR": 6
+        },
+        "DIVINE": {
+          "FEAR": 7
+        }
+      },
+      "stoneItemId": "BOO_STONE",
+      "stoneDisplayName": "Boo Stone",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/boo_stone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 0,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Greater Spook §7reforge",
+        "§7when combined with §5Great Spook",
+        "§7armor and equipment.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §5 Fear",
+        "",
+        "§eRight-click to view rarity scaling!"
+      ],
+      "allowedItemIds": [
+        "GREAT_SPOOK_HELMET",
+        "GREAT_SPOOK_CHESTPLATE",
+        "GREAT_SPOOK_LEGGINGS",
+        "GREAT_SPOOK_BOOTS",
+        "GREAT_SPOOK_BELT",
+        "GREAT_SPOOK_CLOAK",
+        "GREAT_SPOOK_NECKLACE",
+        "GREAT_SPOOK_GLOVES"
+      ],
+      "bazaarPrice": 200000.0
+    },
+    {
+      "enumName": "STRENGTHENED",
+      "id": "strengthened",
+      "displayName": "Strengthened",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "DEFENSE": 3,
+          "STRENGTH": 2
+        },
+        "UNCOMMON": {
+          "DEFENSE": 4,
+          "STRENGTH": 3
+        },
+        "RARE": {
+          "DEFENSE": 5,
+          "STRENGTH": 4
+        },
+        "EPIC": {
+          "DEFENSE": 6,
+          "STRENGTH": 5
+        },
+        "LEGENDARY": {
+          "DEFENSE": 8,
+          "STRENGTH": 6
+        },
+        "MYTHIC": {
+          "DEFENSE": 10,
+          "STRENGTH": 7
+        },
+        "DIVINE": {
+          "DEFENSE": 12,
+          "STRENGTH": 8
+        }
+      },
+      "stoneItemId": "SEARING_STONE",
+      "stoneDisplayName": "Searing Stone",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/searing_stone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [
+        "§8§oLegends say this stone will never",
+        "§8§ocease glowing."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Strengthened §7reforge",
+        "§7when combined with §9Equipment§7.",
+        "",
+        "§8§oLegends say this stone will never",
+        "§8§ocease glowing.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §a Defense",
+        " §c Strength",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1200000.0
+    },
+    {
+      "enumName": "WAXED",
+      "id": "waxed",
+      "displayName": "Waxed",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 5,
+          "CRIT_CHANCE": 2
+        },
+        "UNCOMMON": {
+          "HEALTH": 6,
+          "CRIT_CHANCE": 3
+        },
+        "RARE": {
+          "HEALTH": 8,
+          "CRIT_CHANCE": 4
+        },
+        "EPIC": {
+          "HEALTH": 10,
+          "CRIT_CHANCE": 5
+        },
+        "LEGENDARY": {
+          "HEALTH": 12,
+          "CRIT_CHANCE": 6
+        },
+        "MYTHIC": {
+          "HEALTH": 15,
+          "CRIT_CHANCE": 7
+        },
+        "DIVINE": {
+          "HEALTH": 20,
+          "CRIT_CHANCE": 8
+        }
+      },
+      "stoneItemId": "BLAZE_WAX",
+      "stoneDisplayName": "Blaze Wax",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/blaze_wax",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [
+        "§8§oUsed by some Master Blacksmiths to",
+        "§8§oinfuse equipments with an immense",
+        "§8§opower. It's also a great replacement",
+        "§8§ofor butter."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Waxed §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§8§oUsed by some Master Blacksmiths to",
+        "§8§oinfuse equipments with an immense",
+        "§8§opower. It's also a great replacement",
+        "§8§ofor butter.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §9 Crit Chance",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 400000.0
+    },
+    {
+      "enumName": "FORTIFIED",
+      "id": "fortified",
+      "displayName": "Fortified",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "DEFENSE": 12
+        },
+        "UNCOMMON": {
+          "DEFENSE": 14
+        },
+        "RARE": {
+          "DEFENSE": 17
+        },
+        "EPIC": {
+          "DEFENSE": 20
+        },
+        "LEGENDARY": {
+          "DEFENSE": 25
+        },
+        "MYTHIC": {
+          "DEFENSE": 30
+        },
+        "DIVINE": {
+          "DEFENSE": 35
+        }
+      },
+      "stoneItemId": "METEOR_SHARD",
+      "stoneDisplayName": "Meteor Chunk",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/meteor_shard",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [
+        "§8§oA very strange find once found",
+        "§8§oinside the carcass of a Ghast. It",
+        "§8§oseems like they enjoy a snack that",
+        "§8§ois out of this world from time to time."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Fortified §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§8§oA very strange find once found",
+        "§8§oinside the carcass of a Ghast. It",
+        "§8§oseems like they enjoy a snack that",
+        "§8§ois out of this world from time to time.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §a Defense",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 150000.0
+    },
+    {
+      "enumName": "GLISTENING",
+      "id": "glistening",
+      "displayName": "Glistening",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "TRUE_DEFENSE": 2,
+          "INTELLIGENCE": 5
+        },
+        "UNCOMMON": {
+          "TRUE_DEFENSE": 2.5,
+          "INTELLIGENCE": 6
+        },
+        "RARE": {
+          "TRUE_DEFENSE": 3,
+          "INTELLIGENCE": 8
+        },
+        "EPIC": {
+          "TRUE_DEFENSE": 3.5,
+          "INTELLIGENCE": 10
+        },
+        "LEGENDARY": {
+          "TRUE_DEFENSE": 4,
+          "INTELLIGENCE": 12
+        },
+        "MYTHIC": {
+          "TRUE_DEFENSE": 4.5,
+          "INTELLIGENCE": 15
+        },
+        "DIVINE": {
+          "TRUE_DEFENSE": 5,
+          "INTELLIGENCE": 18
+        }
+      },
+      "stoneItemId": "SHINY_PRISM",
+      "stoneDisplayName": "Shiny Prism",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/shiny_prism",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [
+        "§8§oNo matter the angle you look at it,",
+        "§8§oyou still won't find love."
+      ],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Glistening §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§8§oNo matter the angle you look at it,",
+        "§8§oyou still won't find love.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §f True Defense",
+        " §b Intelligence",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 250000.0
+    },
+    {
+      "enumName": "BLOOD_SOAKED",
+      "id": "blood_soaked",
+      "displayName": "Blood-Soaked",
+      "kind": "STONE",
+      "category": "CLOAK",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 6,
+          "DEFENSE": 1,
+          "VITALITY": 1
+        },
+        "UNCOMMON": {
+          "HEALTH": 8,
+          "DEFENSE": 2,
+          "VITALITY": 1
+        },
+        "RARE": {
+          "HEALTH": 8,
+          "DEFENSE": 3,
+          "VITALITY": 2
+        },
+        "EPIC": {
+          "HEALTH": 9,
+          "DEFENSE": 4,
+          "VITALITY": 2
+        },
+        "LEGENDARY": {
+          "HEALTH": 10,
+          "DEFENSE": 5,
+          "VITALITY": 3
+        },
+        "MYTHIC": {
+          "HEALTH": 12,
+          "DEFENSE": 6,
+          "VITALITY": 3
+        },
+        "DIVINE": {
+          "HEALTH": 14,
+          "DEFENSE": 7,
+          "VITALITY": 4
+        }
+      },
+      "stoneItemId": "PRESUMED_GALLON_OF_RED_PAINT",
+      "stoneDisplayName": "Presumed Gallon of Red Paint",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/presumed_gallon_of_red",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [
+        "§8§oNot sure if paint."
+      ],
+      "bonusTitle": "§9Blood-Soaked Bonus",
+      "bonusLoreLines": [
+        "§7Adds §d+1 Level §7to your §9Life Steal§7,",
+        "§9Drain§7, and §9Vampirism §7enchantments."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Blood-Soaked §7reforge",
+        "§7when combined with a §9Cloak§7.",
+        "",
+        "§8§oNot sure if paint.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §a Defense",
+        " §4 Vitality",
+        "",
+        "§9Blood-Soaked Bonus",
+        "§7Adds §d+1 Level §7to your §9Life Steal§7,",
+        "§9Drain§7, and §9Vampirism §7enchantments.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 1500000.0
+    },
+    {
+      "enumName": "BLOODSHOT",
+      "id": "bloodshot",
+      "displayName": "Bloodshot",
+      "kind": "STONE",
+      "category": "BELT",
+      "stats": {
+        "COMMON": {
+          "STRENGTH": 1,
+          "CRIT_CHANCE": 1,
+          "CRIT_DAMAGE": 1
+        },
+        "UNCOMMON": {
+          "STRENGTH": 2,
+          "CRIT_CHANCE": 2,
+          "CRIT_DAMAGE": 2
+        },
+        "RARE": {
+          "STRENGTH": 3,
+          "CRIT_CHANCE": 3,
+          "CRIT_DAMAGE": 3
+        },
+        "EPIC": {
+          "STRENGTH": 4,
+          "CRIT_CHANCE": 4,
+          "CRIT_DAMAGE": 4
+        },
+        "LEGENDARY": {
+          "STRENGTH": 5,
+          "CRIT_CHANCE": 5,
+          "CRIT_DAMAGE": 5
+        },
+        "MYTHIC": {
+          "STRENGTH": 6,
+          "CRIT_CHANCE": 6,
+          "CRIT_DAMAGE": 6
+        },
+        "DIVINE": {
+          "STRENGTH": 7,
+          "CRIT_CHANCE": 7,
+          "CRIT_DAMAGE": 7
+        }
+      },
+      "stoneItemId": "SHRIVELED_CORNEA",
+      "stoneDisplayName": "Shriveled Cornea",
+      "stoneRarity": "LEGENDARY",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/shriveled_cornea",
+      "stoneGlint": false,
+      "requiredMiningLevel": 26,
+      "flavorLines": [],
+      "bonusTitle": "§9Bloodshot Bonus",
+      "bonusLoreLines": [
+        "§7When killing an enemy, you have a",
+        "§a2.5%§7 chance to cocoon them!",
+        "§7Cocooned enemies will quickly hatch,",
+        "§7and can be killed again.",
+        "§8(Cannot trigger in Dungeons, Kuudra,",
+        "§8or on Bosses)."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Bloodshot §7reforge when",
+        "§7combined with a §9Belt§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Strength",
+        " §9 Crit Chance",
+        " §9 Crit Damage",
+        "",
+        "§9Bloodshot Bonus",
+        "§7When killing an enemy, you have a",
+        "§a2.5%§7 chance to cocoon them!",
+        "§7Cocooned enemies will quickly hatch,",
+        "§7and can be killed again.",
+        "§8(Cannot trigger in Dungeons, Kuudra,",
+        "§8or on Bosses).",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 26§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 8000000.0
+    },
+    {
+      "enumName": "BLAZING",
+      "id": "blazing",
+      "displayName": "Blazing",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEAT_RESISTANCE": 1
+        },
+        "UNCOMMON": {
+          "HEAT_RESISTANCE": 1
+        },
+        "RARE": {
+          "HEAT_RESISTANCE": 2
+        },
+        "EPIC": {
+          "HEAT_RESISTANCE": 2
+        },
+        "LEGENDARY": {
+          "HEAT_RESISTANCE": 3
+        },
+        "MYTHIC": {
+          "HEAT_RESISTANCE": 3
+        },
+        "DIVINE": {
+          "HEAT_RESISTANCE": 4
+        }
+      },
+      "stoneItemId": "BLAZEN_SPHERE",
+      "stoneDisplayName": "Blazen Sphere",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/blazen_sphere",
+      "stoneGlint": false,
+      "requiredMiningLevel": 27,
+      "flavorLines": [],
+      "bonusTitle": "§9Blazing Bonus",
+      "bonusLoreLines": [
+        "§7For every §c1♨ Heat§7, you are §a0.05%",
+        "§7more likely to find §6Worms§7."
+      ],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Blazing §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §6 Mining Fortune",
+        " §c Heat Resistance",
+        "",
+        "§9Blazing Bonus",
+        "§7For every §c1♨ Heat§7, you are §a0.05%",
+        "§7more likely to find §6Worms§7.",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 27§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 900000.0
+    },
+    {
+      "enumName": "BLOOMING",
+      "id": "blooming",
+      "displayName": "Blooming",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "SPEED": 4
+        },
+        "UNCOMMON": {
+          "SPEED": 4
+        },
+        "RARE": {
+          "SPEED": 5
+        },
+        "EPIC": {
+          "SPEED": 5
+        },
+        "LEGENDARY": {
+          "SPEED": 6
+        },
+        "MYTHIC": {
+          "SPEED": 6
+        },
+        "DIVINE": {
+          "SPEED": 7
+        }
+      },
+      "stoneItemId": "FLOWERING_BOUQUET",
+      "stoneDisplayName": "Flowering Bouquet",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/flowering_bouquet",
+      "stoneGlint": false,
+      "requiredMiningLevel": 13,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Blooming §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §6 Farming Fortune",
+        " §f Speed",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 13§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 150000.0
+    },
+    {
+      "enumName": "ROOTED",
+      "id": "rooted",
+      "displayName": "Rooted",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "HEALTH": 2
+        },
+        "UNCOMMON": {
+          "HEALTH": 5
+        },
+        "RARE": {
+          "HEALTH": 8
+        },
+        "EPIC": {
+          "HEALTH": 11
+        },
+        "LEGENDARY": {
+          "HEALTH": 14
+        },
+        "MYTHIC": {
+          "HEALTH": 17
+        },
+        "DIVINE": {
+          "HEALTH": 20
+        }
+      },
+      "stoneItemId": "BURROWING_SPORES",
+      "stoneDisplayName": "Burrowing Spores",
+      "stoneRarity": "EPIC",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/burrowing_spores",
+      "stoneGlint": false,
+      "requiredMiningLevel": 24,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Rooted §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §c Health",
+        " §6 Farming Fortune",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 24§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 3500000.0
+    },
+    {
+      "enumName": "LUNAR",
+      "id": "lunar",
+      "displayName": "Lunar",
+      "kind": "STONE",
+      "category": "EQUIPMENT",
+      "stats": {
+        "COMMON": {
+          "SPEED": 1
+        },
+        "UNCOMMON": {
+          "SPEED": 1
+        },
+        "RARE": {
+          "SPEED": 2
+        },
+        "EPIC": {
+          "SPEED": 2
+        },
+        "LEGENDARY": {
+          "SPEED": 3
+        },
+        "MYTHIC": {
+          "SPEED": 4
+        },
+        "DIVINE": {
+          "SPEED": 5
+        }
+      },
+      "stoneItemId": "MOONSTONE",
+      "stoneDisplayName": "Moonstone",
+      "stoneRarity": "RARE",
+      "stoneItemModel": "hypixel_skyblock:item/reforge_stones/moonstone",
+      "stoneGlint": false,
+      "requiredMiningLevel": 11,
+      "flavorLines": [],
+      "bonusTitle": null,
+      "bonusLoreLines": [],
+      "stoneItemLore": [
+        "§8Reforge Stone",
+        "§8Combinable in Anvil",
+        "",
+        "§7Applies the §9Lunar §7reforge when",
+        "§7combined with §9Equipment§7.",
+        "",
+        "§7Grants the following stats that scale",
+        "§7with the item's rarity:",
+        " §f Speed",
+        " §3☯ Farming Wisdom",
+        "",
+        "§eRight-click to view rarity scaling!",
+        "",
+        "§4❣ §cRequires §aMining Skill 11§c."
+      ],
+      "allowedItemIds": [],
+      "bazaarPrice": 80000.0
+    }
+  ]
+}

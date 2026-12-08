@@ -259,8 +259,9 @@ public final class MenuIcons {
     }
 
     public static Component statBonusLine(Stat stat, double value) {
+        String sign = value >= 0.0 ? "+" : "";
         return line(
-                text("+" + formatStatNumber(value) + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor())
+                text(sign + formatStatNumber(value) + stat.getIcon() + " " + stat.getDisplayName(), stat.getColor())
         );
     }
 
