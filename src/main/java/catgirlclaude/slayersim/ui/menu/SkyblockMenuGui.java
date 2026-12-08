@@ -2,15 +2,13 @@ package catgirlclaude.slayersim.ui.menu;
 
 import catgirlclaude.slayersim.collection.CollectionDef;
 import catgirlclaude.slayersim.collection.CollectionRegistry;
-import catgirlclaude.slayersim.combat.CombatXpManager;
-import catgirlclaude.slayersim.crafting.CarpentryManager;
 import catgirlclaude.slayersim.crafting.RecipeRegistry;
 import catgirlclaude.slayersim.crafting.SkyblockRecipe;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.slayer.SlayerType;
-import catgirlclaude.slayersim.stats.SkillType;
+import catgirlclaude.slayersim.stats.SkillRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -474,24 +472,11 @@ public final class SkyblockMenuGui {
     }
 
     public static int computeSkyblockXp(SkyblockProfile profile) {
-        int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
-        int xp = 0;
-        for (int lvl = 1; lvl <= combatLevel; lvl++) {
-            if (lvl <= 10) {
-                xp += 5;
-            } else if (lvl <= 25) {
-                xp += 10;
-            } else if (lvl <= 50) {
-                xp += 20;
-            } else {
-                xp += 30;
-            }
-        }
+        int xp = SkillRewards.computeTotalSkyblockXp(profile);
         for (SlayerType type : SlayerType.values()) {
             int slayerLvl = Math.clamp(profile.getSlayerLevel(type), 0, SLAYER_CUMULATIVE_SB_XP.length - 1);
             xp += SLAYER_CUMULATIVE_SB_XP[slayerLvl];
         }
-        xp += CarpentryManager.computeTotalSkyblockXp(profile.getSkillLevel(SkillType.CARPENTRY));
         if (!profile.getCollectionStorage().getAmountsView().isEmpty()) {
             CollectionRegistry.loadDefaults();
             for (CollectionDef def : CollectionRegistry.allRegular()) {

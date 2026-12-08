@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.ui.menu;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.DungeonFloor;
+import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
@@ -363,9 +364,15 @@ public final class CentauriSkillsGui {
                         MenuIcons.plain("Click to add XP!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
+            int oldLevel = profile.getSkillLevel(skill);
             profile.addSkillXp(skill, xpDelta);
-            StatPipeline.invalidate(p.getUUID());
-            playFeedback(p, 1.25f);
+            int newLevel = profile.getSkillLevel(skill);
+            if (newLevel > oldLevel) {
+                SkillLevelUpNotifier.onSkillLevelUp(p, profile, skill, oldLevel, newLevel);
+            } else {
+                StatPipeline.invalidate(p.getUUID());
+                playFeedback(p, 1.25f);
+            }
             openSkillDetail(p, skill);
         });
     }

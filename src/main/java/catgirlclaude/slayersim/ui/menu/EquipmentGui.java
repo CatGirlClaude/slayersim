@@ -359,7 +359,7 @@ public final class EquipmentGui {
                 lore.add(rawStatLine(SkyblockIcons.MINING_SPREAD, "Mining Spread", "0", ChatFormatting.DARK_AQUA));
                 lore.add(rawStatLine(SkyblockIcons.GEMSTONE_SPREAD, "Gemstone Spread", "0", ChatFormatting.DARK_AQUA));
                 lore.add(rawStatLine(SkyblockIcons.PRISTINE, "Pristine", "0", ChatFormatting.DARK_PURPLE));
-                lore.add(rawStatLine(SkyblockIcons.MINING_FORTUNE, "Mining Fortune", "0", ChatFormatting.GOLD));
+                lore.add(MenuIcons.statLine(Stat.MINING_FORTUNE, stats.get(Stat.MINING_FORTUNE)));
             }
             case FARMING -> {
                 lore.add(MenuIcons.plain("Stats that influence how many drops", ChatFormatting.GRAY));
@@ -368,14 +368,14 @@ public final class EquipmentGui {
                 lore.add(Component.empty());
                 lore.add(rawStatLine(SkyblockIcons.BONUS_PEST_CHANCE, "Bonus Pest Chance", "0%", ChatFormatting.DARK_GREEN));
                 lore.add(rawStatLine(SkyblockIcons.OVERBLOOM, "Overbloom", "0", ChatFormatting.GREEN));
-                lore.add(rawStatLine(SkyblockIcons.FARMING_FORTUNE, "Farming Fortune", "0", ChatFormatting.GOLD));
+                lore.add(MenuIcons.statLine(Stat.FARMING_FORTUNE, stats.get(Stat.FARMING_FORTUNE)));
             }
             case FORAGING -> {
                 lore.add(MenuIcons.plain("Stat that includes how many drops", ChatFormatting.GRAY));
                 lore.add(MenuIcons.plain("you receive when foraging.", ChatFormatting.GRAY));
                 lore.add(Component.empty());
                 lore.add(rawStatLine(SkyblockIcons.SWEEP, "Sweep", "0", ChatFormatting.DARK_GREEN));
-                lore.add(rawStatLine(SkyblockIcons.FORAGING_FORTUNE, "Foraging Fortune", "0", ChatFormatting.GOLD));
+                lore.add(MenuIcons.statLine(Stat.FORAGING_FORTUNE, stats.get(Stat.FORAGING_FORTUNE)));
                 lore.add(rawStatLine(SkyblockIcons.TIMBER, "Timber", "0%", ChatFormatting.DARK_RED));
             }
             case FISHING -> {
@@ -387,7 +387,7 @@ public final class EquipmentGui {
                 lore.add(rawStatLine(SkyblockIcons.SEA_CREATURE_CHANCE, "Sea Creature Chance", "20%", ChatFormatting.DARK_AQUA));
                 lore.add(rawStatLine(SkyblockIcons.DOUBLE_HOOK_CHANCE, "Double Hook Chance", "0%", ChatFormatting.BLUE));
                 lore.add(rawStatLine(SkyblockIcons.TROPHY_CHANCE, "Trophy Chance", "0%", ChatFormatting.GOLD));
-                lore.add(rawStatLine(SkyblockIcons.TREASURE_CHANCE, "Treasure Chance", "0%", ChatFormatting.GOLD));
+                lore.add(MenuIcons.statLine(Stat.TREASURE_CHANCE, stats.get(Stat.TREASURE_CHANCE)));
             }
             case MISC -> {
                 lore.add(MenuIcons.plain("Stats that augment various aspects", ChatFormatting.GRAY));
@@ -409,8 +409,8 @@ public final class EquipmentGui {
                 lore.add(MenuIcons.plain("get for doing so.", ChatFormatting.GRAY));
                 lore.add(Component.empty());
                 lore.add(rawStatLine(SkyblockIcons.PULL, "Pull", "0", ChatFormatting.AQUA));
-                lore.add(rawStatLine(SkyblockIcons.HUNTING_FORTUNE, "Hunting Fortune", "0", ChatFormatting.LIGHT_PURPLE));
-                lore.add(rawStatLine(SkyblockIcons.HEART_EXCLAMATION, "Charm Chance", "0%", ChatFormatting.AQUA));
+                lore.add(MenuIcons.statLine(Stat.HUNTING_FORTUNE, stats.get(Stat.HUNTING_FORTUNE)));
+                lore.add(MenuIcons.statLine(Stat.CHARM_CHANCE, stats.get(Stat.CHARM_CHANCE)));
             }
             case WISDOM -> {
                 lore.add(MenuIcons.line(
@@ -651,6 +651,32 @@ public final class EquipmentGui {
         if (category == StatsCategory.WISDOM) {
             return List.of(
                     simpleStatCard(Items.STONE_SWORD, Stat.COMBAT_WISDOM, stats.get(Stat.COMBAT_WISDOM), "Multiplies Combat XP gained.")
+            );
+        }
+        if (category == StatsCategory.MINING) {
+            return List.of(
+                    simpleStatCard(Items.STONE_PICKAXE, Stat.MINING_FORTUNE, stats.get(Stat.MINING_FORTUNE), "Increases chance for multiple ore drops.")
+            );
+        }
+        if (category == StatsCategory.FARMING) {
+            return List.of(
+                    simpleStatCard(Items.GOLDEN_HOE, Stat.FARMING_FORTUNE, stats.get(Stat.FARMING_FORTUNE), "Increases chance for multiple crop drops.")
+            );
+        }
+        if (category == StatsCategory.FORAGING) {
+            return List.of(
+                    simpleStatCard(Items.JUNGLE_SAPLING, Stat.FORAGING_FORTUNE, stats.get(Stat.FORAGING_FORTUNE), "Increases chance for multiple log drops.")
+            );
+        }
+        if (category == StatsCategory.FISHING) {
+            return List.of(
+                    simpleStatCard(Items.FISHING_ROD, Stat.TREASURE_CHANCE, stats.get(Stat.TREASURE_CHANCE), "Increases chance to catch treasure while fishing.")
+            );
+        }
+        if (category == StatsCategory.HUNTING) {
+            return List.of(
+                    simpleStatCard(Items.LEAD, Stat.HUNTING_FORTUNE, stats.get(Stat.HUNTING_FORTUNE), "Increases shards gained from hunting."),
+                    simpleStatCard(Items.HEART_OF_THE_SEA, Stat.CHARM_CHANCE, stats.get(Stat.CHARM_CHANCE), "Increases chance to charm hunted mobs.")
             );
         }
         return List.of(MenuIcons.button(category.icon, category.title, category.color,

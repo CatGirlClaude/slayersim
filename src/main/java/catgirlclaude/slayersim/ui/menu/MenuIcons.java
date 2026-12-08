@@ -51,6 +51,7 @@ public final class MenuIcons {
     public static final String TEX_TRICK_OR_TREAT_BAG = "140cc900e59791c8a87bcb4fc312c534384278ae9bb1486abe871430a7b333de";
     public static final String TEX_RECOMBOBULATOR = "57ccd36dc8f72adcb1f8c8e61ee82cd96ead140cf2a16a1366be9b5a8e3cc3fc";
     public static final String TEX_DUNGEONEERING = "9b56895b9659896ad647f58599238af532d46db9c1b0389b8bbeb70999dab33d";
+    public static final String TEX_CATACOMBS = "17b8ef7e8e0af19399cc32485f2ee47b2bb4d5802c71b3021f4d5d6b5f3afe03";
     public static final String TEX_SLAYER_ICON = "738c687dd8887c509d55865ebb62ab6087ef743e9425cd5dc6b4c7b93b747ff2";
     public static final String TEX_AUTOPET = "c316a8b96cb9aeea5140dd936c6ebb964efcbfd71ae217d9f70888efb14e7c0";
     public static final String TEX_LEARN_POWER = "71e1f6162db42245639609f728a4e134ed7bd7de3c15a7792d219a6e2a9db";
