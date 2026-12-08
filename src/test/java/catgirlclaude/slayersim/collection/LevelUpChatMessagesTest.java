@@ -216,6 +216,14 @@ class LevelUpChatMessagesTest {
         assertEquals(550_000.0, SkillLevelUpNotifier.getCoinsRewardForLevel(SkillType.COMBAT, 37), 1e-6);
         assertEquals(1_000_000.0, SkillLevelUpNotifier.getCoinsRewardForLevel(SkillType.COMBAT, 45), 1e-6);
         assertEquals(1_000_000.0, SkillLevelUpNotifier.getCoinsRewardForLevel(SkillType.COMBAT, 60), 1e-6);
+
+        // Verify Combat Magic Find brackets (0.1/0.2/0.3/0.4/0.5 per level, total 20.0 at Combat 60)
+        assertEquals(0.1, SkillLevelUpNotifier.getCombatMagicFindForLevel(10), 1e-6);
+        assertEquals(0.2, SkillLevelUpNotifier.getCombatMagicFindForLevel(20), 1e-6);
+        assertEquals(0.3, SkillLevelUpNotifier.getCombatMagicFindForLevel(25), 1e-6);
+        assertEquals(0.4, SkillLevelUpNotifier.getCombatMagicFindForLevel(35), 1e-6);
+        assertEquals(0.5, SkillLevelUpNotifier.getCombatMagicFindForLevel(45), 1e-6);
+        assertEquals(20.0, SkillLevelUpNotifier.sumCombatMagicFind(0, 60), 1e-6);
     }
 
     @Test
@@ -276,13 +284,21 @@ class LevelUpChatMessagesTest {
         assertTrue(runecrafting.contains("  REWARD"));
         assertTrue(runecrafting.contains("    Access to Level 5 Runes"));
 
-        List<String> social = plainLines(SkillLevelUpNotifier.buildLevelUpMessages(SkillType.SOCIAL, 4, 5));
-        assertTrue(social.contains("  REWARD"));
-        assertTrue(social.contains("    +1,000 Coins"));
+        List<String> social5 = plainLines(SkillLevelUpNotifier.buildLevelUpMessages(SkillType.SOCIAL, 4, 5));
+        assertTrue(social5.contains("  REWARDS"));
+        assertTrue(social5.contains("    Ability to purchase Island NPCs from Amelia"));
+        assertTrue(social5.contains("    +1,000 Coins"));
+
+        List<String> social11 = plainLines(SkillLevelUpNotifier.buildLevelUpMessages(SkillType.SOCIAL, 10, 11));
+        assertTrue(social11.contains("  REWARD"));
+        assertTrue(social11.contains("    +10,000 Coins"));
 
         List<String> dungeoneering = plainLines(SkillLevelUpNotifier.buildLevelUpMessages(SkillType.DUNGEONEERING, 0, 1));
-        assertTrue(dungeoneering.contains("  REWARD"));
-        assertTrue(dungeoneering.contains("    Dungeon Stat Boost"));
+        assertTrue(dungeoneering.contains("  REWARDS"));
+        assertTrue(dungeoneering.contains("    +2" + SkyblockIcons.HEALTH + " Health"));
+        assertTrue(dungeoneering.contains("    Increases the base stats of your dungeon items and healing in dungeons by 10"
+                + SkyblockIcons.ARROW_RIGHT + "15% while in The Catacombs."));
+        assertTrue(dungeoneering.contains("    +20 SkyBlock XP"));
     }
 
     private static List<String> plainLines(List<Component> components) {
