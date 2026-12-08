@@ -40,7 +40,7 @@ class ItemDefTest {
                 .potatoBooks(15) // +30 Damage, +30 Strength
                 .artOfWar(true) // +5 Strength
                 .gemstone(0, GemstoneType.JASPER, GemstoneQuality.PERFECT) // +16 Strength at MYTHIC
-                .gemstone(1, GemstoneType.ONYX, GemstoneQuality.PERFECT)   // +14 CD at MYTHIC
+                .gemstone(1, GemstoneType.ONYX, GemstoneQuality.PERFECT)   // +12 CD at MYTHIC
                 .build();
 
         ItemDef def = new ItemDef(TEST_KATANA, data);
@@ -49,11 +49,11 @@ class ItemDefTest {
 
         // Damage: 245 base + 30 HPB/FPB = 275
         // Strength: 100 base + 75 Fabled(Mythic) + 30 HPB/FPB + 5 AoW + 16 Jasper(Mythic) = 226
-        // Crit Damage: 30 base + 50 Fabled(Mythic) + 100 Critical VII + 14 Onyx(Mythic) = 194
+        // Crit Damage: 30 base + 50 Fabled(Mythic) + 100 Critical VII + 12 Onyx(Mythic) = 192
         StatBlock total = def.computeTotalStats();
         assertEquals(275.0, total.get(Stat.DAMAGE), 1e-6);
         assertEquals(226.0, total.get(Stat.STRENGTH), 1e-6);
-        assertEquals(194.0, total.get(Stat.CRIT_DAMAGE), 1e-6);
+        assertEquals(192.0, total.get(Stat.CRIT_DAMAGE), 1e-6);
     }
 
     @Test

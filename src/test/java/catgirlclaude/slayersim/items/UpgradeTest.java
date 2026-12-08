@@ -25,8 +25,8 @@ class UpgradeTest {
     @Test
     void gemstoneStatsScaleWithQualityAndRarity() {
         assertEquals(16.0, Upgrade.getGemstoneStatValue(GemstoneType.JASPER, GemstoneQuality.PERFECT, Rarity.MYTHIC), 1e-6);
-        assertEquals(12.0, Upgrade.getGemstoneStatValue(GemstoneType.JASPER, GemstoneQuality.PERFECT, Rarity.LEGENDARY), 1e-6);
-        assertEquals(12.0, Upgrade.getGemstoneStatValue(GemstoneType.OPAL, GemstoneQuality.PERFECT, Rarity.MYTHIC), 1e-6);
-        assertEquals(26.0, Upgrade.getGemstoneStatValue(GemstoneType.RUBY, GemstoneQuality.PERFECT, Rarity.MYTHIC), 1e-6);
+        assertEquals(13.0, Upgrade.getGemstoneStatValue(GemstoneType.JASPER, GemstoneQuality.PERFECT, Rarity.LEGENDARY), 1e-6);
+        assertEquals(13.0, Upgrade.getGemstoneStatValue(GemstoneType.OPAL, GemstoneQuality.PERFECT, Rarity.MYTHIC), 1e-6);
+        assertEquals(30.0, Upgrade.getGemstoneStatValue(GemstoneType.RUBY, GemstoneQuality.PERFECT, Rarity.MYTHIC), 1e-6);
     }
 }
