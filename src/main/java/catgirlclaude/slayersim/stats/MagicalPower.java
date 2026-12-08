@@ -1,6 +1,7 @@
 package catgirlclaude.slayersim.stats;
 
 import catgirlclaude.slayersim.data.AccessoryBag;
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Rarity;
 
 import java.util.Collection;
@@ -137,12 +138,22 @@ public final class MagicalPower {
      * Computes the full Thaumaturgy contribution (Power Stone + Unique Bonus + Tuning Points).
      */
     public static StatBlock computeTotalThaumaturgyStats(AccessoryBag bag) {
+        return computeTotalThaumaturgyStats(bag, null);
+    }
+
+    /**
+     * Computes the full Thaumaturgy contribution (Power Stone + Unique Bonus + Tuning Points),
+     * gating the selected {@link PowerStone} behind its Combat Skill requirement when {@code profile != null}.
+     */
+    public static StatBlock computeTotalThaumaturgyStats(AccessoryBag bag, SkyblockProfile profile) {
         if (bag == null) {
             return StatBlock.empty();
         }
         int mp = computeEffectiveMp(bag);
         PowerStone stone = PowerStone.fromId(bag.getSelectedPowerStone());
-        StatBlock powerStats = stone.computeStats(mp);
+        StatBlock powerStats = (profile == null || stone.meetsRequirement(profile))
+                ? stone.computeStats(mp)
+                : StatBlock.empty();
         StatBlock tuningStats = computeTuningStats(bag.getTuningPoints(), getMaxTuningPoints(mp));
         return powerStats.add(tuningStats);
     }

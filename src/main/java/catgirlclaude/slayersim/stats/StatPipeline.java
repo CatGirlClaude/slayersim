@@ -50,7 +50,7 @@ public final class StatPipeline {
             if (carpentryLevel > 0) {
                 acc.addFlat(Stat.HEALTH, CarpentryManager.getHealthBonusForLevel(carpentryLevel), "Carpentry Skill");
             }
-            StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag());
+            StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag(), profile);
             acc.addBlock(thaumaturgy, "Thaumaturgy");
         });
 
@@ -58,14 +58,49 @@ public final class StatPipeline {
         registerSource((player, profile, acc) -> {
             ItemStack mainHand = player.getItemInHand(InteractionHand.MAIN_HAND);
             ItemDef heldDef = ItemRegistry.resolve(mainHand);
-            if (heldDef != null && !heldDef.item().getCategory().isArmor()) {
-                acc.addBlock(heldDef.computeTotalStats(), "Held:" + heldDef.item().getSkyblockId());
+
+            List<ItemDef> armorDefs = new ArrayList<>(4);
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                armorDefs.add(ItemRegistry.resolve(player.getItemBySlot(slot)));
             }
 
-            int renownedPieces = 0;
-            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                ItemDef armorDef = ItemRegistry.resolve(player.getItemBySlot(slot));
-                if (armorDef != null && armorDef.item().getCategory().isArmor()) {
+            EquipmentStorage eqStorage = profile.getEquipmentStorage();
+            List<ItemDef> equipmentDefs = new ArrayList<>(EquipmentStorage.EQUIPMENT_SLOTS);
+            for (EquipmentStorage.EquipmentSlotType eqType : EquipmentStorage.EquipmentSlotType.values()) {
+                equipmentDefs.add(ItemRegistry.resolve(eqStorage.getEquipment(eqType)));
+            }
+
+            contributeItemStats(profile, heldDef, armorDefs, equipmentDefs, acc);
+
+            long tick = player.level().getServer().getTickCount();
+            PlayerBuffManager.contributeToStats(player.getUUID(), tick, acc);
+        });
+    }
+
+    /**
+     * Contributes stats and reforge bonuses for held weapon/tool, worn armor, and equipment,
+     * omitting any item whose {@link catgirlclaude.slayersim.items.ItemRequirement}s are unmet.
+     * Reforge apply-only Mining Skill requirements do not restrict using already-reforged items.
+     */
+    public static void contributeItemStats(
+            SkyblockProfile profile,
+            ItemDef heldDef,
+            List<ItemDef> armorDefs,
+            List<ItemDef> equipmentDefs,
+            Accumulator acc
+    ) {
+        if (heldDef != null
+                && !heldDef.item().getCategory().isArmor()
+                && heldDef.meetsRequirements(profile)) {
+            acc.addBlock(heldDef.computeTotalStats(), "Held:" + heldDef.item().getSkyblockId());
+        }
+
+        int renownedPieces = 0;
+        if (armorDefs != null) {
+            for (ItemDef armorDef : armorDefs) {
+                if (armorDef != null
+                        && armorDef.item().getCategory().isArmor()
+                        && armorDef.meetsRequirements(profile)) {
                     acc.addBlock(armorDef.computeTotalStats(), "Armor:" + armorDef.item().getSkyblockId());
                     Reforge reforge = armorDef.getReforge();
                     if (reforge == Reforge.RENOWNED) {
@@ -75,31 +110,25 @@ public final class StatPipeline {
                     }
                 }
             }
+        }
 
-            if (renownedPieces > 0) {
-                double factor = Math.pow(1.01, renownedPieces);
-                for (Stat stat : Stat.values()) {
-                    acc.addMultiplicative(stat, factor, "Reforge:Renowned");
-                }
-            }
-
-            // 4 SkyBlock Equipment slots (Necklace, Cloak, Belt, Gloves)
-            EquipmentStorage eqStorage = profile.getEquipmentStorage();
-            for (EquipmentStorage.EquipmentSlotType eqType : EquipmentStorage.EquipmentSlotType.values()) {
-                ItemDef eqDef = ItemRegistry.resolve(eqStorage.getEquipment(eqType));
-                if (eqDef != null) {
+        if (equipmentDefs != null) {
+            for (ItemDef eqDef : equipmentDefs) {
+                if (eqDef != null && eqDef.meetsRequirements(profile)) {
                     acc.addBlock(eqDef.computeTotalStats(), "Equipment:" + eqDef.item().getSkyblockId());
                     if (eqDef.getReforge() == Reforge.RENOWNED) {
-                        for (Stat stat : Stat.values()) {
-                            acc.addMultiplicative(stat, 1.01, "Reforge:Renowned");
-                        }
+                        renownedPieces++;
                     }
                 }
             }
+        }
 
-            long tick = player.level().getServer().getTickCount();
-            PlayerBuffManager.contributeToStats(player.getUUID(), tick, acc);
-        });
+        if (renownedPieces > 0) {
+            double factor = Math.pow(1.01, renownedPieces);
+            for (Stat stat : Stat.values()) {
+                acc.addMultiplicative(stat, factor, "Reforge:Renowned");
+            }
+        }
     }
 
     private StatPipeline() {

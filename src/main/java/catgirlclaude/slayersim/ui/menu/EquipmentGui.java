@@ -6,6 +6,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -242,6 +243,10 @@ public final class EquipmentGui {
             p.getInventory().setItem(invIndex, previous);
             profile.markDirty();
             StatPipeline.invalidate(p.getUUID());
+            ItemRequirement unmet = def.firstUnmetRequirement(profile);
+            if (unmet != null) {
+                ItemRequirement.notifyCannotUse(p, unmet);
+            }
             open(p);
         });
 

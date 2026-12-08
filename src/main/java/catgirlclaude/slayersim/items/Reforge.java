@@ -1,5 +1,7 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -18,7 +20,7 @@ import java.util.stream.Collectors;
  */
 public enum Reforge {
     // Melee Weapons
-    WITHERED("withered", "Withered", ItemCategory::isMeleeWeapon,
+    WITHERED("withered", "Withered", 30, ItemCategory::isMeleeWeapon,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text("Grants ", ChatFormatting.GRAY),
@@ -37,7 +39,7 @@ public enum Reforge {
                     block(Stat.STRENGTH, 170)
             )),
 
-    FABLED("fabled", "Fabled", ItemCategory::isMeleeWeapon,
+    FABLED("fabled", "Fabled", 22, ItemCategory::isMeleeWeapon,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text(SkyblockIcons.CRIT_DAMAGE + " Crits ", ChatFormatting.BLUE),
@@ -59,7 +61,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 75).set(Stat.CRIT_DAMAGE, 50).build()
             )),
 
-    HEROIC("heroic", "Heroic", ItemCategory::isWeapon,
+    HEROIC("heroic", "Heroic", 0, ItemCategory::isWeapon,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 15).set(Stat.BONUS_ATTACK_SPEED, 1).set(Stat.INTELLIGENCE, 40).build(),
@@ -70,7 +72,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 50).set(Stat.BONUS_ATTACK_SPEED, 7).set(Stat.INTELLIGENCE, 125).build()
             )),
 
-    SPICY("spicy", "Spicy", ItemCategory::isMeleeWeapon,
+    SPICY("spicy", "Spicy", 0, ItemCategory::isMeleeWeapon,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_CHANCE, 1).set(Stat.CRIT_DAMAGE, 25).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
@@ -82,7 +84,7 @@ public enum Reforge {
             )),
 
     // Bows
-    SPIRITUAL("spiritual", "Spiritual", ItemCategory::isBow,
+    SPIRITUAL("spiritual", "Spiritual", 24, ItemCategory::isBow,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text("Killing an enemy has a ", ChatFormatting.GRAY),
@@ -104,7 +106,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 38).set(Stat.CRIT_CHANCE, 14).set(Stat.CRIT_DAMAGE, 75).build()
             )),
 
-    PRECISE("precise", "Precise", ItemCategory::isBow,
+    PRECISE("precise", "Precise", 22, ItemCategory::isBow,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text("Deal ", ChatFormatting.GRAY),
@@ -122,7 +124,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 34).set(Stat.CRIT_CHANCE, 15).set(Stat.CRIT_DAMAGE, 70).build()
             )),
 
-    RAPID("rapid", "Rapid", ItemCategory::isBow,
+    RAPID("rapid", "Rapid", 0, ItemCategory::isBow,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 2).set(Stat.CRIT_DAMAGE, 35).set(Stat.BONUS_ATTACK_SPEED, 1).build(),
@@ -133,7 +135,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 12).set(Stat.CRIT_DAMAGE, 90).set(Stat.BONUS_ATTACK_SPEED, 5).build()
             )),
 
-    HASTY("hasty", "Hasty", ItemCategory::isBow,
+    HASTY("hasty", "Hasty", 0, ItemCategory::isBow,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 20).build(),
@@ -144,7 +146,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.STRENGTH, 20).set(Stat.CRIT_CHANCE, 55).build()
             )),
 
-    UNREAL("unreal", "Unreal", ItemCategory::isBow,
+    UNREAL("unreal", "Unreal", 0, ItemCategory::isBow,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.STRENGTH, 3).set(Stat.CRIT_CHANCE, 8).set(Stat.CRIT_DAMAGE, 5).build(),
@@ -156,7 +158,7 @@ public enum Reforge {
             )),
 
     // Armor
-    ANCIENT("ancient", "Ancient", ItemCategory::isArmor,
+    ANCIENT("ancient", "Ancient", 30, ItemCategory::isArmor,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text("Grants ", ChatFormatting.GRAY),
@@ -177,7 +179,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.HEALTH, 30).set(Stat.DEFENSE, 30).set(Stat.STRENGTH, 20).set(Stat.CRIT_CHANCE, 8).set(Stat.INTELLIGENCE, 30).build()
             )),
 
-    RENOWNED("renowned", "Renowned", ItemCategory::isArmor,
+    RENOWNED("renowned", "Renowned", 25, ItemCategory::isArmor,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text("Increases all ", ChatFormatting.GRAY),
@@ -196,7 +198,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.HEALTH, 10).set(Stat.DEFENSE, 10).set(Stat.STRENGTH, 12).set(Stat.SPEED, 1).set(Stat.INTELLIGENCE, 12).set(Stat.CRIT_CHANCE, 12).set(Stat.CRIT_DAMAGE, 12).set(Stat.BONUS_ATTACK_SPEED, 5).build()
             )),
 
-    NECROTIC("necrotic", "Necrotic", ItemCategory::isArmor,
+    NECROTIC("necrotic", "Necrotic", 19, ItemCategory::isArmor,
             List.of(),
             table(
                     block(Stat.INTELLIGENCE, 30),
@@ -207,7 +209,7 @@ public enum Reforge {
                     block(Stat.INTELLIGENCE, 200)
             )),
 
-    LOVING("loving", "Loving", cat -> cat == ItemCategory.CHESTPLATE,
+    LOVING("loving", "Loving", 21, cat -> cat == ItemCategory.CHESTPLATE,
             List.of(
                     MenuIcons.line(
                             MenuIcons.text("Grants ", ChatFormatting.GRAY),
@@ -225,7 +227,7 @@ public enum Reforge {
             )),
 
     // Equipment
-    STRENGTHENED("strengthened", "Strengthened", ItemCategory::isEquipment,
+    STRENGTHENED("strengthened", "Strengthened", 24, ItemCategory::isEquipment,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.DEFENSE, 3).set(Stat.STRENGTH, 2).build(),
@@ -236,7 +238,7 @@ public enum Reforge {
                     StatBlock.builder().set(Stat.DEFENSE, 10).set(Stat.STRENGTH, 7).build()
             )),
 
-    WAXED("waxed", "Waxed", ItemCategory::isEquipment,
+    WAXED("waxed", "Waxed", 24, ItemCategory::isEquipment,
             List.of(),
             table(
                     StatBlock.builder().set(Stat.HEALTH, 5).set(Stat.CRIT_CHANCE, 2).build(),
@@ -249,6 +251,7 @@ public enum Reforge {
 
     private final String id;
     private final String displayName;
+    private final int requiredMiningLevel;
     private final Predicate<ItemCategory> applicablePredicate;
     private final List<Component> bonusLoreLines;
     private final Map<Rarity, StatBlock> statsByRarity;
@@ -256,12 +259,14 @@ public enum Reforge {
     Reforge(
             String id,
             String displayName,
+            int requiredMiningLevel,
             Predicate<ItemCategory> applicablePredicate,
             List<Component> bonusLoreLines,
             Map<Rarity, StatBlock> statsByRarity
     ) {
         this.id = id;
         this.displayName = displayName;
+        this.requiredMiningLevel = requiredMiningLevel;
         this.applicablePredicate = applicablePredicate;
         this.bonusLoreLines = bonusLoreLines == null ? List.of() : List.copyOf(bonusLoreLines);
         this.statsByRarity = statsByRarity;
@@ -273,6 +278,23 @@ public enum Reforge {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public int getRequiredMiningLevel() {
+        return requiredMiningLevel;
+    }
+
+    /**
+     * Mining Skill requirement enforced strictly when applying this reforge (e.g., via The Hex),
+     * never when using an already-reforged item.
+     */
+    public ItemRequirement getApplyRequirement() {
+        return requiredMiningLevel > 0 ? ItemRequirement.skill(SkillType.MINING, requiredMiningLevel) : null;
+    }
+
+    public boolean canBeAppliedBy(SkyblockProfile profile) {
+        ItemRequirement req = getApplyRequirement();
+        return req == null || req.isMet(profile);
     }
 
     public List<Component> getBonusLoreLines() {

@@ -2,6 +2,8 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.items.utility.ArrowSwapperItem;
 import catgirlclaude.slayersim.stats.PowerStone;
+import catgirlclaude.slayersim.stats.SkillType;
+import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.ChatFormatting;
@@ -385,13 +387,16 @@ final class MentionedItems {
         lore.add(Component.empty());
         lore.add(MenuIcons.plain("Unique Power Bonus:", ChatFormatting.GRAY));
         lore.addAll(uniqueBonusLines);
-        lore.add(Component.empty());
-        lore.add(MenuIcons.line(
-                MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
-                MenuIcons.text("Requires ", ChatFormatting.RED),
-                MenuIcons.text("Combat Skill " + combatReq, ChatFormatting.GREEN),
-                MenuIcons.text(".", ChatFormatting.RED)
-        ));
+
+        List<Component> requirementLore = List.of(
+                MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires ", ChatFormatting.RED),
+                        MenuIcons.text("Combat Skill " + combatReq, ChatFormatting.GREEN),
+                        MenuIcons.text(".", ChatFormatting.RED)
+                )
+        );
+        List<ItemRequirement> requirements = List.of(ItemRequirement.skill(SkillType.COMBAT, combatReq));
 
         Identifier itemModel = Identifier.fromNamespaceAndPath(
                 "hypixel_skyblock", "item/power_stones/" + id.toLowerCase(Locale.ROOT));
@@ -406,7 +411,11 @@ final class MentionedItems {
                 false,
                 skullHash,
                 itemModel,
+                StatBlock.empty(),
+                List.of(),
                 lore,
+                requirementLore,
+                requirements,
                 true
         ));
     }

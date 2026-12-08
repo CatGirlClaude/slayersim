@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 
@@ -119,5 +120,17 @@ public record ItemDef(SkyblockItem item, ItemData data) {
     public double getManaCostMultiplier() {
         int ultWiseLevel = data.getEnchantLevel(Enchant.ULTIMATE_WISE);
         return Enchant.getUltimateWiseManaMultiplier(ultWiseLevel);
+    }
+
+    public List<ItemRequirement> getRequirements() {
+        return item.getRequirements(data);
+    }
+
+    public boolean meetsRequirements(SkyblockProfile profile) {
+        return ItemRequirement.areMet(getRequirements(), profile);
+    }
+
+    public ItemRequirement firstUnmetRequirement(SkyblockProfile profile) {
+        return ItemRequirement.firstUnmet(getRequirements(), profile);
     }
 }

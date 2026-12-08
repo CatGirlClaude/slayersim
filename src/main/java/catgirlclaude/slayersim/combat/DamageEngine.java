@@ -7,6 +7,7 @@ import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.WeaponItem;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
@@ -285,12 +286,18 @@ public final class DamageEngine {
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
 
         ItemDef heldDef = ItemRegistry.resolve(attacker.getItemInHand(InteractionHand.MAIN_HAND));
-        double weaponDamage = stats.get(Stat.DAMAGE) > 0.0
-                ? stats.get(Stat.DAMAGE)
-                : Math.max(0.0, vanillaAmount);
+        ItemRequirement unmetHeldReq = heldDef != null ? heldDef.firstUnmetRequirement(profile) : null;
+        boolean heldUsable = heldDef == null || unmetHeldReq == null;
+        if (unmetHeldReq != null) {
+            ItemRequirement.notifyCannotUse(attacker, unmetHeldReq);
+        }
+
+        double weaponDamage = !heldUsable
+                ? 0.0
+                : (stats.get(Stat.DAMAGE) > 0.0 ? stats.get(Stat.DAMAGE) : Math.max(0.0, vanillaAmount));
 
         double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
-        if (heldDef != null) {
+        if (heldDef != null && heldUsable) {
             ItemData data = heldDef.data();
             if (heldDef.item() instanceof WeaponItem weaponItem) {
                 additiveBonus += weaponItem.getBonusAdditiveDamagePercent(attacker, target, data);
@@ -310,7 +317,7 @@ public final class DamageEngine {
 
         mobState.setInvulnerableUntilTick(now + computeInvulnerabilityTicks(stats.get(Stat.BONUS_ATTACK_SPEED)));
         DamageResult result = applyPlayerHitToMob(attacker, target, level, stats, profile, mobState, ctx);
-        if (heldDef != null) {
+        if (heldDef != null && heldUsable) {
             ItemData data = heldDef.data();
             if (heldDef.item() instanceof WeaponItem weaponItem) {
                 weaponItem.onMeleeHit(attacker, target, data, result);
@@ -351,7 +358,9 @@ public final class DamageEngine {
         StatBlock stats = StatPipeline.getStats(shooter);
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
 
-        double weaponDamage = stats.get(Stat.DAMAGE) + (arrowType != null ? arrowType.getBonusDamage() : 0.0);
+        boolean bowUsable = bowDef == null || bowDef.meetsRequirements(profile);
+        double weaponDamage = (bowUsable ? stats.get(Stat.DAMAGE) : 0.0)
+                + (arrowType != null ? arrowType.getBonusDamage() : 0.0);
         double extraCritChance = arrowType != null ? arrowType.getBonusCritChance() : 0.0;
         StatBlock effectiveStats = extraCritChance > 0.0
                 ? stats.with(Stat.CRIT_CHANCE, stats.get(Stat.CRIT_CHANCE) + extraCritChance)
@@ -359,7 +368,7 @@ public final class DamageEngine {
 
         double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
         double multiplicative = Math.max(0.0, damageScale);
-        if (bowDef != null) {
+        if (bowDef != null && bowUsable) {
             ItemData data = bowDef.data();
             additiveBonus += Enchant.POWER.getPowerBonusPercent(data.getEnchantLevel(Enchant.POWER));
             additiveBonus += Enchant.SNIPE.getSnipeBonusPercent(data.getEnchantLevel(Enchant.SNIPE), distanceBlocks);

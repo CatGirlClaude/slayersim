@@ -25,6 +25,7 @@ public final class SimpleSkyblockItem implements SkyblockItem {
     private final List<Component> statBlockExtraLines;
     private final List<Component> extraLoreLines;
     private final List<Component> requirementLoreLines;
+    private final List<ItemRequirement> requirements;
     private final boolean stackable;
 
     public SimpleSkyblockItem(
@@ -40,7 +41,7 @@ public final class SimpleSkyblockItem implements SkyblockItem {
             boolean stackable
     ) {
         this(skyblockId, displayName, vanillaItem, baseRarity, category, categorySubtitle,
-                glint, skullTextureHash, null, StatBlock.empty(), List.of(), extraLoreLines, List.of(), stackable);
+                glint, skullTextureHash, null, StatBlock.empty(), List.of(), extraLoreLines, List.of(), List.of(), stackable);
     }
 
     public SimpleSkyblockItem(
@@ -57,7 +58,7 @@ public final class SimpleSkyblockItem implements SkyblockItem {
             boolean stackable
     ) {
         this(skyblockId, displayName, vanillaItem, baseRarity, category, categorySubtitle,
-                glint, skullTextureHash, itemModelId, StatBlock.empty(), List.of(), extraLoreLines, List.of(), stackable);
+                glint, skullTextureHash, itemModelId, StatBlock.empty(), List.of(), extraLoreLines, List.of(), List.of(), stackable);
     }
 
     public SimpleSkyblockItem(
@@ -76,6 +77,28 @@ public final class SimpleSkyblockItem implements SkyblockItem {
             List<Component> requirementLoreLines,
             boolean stackable
     ) {
+        this(skyblockId, displayName, vanillaItem, baseRarity, category, categorySubtitle,
+                glint, skullTextureHash, itemModelId, baseStats, statBlockExtraLines, extraLoreLines,
+                requirementLoreLines, List.of(), stackable);
+    }
+
+    public SimpleSkyblockItem(
+            String skyblockId,
+            String displayName,
+            Item vanillaItem,
+            Rarity baseRarity,
+            ItemCategory category,
+            String categorySubtitle,
+            boolean glint,
+            String skullTextureHash,
+            Identifier itemModelId,
+            StatBlock baseStats,
+            List<Component> statBlockExtraLines,
+            List<Component> extraLoreLines,
+            List<Component> requirementLoreLines,
+            List<ItemRequirement> requirements,
+            boolean stackable
+    ) {
         this.skyblockId = skyblockId;
         this.displayName = displayName;
         this.vanillaItem = vanillaItem;
@@ -89,6 +112,7 @@ public final class SimpleSkyblockItem implements SkyblockItem {
         this.statBlockExtraLines = statBlockExtraLines == null ? List.of() : List.copyOf(statBlockExtraLines);
         this.extraLoreLines = extraLoreLines == null ? List.of() : List.copyOf(extraLoreLines);
         this.requirementLoreLines = requirementLoreLines == null ? List.of() : List.copyOf(requirementLoreLines);
+        this.requirements = requirements == null ? List.of() : List.copyOf(requirements);
         this.stackable = stackable;
     }
 
@@ -160,5 +184,10 @@ public final class SimpleSkyblockItem implements SkyblockItem {
     @Override
     public List<Component> getRequirementLore(ItemData data) {
         return requirementLoreLines;
+    }
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return requirements;
     }
 }

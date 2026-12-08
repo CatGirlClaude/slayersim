@@ -167,6 +167,9 @@ public final class CentauriGui {
 
     public static void openSlayers(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
+        int zomLvl = profile.getSlayerLevel(SlayerType.ZOMBIE);
+        int spiLvl = profile.getSlayerLevel(SlayerType.SPIDER);
+        int wolfLvl = profile.getSlayerLevel(SlayerType.WOLF);
         int endLvl = profile.getSlayerLevel(SlayerType.ENDERMAN);
         int blazeLvl = profile.getSlayerLevel(SlayerType.BLAZE);
 
@@ -179,31 +182,13 @@ public final class CentauriGui {
                 List.of(MenuIcons.plain("Adjust Slayer XP and launch Slayer quests.", ChatFormatting.GRAY))
         ));
 
-        gui.setSlot(20, MenuIcons.button(
-                Items.ENDER_PEARL,
-                "Enderman Slayer XP",
-                ChatFormatting.DARK_PURPLE,
-                List.of(
-                        MenuIcons.kv("Slayer Level", endLvl + "/9", ChatFormatting.AQUA),
-                        MenuIcons.kv("Slayer XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(SlayerType.ENDERMAN)), ChatFormatting.LIGHT_PURPLE),
-                        Component.empty(),
-                        MenuIcons.plain("Left-Click: +10,000 XP", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Set Level 9", ChatFormatting.GOLD),
-                        MenuIcons.plain("Shift-Right: Reset to 0", ChatFormatting.RED)
-                )
-        ), (p, s, action) -> {
-            if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
-                profile.setSlayerXp(SlayerType.ENDERMAN, 0L);
-            } else if (action == ServerGui.ClickAction.RIGHT) {
-                profile.setSlayerXp(SlayerType.ENDERMAN, SlayerType.ENDERMAN.getXpForLevel(9));
-            } else {
-                profile.addSlayerXp(SlayerType.ENDERMAN, 10_000L);
-            }
-            MenuIcons.playClickSound(p);
-            openSlayers(p);
-        });
+        setSlayerControlSlot(gui, profile, 19, SlayerType.ZOMBIE, Items.ROTTEN_FLESH, ChatFormatting.DARK_GREEN, zomLvl);
+        setSlayerControlSlot(gui, profile, 20, SlayerType.SPIDER, Items.COBWEB, ChatFormatting.DARK_RED, spiLvl);
+        setSlayerControlSlot(gui, profile, 21, SlayerType.WOLF, Items.MUTTON, ChatFormatting.GREEN, wolfLvl);
+        setSlayerControlSlot(gui, profile, 23, SlayerType.ENDERMAN, Items.ENDER_PEARL, ChatFormatting.DARK_PURPLE, endLvl);
+        setSlayerControlSlot(gui, profile, 24, SlayerType.BLAZE, Items.BLAZE_POWDER, ChatFormatting.GOLD, blazeLvl);
 
-        gui.setSlot(22, MenuIcons.texturedHead(
+        gui.setSlot(31, MenuIcons.texturedHead(
                 MenuIcons.TEX_SLAYER_ICON,
                 "Maddox the Slayer",
                 ChatFormatting.DARK_PURPLE,
@@ -217,26 +202,38 @@ public final class CentauriGui {
             MaddoxGui.open(p);
         });
 
-        gui.setSlot(24, MenuIcons.button(
-                Items.BLAZE_POWDER,
-                "Blaze Slayer XP",
+        gui.setSlot(46, MenuIcons.button(
+                Items.NETHER_STAR,
+                "Max All Slayers",
                 ChatFormatting.GOLD,
                 List.of(
-                        MenuIcons.kv("Slayer Level", blazeLvl + "/9", ChatFormatting.AQUA),
-                        MenuIcons.kv("Slayer XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(SlayerType.BLAZE)), ChatFormatting.YELLOW),
+                        MenuIcons.plain("Sets all 5 Slayer types to Level 9.", ChatFormatting.GRAY),
                         Component.empty(),
-                        MenuIcons.plain("Left-Click: +10,000 XP", ChatFormatting.YELLOW),
-                        MenuIcons.plain("Right-Click: Set Level 9", ChatFormatting.GOLD),
-                        MenuIcons.plain("Shift-Right: Reset to 0", ChatFormatting.RED)
+                        MenuIcons.plain("Click to max all!", ChatFormatting.YELLOW)
                 )
-        ), (p, s, action) -> {
-            if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
-                profile.setSlayerXp(SlayerType.BLAZE, 0L);
-            } else if (action == ServerGui.ClickAction.RIGHT) {
-                profile.setSlayerXp(SlayerType.BLAZE, SlayerType.BLAZE.getXpForLevel(9));
-            } else {
-                profile.addSlayerXp(SlayerType.BLAZE, 10_000L);
+        ), (p, s, a) -> {
+            for (SlayerType type : SlayerType.values()) {
+                profile.setSlayerXp(type, type.getXpForLevel(9));
             }
+            StatPipeline.invalidate(p.getUUID());
+            MenuIcons.playClickSound(p);
+            openSlayers(p);
+        });
+
+        gui.setSlot(52, MenuIcons.button(
+                Items.REDSTONE_BLOCK,
+                "Reset All Slayers",
+                ChatFormatting.RED,
+                List.of(
+                        MenuIcons.plain("Resets all 5 Slayer types back to 0.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to reset all!", ChatFormatting.RED)
+                )
+        ), (p, s, a) -> {
+            for (SlayerType type : SlayerType.values()) {
+                profile.setSlayerXp(type, 0L);
+            }
+            StatPipeline.invalidate(p.getUUID());
             MenuIcons.playClickSound(p);
             openSlayers(p);
         });
@@ -244,6 +241,41 @@ public final class CentauriGui {
         MenuIcons.addNavigationRow(gui, 5, "Centauri", CentauriGui::open);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
+    }
+
+    private static void setSlayerControlSlot(
+            ServerGui gui,
+            SkyblockProfile profile,
+            int slot,
+            SlayerType type,
+            net.minecraft.world.item.Item icon,
+            ChatFormatting color,
+            int level
+    ) {
+        gui.setSlot(slot, MenuIcons.button(
+                icon,
+                type.getDisplayName() + " XP",
+                color,
+                List.of(
+                        MenuIcons.kv("Slayer Level", level + "/9", ChatFormatting.AQUA),
+                        MenuIcons.kv("Slayer XP", String.format(Locale.ROOT, "%,d", profile.getSlayerXp(type)), ChatFormatting.LIGHT_PURPLE),
+                        Component.empty(),
+                        MenuIcons.plain("Left-Click: +10,000 XP", ChatFormatting.YELLOW),
+                        MenuIcons.plain("Right-Click: Set Level 9", ChatFormatting.GOLD),
+                        MenuIcons.plain("Shift-Right: Reset to 0", ChatFormatting.RED)
+                )
+        ), (p, s, action) -> {
+            if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
+                profile.setSlayerXp(type, 0L);
+            } else if (action == ServerGui.ClickAction.RIGHT) {
+                profile.setSlayerXp(type, type.getXpForLevel(9));
+            } else {
+                profile.addSlayerXp(type, 10_000L);
+            }
+            StatPipeline.invalidate(p.getUUID());
+            MenuIcons.playClickSound(p);
+            openSlayers(p);
+        });
     }
 
     public static void openProfileTools(ServerPlayer player) {
@@ -407,6 +439,7 @@ public final class CentauriGui {
                     profile.setCollectionAmount(def.id(), Math.max(1L, def.getMaxAmountRequired()));
                 }
             }
+            StatPipeline.invalidate(p.getUUID());
             openProfileTools(p);
         });
 

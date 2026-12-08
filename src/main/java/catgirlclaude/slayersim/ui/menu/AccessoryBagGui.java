@@ -73,6 +73,7 @@ public final class AccessoryBagGui {
         for (int i = 0; i < DISPLAYED_POWERS.size() && i < POWER_SLOTS.length; i++) {
             PowerStone stone = DISPLAYED_POWERS.get(i);
             boolean selected = stone == activeStone;
+            boolean meetsReq = stone.meetsRequirement(profile);
             StatBlock preview = stone.computeScaledBaseStats(mp);
 
             List<Component> lore = new ArrayList<>();
@@ -93,11 +94,22 @@ public final class AccessoryBagGui {
                 lore.add(Component.empty());
                 lore.add(MenuIcons.kv("You have", String.format(Locale.ROOT, "%,d Accessory Power", mp), ChatFormatting.GOLD));
             }
+            if (stone.getRequiredCombatLevel() > 0 && !meetsReq) {
+                lore.add(Component.empty());
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires ", ChatFormatting.RED),
+                        MenuIcons.text("Combat Skill " + stone.getRequiredCombatLevel(), ChatFormatting.GREEN),
+                        MenuIcons.text(".", ChatFormatting.RED)
+                ));
+            }
             lore.add(Component.empty());
             if (stone == PowerStone.NONE) {
                 lore.add(selected
                         ? MenuIcons.plain("Power is selected!", ChatFormatting.GREEN)
                         : MenuIcons.plain("Click to select NO power!", ChatFormatting.YELLOW));
+            } else if (!meetsReq) {
+                lore.add(MenuIcons.plain("Requires Combat Skill " + stone.getRequiredCombatLevel() + "!", ChatFormatting.RED));
             } else {
                 lore.add(selected
                         ? MenuIcons.plain("Power is selected!", ChatFormatting.GREEN)
@@ -107,7 +119,7 @@ public final class AccessoryBagGui {
             Item item = selected ? Items.STAINED_GLASS_PANE.lime() : iconForPower(stone);
             ItemStack powerButton = MenuIcons.button(
                     item,
-                    MenuIcons.text(stone.getDisplayName(), ChatFormatting.GREEN),
+                    MenuIcons.text(stone.getDisplayName(), meetsReq ? ChatFormatting.GREEN : ChatFormatting.RED),
                     lore,
                     selected
             );
@@ -118,6 +130,15 @@ public final class AccessoryBagGui {
                 }
             }
             gui.setSlot(POWER_SLOTS[i], powerButton, (p, s, a) -> {
+                if (!stone.meetsRequirement(profile)) {
+                    MenuIcons.playErrorSound(p);
+                    p.sendSystemMessage(MenuIcons.plain(
+                            "You need Combat Skill " + stone.getRequiredCombatLevel()
+                                    + " to use the " + stone.getDisplayName() + " power!",
+                            ChatFormatting.RED
+                    ));
+                    return;
+                }
                 bag.setSelectedPowerStone(stone.getId());
                 profile.markDirty();
                 StatPipeline.invalidate(p.getUUID());

@@ -9,6 +9,9 @@ import java.util.Arrays;
  * Supported Slayer bosses in SlayerSim.
  */
 public enum SlayerType {
+    ZOMBIE("zombie", "Zombie Slayer", "Revenant Horror"),
+    SPIDER("spider", "Spider Slayer", "Tarantula Broodfather"),
+    WOLF("wolf", "Wolf Slayer", "Sven Packmaster"),
     ENDERMAN("enderman", "Enderman Slayer", "Voidgloom Seraph"),
     BLAZE("blaze", "Blaze Slayer", "Inferno Demonlord");
 
@@ -78,8 +81,11 @@ public enum SlayerType {
     }
 
     public static SlayerType fromId(String id) {
+        if (id == null) {
+            return null;
+        }
         for (SlayerType type : values()) {
-            if (type.id.equalsIgnoreCase(id)) {
+            if (type.id.equalsIgnoreCase(id) || type.name().equalsIgnoreCase(id)) {
                 return type;
             }
         }

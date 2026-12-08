@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.ui.menu;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
@@ -174,7 +175,26 @@ public final class CentauriSkillsGui {
         setXpAddButton(gui, profile, skill, 32, 1_000_000.0, "+1,000,000 XP");
         setXpAddButton(gui, profile, skill, 34, 10_000_000.0, "+10,000,000 XP");
 
-        // Row 4: Command hint for arbitrary exact XP / Level
+        // Row 4: Dungeon completions shortcut (for Dungeoneering) & Command hint for arbitrary exact XP / Level
+        if (skill == SkillType.DUNGEONEERING) {
+            gui.setSlot(38, MenuIcons.texturedHead(
+                    MenuIcons.TEX_DUNGEONEERING,
+                    "Catacombs Completions",
+                    ChatFormatting.RED,
+                    List.of(
+                            MenuIcons.plain("Toggle Catacombs & Master Mode", ChatFormatting.GRAY),
+                            MenuIcons.plain("floor completions for gear requirements.", ChatFormatting.GRAY),
+                            Component.empty(),
+                            MenuIcons.kv("Completed Floors", profile.getCompletedDungeonFloors().size() + "/" + DungeonFloor.values().length, ChatFormatting.AQUA),
+                            Component.empty(),
+                            MenuIcons.plain("Click to manage!", ChatFormatting.YELLOW)
+                    )
+            ), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openDungeonCompletions(p);
+            });
+        }
+
         gui.setSlot(40, MenuIcons.button(
                 Items.OAK_SIGN,
                 "Exact Level or XP Command",
@@ -188,6 +208,81 @@ public final class CentauriSkillsGui {
         ));
 
         MenuIcons.addNavigationRow(gui, 5, "Skills Manager", CentauriSkillsGui::open);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openDungeonCompletions(ServerPlayer player) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ServerGui gui = new ServerGui(6, Component.literal("Centauri - Catacombs Floors"));
+
+        gui.setSlot(4, MenuIcons.texturedHead(
+                MenuIcons.TEX_DUNGEONEERING,
+                "Catacombs Completions",
+                ChatFormatting.RED,
+                List.of(
+                        MenuIcons.plain("Toggle individual floor completions", ChatFormatting.GRAY),
+                        MenuIcons.plain("or complete all up to a floor.", ChatFormatting.GRAY)
+                )
+        ));
+
+        int[] floorSlots = {
+                10, 11, 12, 13, 14, 15, 16, 19,
+                21, 22, 23
+        };
+        DungeonFloor[] floors = DungeonFloor.values();
+        for (int i = 0; i < floors.length && i < floorSlots.length; i++) {
+            DungeonFloor floor = floors[i];
+            boolean completed = profile.hasCompletedDungeonFloor(floor);
+            gui.setSlot(floorSlots[i], MenuIcons.button(
+                    completed ? Items.STAINED_GLASS.lime() : Items.STAINED_GLASS.red(),
+                    MenuIcons.text(floor.getDisplayName() + " (" + floor.getCode() + ")",
+                            completed ? ChatFormatting.GREEN : ChatFormatting.RED),
+                    List.of(
+                            MenuIcons.kv("Status", completed ? "Completed" : "Incomplete",
+                                    completed ? ChatFormatting.GREEN : ChatFormatting.RED),
+                            Component.empty(),
+                            MenuIcons.plain("Left-Click: Toggle floor", ChatFormatting.YELLOW),
+                            MenuIcons.plain("Right-Click: Complete up to " + floor.getCode(), ChatFormatting.GOLD)
+                    ),
+                    completed
+            ), (p, s, action) -> {
+                if (action == ServerGui.ClickAction.RIGHT) {
+                    profile.setHighestCompletedDungeonFloor(floor);
+                } else {
+                    profile.setDungeonFloorCompleted(floor, !completed);
+                }
+                StatPipeline.invalidate(p.getUUID());
+                MenuIcons.playClickSound(p);
+                openDungeonCompletions(p);
+            });
+        }
+
+        gui.setSlot(46, MenuIcons.button(
+                Items.NETHER_STAR,
+                "Complete All Floors",
+                ChatFormatting.GOLD,
+                List.of(MenuIcons.plain("Marks every Catacombs & Master floor complete.", ChatFormatting.GRAY))
+        ), (p, s, a) -> {
+            profile.setHighestCompletedDungeonFloor(DungeonFloor.M7);
+            StatPipeline.invalidate(p.getUUID());
+            MenuIcons.playClickSound(p);
+            openDungeonCompletions(p);
+        });
+
+        gui.setSlot(52, MenuIcons.button(
+                Items.REDSTONE_BLOCK,
+                "Reset All Floors",
+                ChatFormatting.RED,
+                List.of(MenuIcons.plain("Clears all floor completions.", ChatFormatting.GRAY))
+        ), (p, s, a) -> {
+            profile.setHighestCompletedDungeonFloor(null);
+            StatPipeline.invalidate(p.getUUID());
+            MenuIcons.playClickSound(p);
+            openDungeonCompletions(p);
+        });
+
+        MenuIcons.addNavigationRow(gui, 5, "Dungeoneering", p -> openSkillDetail(p, SkillType.DUNGEONEERING));
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
     }

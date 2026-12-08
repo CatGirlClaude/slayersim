@@ -49,20 +49,23 @@ public final class MaddoxGui {
         ServerGui gui = new ServerGui(4, Component.literal("Slayer"));
 
         // Row 1 (slots 10..16): 6 Slayer bosses + slot 16 unreleased
+        int zomLvl = profile.getSlayerLevel(SlayerType.ZOMBIE);
         setBossCard(gui, 10, Items.ROTTEN_FLESH, "Revenant Horror",
                 SkyblockIcons.UNDEAD + " Undead", ChatFormatting.DARK_GREEN,
                 List.of("Abhorrent Zombie stuck between", "life and death for an eternity."),
-                "Zombie Slayer: LVL 0", "Click to view boss!", ChatFormatting.YELLOW, null);
+                "Zombie Slayer: LVL " + zomLvl, "Click to view boss!", ChatFormatting.YELLOW, null);
 
+        int spiLvl = profile.getSlayerLevel(SlayerType.SPIDER);
         setBossCard(gui, 11, Items.COBWEB, "Tarantula Broodfather",
                 SkyblockIcons.ARTHROPOD + " Arthropod", ChatFormatting.DARK_RED,
                 List.of("Monstrous Spider who poisons", "and devours its victims."),
-                "Spider Slayer: LVL 0", "Click to view boss!", ChatFormatting.YELLOW, null);
+                "Spider Slayer: LVL " + spiLvl, "Click to view boss!", ChatFormatting.YELLOW, null);
 
+        int wolfLvl = profile.getSlayerLevel(SlayerType.WOLF);
         setBossCard(gui, 12, Items.MUTTON, "Sven Packmaster",
                 SkyblockIcons.ANIMAL + " Animal", ChatFormatting.GREEN,
                 List.of("Rabid Wolf genetically modified", "by a famous mad scientist. Eats", "bones and flesh."),
-                "Wolf Slayer: LVL 0", "Click to view boss!", ChatFormatting.YELLOW, null);
+                "Wolf Slayer: LVL " + wolfLvl, "Click to view boss!", ChatFormatting.YELLOW, null);
 
         int endLvl = profile.getSlayerLevel(SlayerType.ENDERMAN);
         setBossCard(gui, 13, Items.ENDER_PEARL, "Voidgloom Seraph",
@@ -126,9 +129,9 @@ public final class MaddoxGui {
                 List.of(
                         MenuIcons.plain("Ultimate bragging rights", ChatFormatting.DARK_GRAY),
                         Component.empty(),
-                        MenuIcons.kv("Revenant Horror", "N/A", ChatFormatting.GRAY),
-                        MenuIcons.kv("Tarantula Broodfather", "N/A", ChatFormatting.GRAY),
-                        MenuIcons.kv("Sven Packmaster", "N/A", ChatFormatting.GRAY),
+                        MenuIcons.kv("Revenant Horror", String.format(Locale.ROOT, "%,d XP", profile.getSlayerXp(SlayerType.ZOMBIE)), ChatFormatting.GREEN),
+                        MenuIcons.kv("Tarantula Broodfather", String.format(Locale.ROOT, "%,d XP", profile.getSlayerXp(SlayerType.SPIDER)), ChatFormatting.GREEN),
+                        MenuIcons.kv("Sven Packmaster", String.format(Locale.ROOT, "%,d XP", profile.getSlayerXp(SlayerType.WOLF)), ChatFormatting.GREEN),
                         MenuIcons.kv("Voidgloom Seraph", String.format(Locale.ROOT, "%,d XP", profile.getSlayerXp(SlayerType.ENDERMAN)), ChatFormatting.GREEN),
                         MenuIcons.kv("Riftstalker Bloodfiend", "N/A", ChatFormatting.GRAY),
                         MenuIcons.kv("Inferno Demonlord", String.format(Locale.ROOT, "%,d XP", profile.getSlayerXp(SlayerType.BLAZE)), ChatFormatting.GREEN)

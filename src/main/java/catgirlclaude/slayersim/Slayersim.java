@@ -16,7 +16,9 @@ import catgirlclaude.slayersim.crafting.RecipeRegistry;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
+import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
 import catgirlclaude.slayersim.npc.NpcManager;
@@ -169,6 +171,7 @@ public class Slayersim implements ModInitializer {
             PlayerBuffManager.clearPlayer(player.getUUID());
             AbilityDispatcher.clearPlayer(player.getUUID());
             ShortbowManager.clearPlayer(player.getUUID());
+            ItemRequirement.clearPlayer(player.getUUID());
             NpcManager.clearPlayer(player.getUUID());
             ActionBarManager.clearPlayer(player.getUUID());
             ScoreboardManager.removePlayer(player);
@@ -178,6 +181,15 @@ public class Slayersim implements ModInitializer {
         ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) -> {
             if (SkyblockWorldScope.isActive() && entity instanceof ServerPlayer player) {
                 StatPipeline.invalidate(player.getUUID());
+                if (slot.isArmor() && !current.isEmpty()) {
+                    ItemDef def = ItemRegistry.resolve(current);
+                    if (def != null) {
+                        ItemRequirement unmet = def.firstUnmetRequirement(ProfileManager.getProfile(player));
+                        if (unmet != null) {
+                            ItemRequirement.notifyCannotUse(player, unmet);
+                        }
+                    }
+                }
             }
         });
 
@@ -223,6 +235,7 @@ public class Slayersim implements ModInitializer {
             PlayerBuffManager.clearAll();
             AbilityDispatcher.clearAll();
             ShortbowManager.clearAll();
+            ItemRequirement.clearAll();
             ActionBarManager.clearAll();
             ScoreboardManager.clearAll();
             TabListManager.clearAll();

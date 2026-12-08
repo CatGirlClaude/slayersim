@@ -4,9 +4,11 @@ import catgirlclaude.slayersim.items.AbilityItem;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WeaponItem;
+import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -129,6 +131,15 @@ public final class AtomsplitKatanaItem implements SkyblockItem, WeaponItem, Abil
                 ),
                 MenuIcons.plain("Endermen.", ChatFormatting.GRAY)
         );
+    }
+
+    private static final List<ItemRequirement> REQUIREMENTS = List.of(
+            ItemRequirement.slayer(SlayerType.ENDERMAN, 6)
+    );
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return REQUIREMENTS;
     }
 
     @Override

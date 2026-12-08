@@ -1,8 +1,10 @@
 package catgirlclaude.slayersim.items.armor;
 
+import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WearableItem;
@@ -226,6 +228,15 @@ public final class ShadowAssassinArmorItem implements SkyblockItem, WearableItem
         ));
         lines.add(MenuIcons.plain("(Strength resets after each run)", ChatFormatting.DARK_GRAY));
         return lines;
+    }
+
+    private static final List<ItemRequirement> REQUIREMENTS = List.of(
+            ItemRequirement.dungeonFloor(DungeonFloor.F5)
+    );
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return REQUIREMENTS;
     }
 
     @Override

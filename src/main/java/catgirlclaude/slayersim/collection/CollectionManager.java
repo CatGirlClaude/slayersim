@@ -61,6 +61,7 @@ public final class CollectionManager {
             }
             sendLevelUpBanner(player, def, oldTier, newTier);
         }
+        StatPipeline.invalidate(player.getUUID());
     }
 
     public static void setCollection(ServerPlayer player, String collectionId, long amount) {
@@ -73,6 +74,7 @@ public final class CollectionManager {
         }
         SkyblockProfile profile = ProfileManager.getProfile(player);
         profile.setCollectionAmount(def.id(), Math.max(0L, amount));
+        StatPipeline.invalidate(player.getUUID());
     }
 
     private static void grantTierRewards(ServerPlayer player, SkyblockProfile profile, CollectionTier tier) {

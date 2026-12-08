@@ -74,6 +74,10 @@ public interface SkyblockItem {
         return List.of();
     }
 
+    default List<ItemRequirement> getRequirements(ItemData data) {
+        return List.of();
+    }
+
     default StatBlock getExtraStats(ItemData data) {
         return StatBlock.empty();
     }

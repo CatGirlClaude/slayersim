@@ -1,5 +1,7 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.npc.NpcManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -160,6 +162,13 @@ public final class AbilityDispatcher {
         }
         LAST_TRIGGER_TICK.put(dedupKey, now);
 
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ItemRequirement unmet = def.firstUnmetRequirement(profile);
+        if (unmet != null) {
+            ItemRequirement.notifyCannotUse(player, unmet);
+            return true;
+        }
+
         String cdKey = player.getUUID() + ":" + def.item().getSkyblockId() + ":" + ability.name();
         Long readyAt = COOLDOWNS.get(cdKey);
         if (readyAt != null && now < readyAt) {
@@ -179,7 +188,6 @@ public final class AbilityDispatcher {
             return true;
         }
 
-        var profile = catgirlclaude.slayersim.data.ProfileManager.getProfile(player);
         if (profile.getSoulflow() < ability.soulflowCost()) {
             player.sendSystemMessage(Component.literal("NOT ENOUGH SOULFLOW!").withStyle(ChatFormatting.RED));
             return true;

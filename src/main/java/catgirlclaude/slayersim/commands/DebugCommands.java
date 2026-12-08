@@ -7,7 +7,9 @@ import catgirlclaude.slayersim.combat.CombatXpManager;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
+import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
@@ -58,6 +60,25 @@ public final class DebugCommands {
                     Arrays.stream(SkillType.values()).map(SkillType::getId),
                     builder
             );
+
+    private static final SuggestionProvider<CommandSourceStack> SLAYER_IDS = (ctx, builder) -> {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        ids.add("all");
+        for (SlayerType type : SlayerType.values()) {
+            ids.add(type.getId());
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
+    };
+
+    private static final SuggestionProvider<CommandSourceStack> DUNGEON_FLOOR_CODES = (ctx, builder) -> {
+        java.util.List<String> codes = new java.util.ArrayList<>();
+        codes.add("max");
+        codes.add("reset");
+        for (DungeonFloor floor : DungeonFloor.values()) {
+            codes.add(floor.getCode().toLowerCase(Locale.ROOT));
+        }
+        return SharedSuggestionProvider.suggest(codes, builder);
+    };
 
     private static final SuggestionProvider<CommandSourceStack> COLLECTION_IDS = (ctx, builder) -> {
         CollectionRegistry.loadDefaults();
@@ -135,6 +156,35 @@ public final class DebugCommands {
                                                 ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "id")
                                         )))))
+                .then(Commands.literal("slayer")
+                        .then(Commands.argument("type", StringArgumentType.word())
+                                .suggests(SLAYER_IDS)
+                                .then(Commands.literal("setlevel")
+                                        .then(Commands.argument("level", IntegerArgumentType.integer(0, 9))
+                                                .executes(ctx -> setSlayerLevel(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "type"),
+                                                        IntegerArgumentType.getInteger(ctx, "level")
+                                                ))))
+                                .then(Commands.literal("max")
+                                        .executes(ctx -> setSlayerLevel(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "type"),
+                                                9
+                                        )))
+                                .then(Commands.literal("reset")
+                                        .executes(ctx -> setSlayerLevel(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "type"),
+                                                0
+                                        )))))
+                .then(Commands.literal("dungeon")
+                        .then(Commands.argument("floor", StringArgumentType.word())
+                                .suggests(DUNGEON_FLOOR_CODES)
+                                .executes(ctx -> setDungeonFloor(
+                                        ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "floor")
+                                ))))
                 .then(Commands.literal("gui")
                         .executes(ctx -> openTestGui(ctx.getSource())))
                 .then(Commands.literal("enableworld")
@@ -409,5 +459,59 @@ public final class DebugCommands {
 
     private static int resetCollection(CommandSourceStack source, String id) {
         return setCollection(source, id, 0L);
+    }
+
+    private static int setSlayerLevel(CommandSourceStack source, String typeRaw, int level) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        int clamped = Math.clamp(level, 0, 9);
+        if ("all".equalsIgnoreCase(typeRaw)) {
+            for (SlayerType type : SlayerType.values()) {
+                profile.setSlayerXp(type, type.getXpForLevel(clamped));
+            }
+            StatPipeline.invalidate(player.getUUID());
+            source.sendSuccess(() -> Component.literal("Set all Slayers to level " + clamped)
+                    .withStyle(ChatFormatting.GREEN), false);
+            return 1;
+        }
+        SlayerType type = SlayerType.fromId(typeRaw);
+        if (type == null) {
+            source.sendFailure(Component.literal("Unknown slayer type: " + typeRaw));
+            return 0;
+        }
+        profile.setSlayerXp(type, type.getXpForLevel(clamped));
+        StatPipeline.invalidate(player.getUUID());
+        source.sendSuccess(() -> Component.literal("Set " + type.getDisplayName() + " to level " + clamped)
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int setDungeonFloor(CommandSourceStack source, String floorRaw) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        if ("max".equalsIgnoreCase(floorRaw)) {
+            profile.setHighestCompletedDungeonFloor(DungeonFloor.M7);
+            StatPipeline.invalidate(player.getUUID());
+            source.sendSuccess(() -> Component.literal("Completed all Catacombs & Master Mode floors!")
+                    .withStyle(ChatFormatting.GOLD), false);
+            return 1;
+        }
+        if ("reset".equalsIgnoreCase(floorRaw)) {
+            profile.setHighestCompletedDungeonFloor(null);
+            StatPipeline.invalidate(player.getUUID());
+            source.sendSuccess(() -> Component.literal("Reset all Catacombs floor completions.")
+                    .withStyle(ChatFormatting.YELLOW), false);
+            return 1;
+        }
+        DungeonFloor floor = DungeonFloor.fromCode(floorRaw);
+        if (floor == null) {
+            source.sendFailure(Component.literal("Unknown Catacombs floor: " + floorRaw));
+            return 0;
+        }
+        profile.setHighestCompletedDungeonFloor(floor);
+        StatPipeline.invalidate(player.getUUID());
+        source.sendSuccess(() -> Component.literal("Completed Catacombs up to " + floor.getDisplayName() + " (" + floor.getCode() + ").")
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
     }
 }

@@ -2,9 +2,11 @@ package catgirlclaude.slayersim.items.armor;
 
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WearableItem;
+import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -257,6 +259,15 @@ public final class FinalDestinationArmorItem implements SkyblockItem, WearableIt
                 ),
                 nextUpgradeLine
         );
+    }
+
+    private static final List<ItemRequirement> REQUIREMENTS = List.of(
+            ItemRequirement.slayer(SlayerType.ENDERMAN, 3)
+    );
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return REQUIREMENTS;
     }
 
     @Override

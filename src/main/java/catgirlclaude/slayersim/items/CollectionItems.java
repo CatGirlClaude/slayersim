@@ -139,6 +139,7 @@ public final class CollectionItems {
                             parsed.statBlockExtras(),
                             parsed.extraLore(),
                             parsed.requirementLore(),
+                            parsed.requirements(),
                             stackable
                     ));
                 }
@@ -155,7 +156,8 @@ public final class CollectionItems {
             List<SimpleWearableItem.DisplayStat> extraDisplayStats,
             List<Component> statBlockExtras,
             List<Component> extraLore,
-            List<Component> requirementLore
+            List<Component> requirementLore,
+            List<ItemRequirement> requirements
     ) {
     }
 
@@ -194,6 +196,7 @@ public final class CollectionItems {
                 parsed.statBlockExtras(),
                 parsed.extraLore(),
                 parsed.requirementLore(),
+                parsed.requirements(),
                 stackable
         );
     }
@@ -204,6 +207,7 @@ public final class CollectionItems {
         List<Component> statBlockExtras = new ArrayList<>();
         List<Component> extraLore = new ArrayList<>();
         List<Component> requirementLore = new ArrayList<>();
+        List<String> rawRequirementLines = new ArrayList<>();
 
         int index = 0;
         if (parseLeadingStats) {
@@ -251,6 +255,7 @@ public final class CollectionItems {
             String raw = rawLore.get(i);
             String plain = stripLegacyCodes(raw).trim();
             if (isRequirementLine(plain)) {
+                rawRequirementLines.add(raw);
                 requirementLore.add(parseLegacyLine(raw));
                 if (plain.endsWith(":")) {
                     while (i + 1 < rawLore.size()) {
@@ -259,6 +264,7 @@ public final class CollectionItems {
                         if (nextPlain.isEmpty()) {
                             break;
                         }
+                        rawRequirementLines.add(nextRaw);
                         requirementLore.add(parseLegacyLine(nextRaw));
                         i++;
                     }
@@ -274,7 +280,8 @@ public final class CollectionItems {
                 extraDisplayStats,
                 statBlockExtras,
                 extraLore,
-                requirementLore
+                requirementLore,
+                ItemRequirement.parseLoreLines(rawRequirementLines)
         );
     }
 

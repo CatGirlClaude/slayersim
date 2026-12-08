@@ -38,6 +38,7 @@ public final class SimpleWearableItem implements SkyblockItem, WearableItem {
     private final List<Component> statBlockExtraLines;
     private final List<Component> extraLoreLines;
     private final List<Component> requirementLoreLines;
+    private final List<ItemRequirement> requirements;
     private final boolean stackable;
 
     public SimpleWearableItem(
@@ -60,6 +61,32 @@ public final class SimpleWearableItem implements SkyblockItem, WearableItem {
             List<Component> requirementLoreLines,
             boolean stackable
     ) {
+        this(skyblockId, displayName, vanillaItem, baseRarity, category, categorySubtitle, glint,
+                skullTextureHash, itemModelId, leatherColor, setId, setDisplayName, baseStats,
+                extraDisplayStats, statBlockExtraLines, extraLoreLines, requirementLoreLines, List.of(), stackable);
+    }
+
+    public SimpleWearableItem(
+            String skyblockId,
+            String displayName,
+            Item vanillaItem,
+            Rarity baseRarity,
+            ItemCategory category,
+            String categorySubtitle,
+            boolean glint,
+            String skullTextureHash,
+            Identifier itemModelId,
+            Integer leatherColor,
+            String setId,
+            String setDisplayName,
+            StatBlock baseStats,
+            List<DisplayStat> extraDisplayStats,
+            List<Component> statBlockExtraLines,
+            List<Component> extraLoreLines,
+            List<Component> requirementLoreLines,
+            List<ItemRequirement> requirements,
+            boolean stackable
+    ) {
         this.skyblockId = skyblockId;
         this.displayName = displayName;
         this.vanillaItem = vanillaItem;
@@ -77,6 +104,7 @@ public final class SimpleWearableItem implements SkyblockItem, WearableItem {
         this.statBlockExtraLines = statBlockExtraLines == null ? List.of() : List.copyOf(statBlockExtraLines);
         this.extraLoreLines = extraLoreLines == null ? List.of() : List.copyOf(extraLoreLines);
         this.requirementLoreLines = requirementLoreLines == null ? List.of() : List.copyOf(requirementLoreLines);
+        this.requirements = requirements == null ? List.of() : List.copyOf(requirements);
         this.stackable = stackable;
     }
 
@@ -167,5 +195,10 @@ public final class SimpleWearableItem implements SkyblockItem, WearableItem {
     @Override
     public List<Component> getRequirementLore(ItemData data) {
         return requirementLoreLines;
+    }
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return requirements;
     }
 }

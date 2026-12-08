@@ -3,8 +3,10 @@ package catgirlclaude.slayersim.items.utility;
 import catgirlclaude.slayersim.items.AbilityItem;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -90,6 +92,15 @@ public final class WandOfAtonementItem implements SkyblockItem, AbilityItem {
     @Override
     public List<AbilityDefinition> getAbilities(ItemData data) {
         return List.of(HUGE_HEAL);
+    }
+
+    private static final List<ItemRequirement> REQUIREMENTS = List.of(
+            ItemRequirement.slayer(SlayerType.ZOMBIE, 7)
+    );
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return REQUIREMENTS;
     }
 
     @Override

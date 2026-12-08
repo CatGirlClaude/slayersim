@@ -4,8 +4,10 @@ import catgirlclaude.slayersim.items.BowItem;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -113,6 +115,15 @@ public final class JujuShortbowItem implements SkyblockItem, BowItem {
                 Component.empty(),
                 MenuIcons.plain("Shortbow: Instantly shoots!", ChatFormatting.DARK_PURPLE)
         );
+    }
+
+    private static final List<ItemRequirement> REQUIREMENTS = List.of(
+            ItemRequirement.slayer(SlayerType.ENDERMAN, 5)
+    );
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return REQUIREMENTS;
     }
 
     @Override

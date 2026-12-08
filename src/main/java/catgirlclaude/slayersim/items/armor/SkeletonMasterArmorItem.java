@@ -4,9 +4,11 @@ import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WearableItem;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -198,6 +200,15 @@ public final class SkeletonMasterArmorItem implements SkyblockItem, WearableItem
         lines.add(Component.empty());
         lines.add(MenuIcons.plain("This item is Undead " + SkyblockIcons.UNDEAD + "!", ChatFormatting.DARK_GREEN));
         return lines;
+    }
+
+    private static final List<ItemRequirement> REQUIREMENTS = List.of(
+            ItemRequirement.skill(SkillType.DUNGEONEERING, 12)
+    );
+
+    @Override
+    public List<ItemRequirement> getRequirements(ItemData data) {
+        return REQUIREMENTS;
     }
 
     @Override

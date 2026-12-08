@@ -1,13 +1,20 @@
 package catgirlclaude.slayersim.data;
 
+import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.world.IslandId;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Persistent per-player SkyBlock profile stored in the Overworld's {@code SavedDataStorage}.
@@ -30,8 +37,17 @@ public final class SkyblockProfile {
             Codec.BOOL.optionalFieldOf("free_hex", true).forGetter(SkyblockProfile::isFreeHexMode),
             Codec.BOOL.optionalFieldOf("has_joined_skyblock", false).forGetter(SkyblockProfile::hasJoinedSkyblock),
             Codec.STRING.optionalFieldOf("last_island", IslandId.PRIVATE_ISLAND.getId()).forGetter(SkyblockProfile::getLastIslandId),
-            CollectionStorage.CODEC.optionalFieldOf("collections", CollectionStorage.empty()).forGetter(SkyblockProfile::getCollectionStorage)
-    ).apply(instance, SkyblockProfile::new));
+            Codec.mapPair(
+                    CollectionStorage.CODEC.optionalFieldOf("collections", CollectionStorage.empty()),
+                    Codec.STRING.listOf().optionalFieldOf("completed_dungeon_floors", List.of())
+            ).forGetter(p -> Pair.of(p.getCollectionStorage(), p.getCompletedDungeonFloorCodes()))
+    ).apply(instance, (combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
+            equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
+            freeHexMode, hasJoinedSkyblock, lastIslandId, colAndFloors) -> new SkyblockProfile(
+            combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
+            equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
+            freeHexMode, hasJoinedSkyblock, lastIslandId, colAndFloors.getFirst(), colAndFloors.getSecond()
+    )));
 
     private double combatXp;
     private final EnumMap<SkillType, Double> skillXp;
@@ -49,6 +65,7 @@ public final class SkyblockProfile {
     private boolean hasJoinedSkyblock;
     private String lastIslandId;
     private final CollectionStorage collectionStorage;
+    private final EnumSet<DungeonFloor> completedDungeonFloors;
     private transient Runnable dirtyCallback;
 
     public SkyblockProfile(
@@ -68,6 +85,46 @@ public final class SkyblockProfile {
             boolean hasJoinedSkyblock,
             String lastIslandId,
             CollectionStorage collectionStorage
+    ) {
+        this(
+                combatXp,
+                skillXp,
+                slayerXp,
+                purse,
+                soulflow,
+                petStorage,
+                accessoryBag,
+                equipmentStorage,
+                loadoutStorage,
+                quiverStorage,
+                sandboxMode,
+                verboseCombat,
+                freeHexMode,
+                hasJoinedSkyblock,
+                lastIslandId,
+                collectionStorage,
+                List.of()
+        );
+    }
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SkillType, Double> skillXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
+            boolean sandboxMode,
+            boolean verboseCombat,
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId,
+            CollectionStorage collectionStorage,
+            List<String> completedDungeonFloorCodes
     ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
@@ -103,6 +160,15 @@ public final class SkyblockProfile {
                 ? IslandId.PRIVATE_ISLAND.getId()
                 : lastIslandId;
         this.collectionStorage = collectionStorage == null ? CollectionStorage.empty() : collectionStorage;
+        this.completedDungeonFloors = EnumSet.noneOf(DungeonFloor.class);
+        if (completedDungeonFloorCodes != null) {
+            for (String code : completedDungeonFloorCodes) {
+                DungeonFloor floor = DungeonFloor.fromCode(code);
+                if (floor != null) {
+                    this.completedDungeonFloors.add(floor);
+                }
+            }
+        }
     }
 
     public static SkyblockProfile createDefault() {
@@ -122,7 +188,8 @@ public final class SkyblockProfile {
                 true,
                 false,
                 IslandId.PRIVATE_ISLAND.getId(),
-                CollectionStorage.empty()
+                CollectionStorage.empty(),
+                List.of()
         );
     }
 
@@ -331,6 +398,46 @@ public final class SkyblockProfile {
 
     public void setAdvancedSupercraft(boolean advancedSupercraft) {
         collectionStorage.setAdvancedSupercraft(advancedSupercraft);
+        markDirty();
+    }
+
+    public Set<DungeonFloor> getCompletedDungeonFloors() {
+        return Collections.unmodifiableSet(completedDungeonFloors);
+    }
+
+    public List<String> getCompletedDungeonFloorCodes() {
+        List<String> codes = new ArrayList<>(completedDungeonFloors.size());
+        for (DungeonFloor floor : completedDungeonFloors) {
+            codes.add(floor.getCode());
+        }
+        return codes;
+    }
+
+    public boolean hasCompletedDungeonFloor(DungeonFloor floor) {
+        return floor == null || completedDungeonFloors.contains(floor);
+    }
+
+    public void setDungeonFloorCompleted(DungeonFloor floor, boolean completed) {
+        if (floor == null) {
+            return;
+        }
+        if (completed) {
+            completedDungeonFloors.add(floor);
+        } else {
+            completedDungeonFloors.remove(floor);
+        }
+        markDirty();
+    }
+
+    public void setHighestCompletedDungeonFloor(DungeonFloor highest) {
+        completedDungeonFloors.clear();
+        if (highest != null) {
+            for (DungeonFloor floor : DungeonFloor.values()) {
+                if (floor.getTier() <= highest.getTier()) {
+                    completedDungeonFloors.add(floor);
+                }
+            }
+        }
         markDirty();
     }
 }

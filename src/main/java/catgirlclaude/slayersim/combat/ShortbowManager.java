@@ -10,6 +10,7 @@ import catgirlclaude.slayersim.items.InteractionGuards;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.weapons.JujuShortbowItem;
 import catgirlclaude.slayersim.npc.NpcManager;
 import catgirlclaude.slayersim.stats.Stat;
@@ -131,9 +132,10 @@ public final class ShortbowManager {
             if (NpcManager.wasInteractedThisTick(sp) || sp.containerMenu != sp.inventoryMenu) {
                 return isShortbow(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
             }
-            return tryHandleShortbowClick(sp, stack)
-                    ? InteractionResult.CONSUME
-                    : InteractionResult.PASS;
+            if (tryHandleShortbowClick(sp, stack)) {
+                return InteractionResult.CONSUME;
+            }
+            return blockUnusableRegularBow(sp, stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
         });
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
@@ -153,9 +155,10 @@ public final class ShortbowManager {
             if (NpcManager.wasInteractedThisTick(sp) || sp.containerMenu != sp.inventoryMenu) {
                 return isShortbow(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
             }
-            return tryHandleShortbowClick(sp, stack)
-                    ? InteractionResult.CONSUME
-                    : InteractionResult.PASS;
+            if (tryHandleShortbowClick(sp, stack)) {
+                return InteractionResult.CONSUME;
+            }
+            return blockUnusableRegularBow(sp, stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
         });
 
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
@@ -200,6 +203,19 @@ public final class ShortbowManager {
         });
     }
 
+    private static boolean blockUnusableRegularBow(ServerPlayer player, ItemStack stack) {
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null || !def.item().getCategory().isBow()) {
+            return false;
+        }
+        ItemRequirement unmet = def.firstUnmetRequirement(ProfileManager.getProfile(player));
+        if (unmet != null) {
+            ItemRequirement.notifyCannotUse(player, unmet);
+            return true;
+        }
+        return false;
+    }
+
     private static boolean tryHandleShortbowClick(ServerPlayer player, ItemStack stack) {
         ItemDef def = ItemRegistry.resolve(stack);
         if (def == null || !(def.item() instanceof BowItem bowItem) || !bowItem.isShortbow()) {
@@ -212,12 +228,18 @@ public final class ShortbowManager {
         }
         LAST_CLICK_TICK.put(player.getUUID(), now);
 
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ItemRequirement unmet = def.firstUnmetRequirement(profile);
+        if (unmet != null) {
+            ItemRequirement.notifyCannotUse(player, unmet);
+            return true;
+        }
+
         Long nextAllowed = NEXT_SHOT_TICK.get(player.getUUID());
         if (nextAllowed != null && now < nextAllowed) {
             return true;
         }
 
-        SkyblockProfile profile = ProfileManager.getProfile(player);
         QuiverStorage quiver = profile.getQuiverStorage();
         double saveChance = Enchant.INFINITE_QUIVER.getInfiniteQuiverSaveChance(
                 def.data().getEnchantLevel(Enchant.INFINITE_QUIVER)
@@ -304,7 +326,9 @@ public final class ShortbowManager {
         applyArrowPassive(shooter, target, level, meta, distance);
 
         // Juju Shortbow hits up to 3 mobs on impact (primary target + 2 nearby within 3 blocks)
-        if (meta.bowDef() != null && meta.bowDef().item() instanceof JujuShortbowItem) {
+        if (meta.bowDef() != null
+                && meta.bowDef().item() instanceof JujuShortbowItem
+                && meta.bowDef().meetsRequirements(ProfileManager.getProfile(shooter))) {
             List<LivingEntity> extraTargets = findNearbyTargets(level, target, shooter, 3.0, 2);
             for (LivingEntity extra : extraTargets) {
                 DamageEngine.handleBowHit(shooter, extra, meta.bowDef(), meta.arrowType(), distance, meta.damageScale());

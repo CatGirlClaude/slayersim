@@ -168,6 +168,28 @@ public final class CollectionRegistry {
         return BY_ID.get(id.toUpperCase(Locale.ROOT));
     }
 
+    public static CollectionDef findByDisplayNameOrId(String query) {
+        if (query == null || query.isBlank()) {
+            return null;
+        }
+        String trimmed = query.trim();
+        CollectionDef direct = BY_ID.get(trimmed.toUpperCase(Locale.ROOT));
+        if (direct != null) {
+            return direct;
+        }
+        String normalizedId = trimmed.toUpperCase(Locale.ROOT).replace(' ', '_');
+        CollectionDef byNormalized = BY_ID.get(normalizedId);
+        if (byNormalized != null) {
+            return byNormalized;
+        }
+        for (CollectionDef def : BY_ID.values()) {
+            if (def.displayName().equalsIgnoreCase(trimmed)) {
+                return def;
+            }
+        }
+        return null;
+    }
+
     public static List<CollectionDef> getByCategory(CollectionCategory category) {
         if (category == null) {
             return List.of();

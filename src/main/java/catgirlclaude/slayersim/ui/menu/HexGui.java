@@ -9,12 +9,15 @@ import catgirlclaude.slayersim.items.GemstoneType;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.HexEnchantLayout.SortMode;
+import catgirlclaude.slayersim.ui.menu.HexGemstoneLayout.QualitySlotState;
 import catgirlclaude.slayersim.ui.menu.HexUpgradeRules.HexAction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -25,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -341,10 +345,9 @@ public final class HexGui {
 
             // Slot 34: Gemstones (369_the_hex.md)
             if (gemSlotCount > 0) {
-                gui.setSlot(34, MenuIcons.button(
+                gui.setSlot(34, MenuIcons.withItemModel(MenuIcons.button(
                         Items.PAPER,
-                        "Gemstones",
-                        ChatFormatting.GREEN,
+                        MenuIcons.text("Gemstones", ChatFormatting.GREEN),
                         List.of(
                                 MenuIcons.line(
                                         MenuIcons.text("Apply ", ChatFormatting.GRAY),
@@ -356,8 +359,9 @@ public final class HexGui {
                                 gemSummary,
                                 Component.empty(),
                                 MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                        )
-                ), (p, s, a) -> openGemstones(p, session));
+                        ),
+                        true
+                ), "hypixel_skyblock:item/collections/gemstone/ruby/perfect_ruby_gem"), (p, s, a) -> openGemstones(p, session));
             }
         }
 
@@ -613,6 +617,8 @@ public final class HexGui {
                 break;
             }
             boolean selected = reforge == current;
+            ItemRequirement applyReq = reforge.getApplyRequirement();
+            boolean meetsApplyReq = reforge.canBeAppliedBy(profile);
             List<Component> lore = new ArrayList<>();
             lore.add(MenuIcons.plain("Stats at " + def.effectiveRarity().getDisplayName() + ":", ChatFormatting.GRAY));
             reforge.getStats(def.effectiveRarity()).toMap().forEach((stat, val) -> {
@@ -628,17 +634,49 @@ public final class HexGui {
             }
             lore.add(Component.empty());
             lore.add(costLine(profile, HexAction.REFORGE));
-            lore.add(selected
-                    ? MenuIcons.plain(SkyblockIcons.CHECK + " Currently Applied!", ChatFormatting.GREEN)
-                    : MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW));
+            if (applyReq != null) {
+                if (meetsApplyReq) {
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text("Requires Mining Skill " + reforge.getRequiredMiningLevel() + " ", ChatFormatting.GRAY),
+                            MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
+                    ));
+                } else {
+                    lore.add(Component.empty());
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
+                            MenuIcons.text("Requires ", ChatFormatting.RED),
+                            MenuIcons.text("Mining Skill " + reforge.getRequiredMiningLevel(), ChatFormatting.GREEN),
+                            MenuIcons.text(".", ChatFormatting.RED)
+                    ));
+                }
+            }
+            if (selected) {
+                lore.add(MenuIcons.plain(SkyblockIcons.CHECK + " Currently Applied!", ChatFormatting.GREEN));
+            } else if (!meetsApplyReq) {
+                lore.add(MenuIcons.plain("Requires Mining Skill " + reforge.getRequiredMiningLevel() + "!", ChatFormatting.RED));
+            } else {
+                lore.add(MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW));
+            }
 
             gui.setSlot(SUB_GRID_SLOTS[idx++], MenuIcons.button(
                     selected ? Items.NETHER_STAR : Items.ANVIL,
-                    MenuIcons.text(reforge.getDisplayName(), selected ? ChatFormatting.GREEN : ChatFormatting.BLUE),
+                    MenuIcons.text(reforge.getDisplayName(), selected ? ChatFormatting.GREEN : (meetsApplyReq ? ChatFormatting.BLUE : ChatFormatting.RED)),
                     lore,
                     selected
             ), (p, s, a) -> {
-                if (selected || !chargeOrWarn(p, profile, HexAction.REFORGE)) {
+                if (selected) {
+                    return;
+                }
+                if (!reforge.canBeAppliedBy(profile)) {
+                    MenuIcons.playErrorSound(p);
+                    p.sendSystemMessage(MenuIcons.plain(
+                            "You need Mining Skill " + reforge.getRequiredMiningLevel()
+                                    + " to apply " + reforge.getDisplayName() + "!",
+                            ChatFormatting.RED
+                    ));
+                    return;
+                }
+                if (!chargeOrWarn(p, profile, HexAction.REFORGE)) {
                     return;
                 }
                 updateStagedItem(p, session, d -> d.data().toBuilder().reforge(reforge).build(), SoundEvents.ANVIL_USE);
@@ -943,7 +981,6 @@ public final class HexGui {
     }
 
     private static void openGemstones(ServerPlayer player, HexSession session) {
-        SkyblockProfile profile = ProfileManager.getProfile(player);
         ItemStack stack = session.stagedItem;
         ItemDef def = ItemRegistry.resolve(stack);
         if (def == null) {
@@ -964,85 +1001,351 @@ public final class HexGui {
                 "Apply Gemstones",
                 ChatFormatting.GREEN,
                 List.of(
-                        MenuIcons.plain("Apply Gemstones to the item to", ChatFormatting.GRAY),
+                        MenuIcons.line(
+                                MenuIcons.text("Apply ", ChatFormatting.GRAY),
+                                MenuIcons.text("Gemstones ", ChatFormatting.LIGHT_PURPLE),
+                                MenuIcons.text("to the item to", ChatFormatting.GRAY)
+                        ),
                         MenuIcons.plain("increase its stats!", ChatFormatting.GRAY)
                 )
         ));
 
-        int startColOffset = slotTypes.size() == 1 ? 2 : 0; // Center 1 gemstone slot at slot 23 per 397_the_hex_gemstones.md
-        for (int i = 0; i < slotTypes.size() && i < 5; i++) {
+        int[] positions = HexGemstoneLayout.slotPositions(slotTypes.size());
+        for (int i = 0; i < positions.length && i < slotTypes.size(); i++) {
             final int gemIdx = i;
             GemstoneSlot.GemstoneSlotType slotType = slotTypes.get(i);
-            ItemData.AppliedGemstone current = def.data().gemstones().stream()
-                    .filter(g -> g.slotIndex() == gemIdx)
-                    .findFirst()
-                    .orElse(null);
+            ItemData.AppliedGemstone current = findAppliedGemstone(def, gemIdx, slotType);
 
-            GemstoneType activeType = current != null ? current.type() : defaultGemForSlot(slotType);
-            GemstoneQuality activeQuality = current != null ? current.quality() : null;
-            List<GemstoneType> accepted = Arrays.stream(GemstoneType.values())
-                    .filter(slotType::accepts)
-                    .toList();
+            Component displayName = MenuIcons.text(
+                    slotType.getSymbol() + " " + slotType.getDisplayName() + " Gemstone Slot",
+                    slotType.getColor()
+            );
 
             List<Component> lore = new ArrayList<>();
             lore.add(MenuIcons.plain("Edit the Gemstone that is applied in", ChatFormatting.GRAY));
             lore.add(MenuIcons.plain("this slot.", ChatFormatting.GRAY));
             lore.add(Component.empty());
             lore.add(MenuIcons.plain("Current Gemstone", ChatFormatting.GRAY));
-            lore.add(activeQuality == null
-                    ? MenuIcons.plain("None", ChatFormatting.DARK_GRAY)
-                    : MenuIcons.plain(slotType.getSymbol() + " " + activeQuality.getDisplayName() + " " + activeType.getDisplayName() + " Gemstone",
-                            activeQuality.getColor()));
-            lore.add(costLine(profile, HexAction.GEMSTONE));
-            lore.add(Component.empty());
-            lore.add(MenuIcons.plain("Left-Click: Upgrade Quality", ChatFormatting.YELLOW));
-            lore.add(MenuIcons.plain("Shift-Left: Perfect Quality", ChatFormatting.GOLD));
-            lore.add(MenuIcons.plain("Right-Click: Cycle Gem Type", ChatFormatting.AQUA));
-            if (profile.isFreeHexMode()) {
-                lore.add(MenuIcons.plain("Shift-Right: Clear Slot", ChatFormatting.RED));
+            if (current != null) {
+                lore.add(MenuIcons.plain(
+                        current.type().getStat().getIcon() + " "
+                                + current.quality().getDisplayName() + " "
+                                + current.type().getDisplayName() + " Gemstone",
+                        current.quality().getColor()
+                ));
+            } else {
+                lore.add(MenuIcons.plain("None", ChatFormatting.DARK_GRAY));
             }
+            lore.add(Component.empty());
+            lore.add(MenuIcons.plain("Click to view!", ChatFormatting.YELLOW));
 
-            gui.setSlot(21 + startColOffset + i, MenuIcons.button(
-                    activeQuality != null ? Items.AMETHYST_CLUSTER : Items.AMETHYST_SHARD,
-                    MenuIcons.text(slotType.getSymbol() + " " + slotType.getDisplayName() + " Gemstone Slot", ChatFormatting.LIGHT_PURPLE),
-                    lore,
-                    activeQuality == GemstoneQuality.PERFECT
-            ), (p, s, action) -> {
-                if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
-                    if (!profile.isFreeHexMode()) {
-                        return;
-                    }
-                    updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(gemIdx, null, null).build(), SoundEvents.ANVIL_USE);
-                } else if (action == ServerGui.ClickAction.RIGHT) {
-                    if (accepted.isEmpty()) {
-                        return;
-                    }
-                    int nextTypeIdx = (accepted.indexOf(activeType) + 1) % accepted.size();
-                    GemstoneType nextType = accepted.get(nextTypeIdx);
-                    GemstoneQuality nextQual = activeQuality != null ? activeQuality : GemstoneQuality.ROUGH;
-                    if (!chargeOrWarn(p, profile, HexAction.GEMSTONE)) {
-                        return;
-                    }
-                    updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(gemIdx, nextType, nextQual).build(), SoundEvents.ANVIL_USE);
-                } else if (action == ServerGui.ClickAction.SHIFT_LEFT) {
-                    if (activeQuality == GemstoneQuality.PERFECT || !chargeOrWarn(p, profile, HexAction.GEMSTONE)) {
-                        return;
-                    }
-                    updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(gemIdx, activeType, GemstoneQuality.PERFECT).build(), SoundEvents.ANVIL_USE);
-                } else {
-                    GemstoneQuality[] vals = GemstoneQuality.values();
-                    int nextOrdinal = activeQuality == null ? 0 : Math.min(vals.length - 1, activeQuality.ordinal() + 1);
-                    GemstoneQuality nextQual = vals[nextOrdinal];
-                    if (nextQual == activeQuality || !chargeOrWarn(p, profile, HexAction.GEMSTONE)) {
-                        return;
-                    }
-                    updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(gemIdx, activeType, nextQual).build(), SoundEvents.ANVIL_USE);
+            ItemStack icon = current != null
+                    ? gemstoneIconButton(current.type(), current.quality(), displayName, lore)
+                    : MenuIcons.button(emptyPaneForSlot(slotType), displayName, lore);
+
+            gui.setSlot(positions[i], icon, (p, s, action) -> {
+                List<GemstoneType> accepted = HexGemstoneLayout.acceptedTypes(slotType);
+                if (accepted.size() == 1) {
+                    openGemstoneQualitySelect(p, session, gemIdx, accepted.getFirst(), false);
+                } else if (!accepted.isEmpty()) {
+                    openGemstoneTypeSelect(p, session, gemIdx);
                 }
-                openGemstones(p, session);
             });
         }
 
         addHexSubNavRow(gui, session);
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        openHexScreen(player, session, gui);
+    }
+
+    private static void openGemstoneTypeSelect(ServerPlayer player, HexSession session, int slotIndex) {
+        ItemStack stack = session.stagedItem;
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null) {
+            open(player, session);
+            return;
+        }
+        List<GemstoneSlot.GemstoneSlotType> slotTypes = def.item().getGemstoneSlotTypes();
+        if (slotIndex < 0 || slotIndex >= slotTypes.size()) {
+            openGemstones(player, session);
+            return;
+        }
+        GemstoneSlot.GemstoneSlotType slotType = slotTypes.get(slotIndex);
+        List<GemstoneType> accepted = HexGemstoneLayout.acceptedTypes(slotType);
+        if (accepted.isEmpty()) {
+            openGemstones(player, session);
+            return;
+        }
+        if (accepted.size() == 1) {
+            openGemstoneQualitySelect(player, session, slotIndex, accepted.getFirst(), false);
+            return;
+        }
+
+        ServerGui gui = new ServerGui(6, Component.literal("Gemstones " + SkyblockIcons.ARROW_RIGHT + " " + slotType.getDisplayName()));
+        attachInventorySelector(gui, session, HexGui::openGemstones);
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.END_PORTAL_FRAME,
+                "Apply Gemstones",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.line(
+                                MenuIcons.text("Apply a ", ChatFormatting.GRAY),
+                                MenuIcons.text(slotType.getSymbol() + " " + slotType.getDisplayName() + " Gemstone ", slotType.getColor()),
+                                MenuIcons.text("to", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.plain("the item to increase its stats!", ChatFormatting.GRAY)
+                )
+        ));
+
+        ItemData.AppliedGemstone current = findAppliedGemstone(def, slotIndex, slotType);
+        int[] positions = HexGemstoneLayout.typePositions(accepted.size());
+        for (int i = 0; i < positions.length && i < accepted.size(); i++) {
+            GemstoneType type = accepted.get(i);
+            Component displayName = MenuIcons.text(
+                    type.getStat().getIcon() + " " + type.getDisplayName() + " Gemstone",
+                    type.getColor()
+            );
+
+            double minVal = Upgrade.getGemstoneStatValue(type, GemstoneQuality.ROUGH, def.effectiveRarity());
+            double maxVal = Upgrade.getGemstoneStatValue(type, GemstoneQuality.PERFECT, def.effectiveRarity());
+            String rangeText = "+" + MenuIcons.formatStatNumber(minVal)
+                    + "-" + MenuIcons.formatStatNumber(maxVal)
+                    + type.getStat().getIcon() + " " + type.getStat().getDisplayName();
+
+            List<Component> lore = new ArrayList<>();
+            lore.add(MenuIcons.line(
+                    MenuIcons.text("Grants ", ChatFormatting.GRAY),
+                    MenuIcons.text(rangeText, type.getStat().getColor()),
+                    MenuIcons.text(" when", ChatFormatting.GRAY)
+            ));
+            lore.add(MenuIcons.plain("applied.", ChatFormatting.GRAY));
+            if (current != null && current.type() == type) {
+                lore.add(Component.empty());
+                lore.add(MenuIcons.plain("Current Gemstone", ChatFormatting.GRAY));
+                lore.add(MenuIcons.plain(
+                        type.getStat().getIcon() + " "
+                                + current.quality().getDisplayName() + " "
+                                + type.getDisplayName() + " Gemstone",
+                        current.quality().getColor()
+                ));
+            } else if (current != null) {
+                lore.add(Component.empty());
+                lore.add(MenuIcons.line(
+                        MenuIcons.text("This slot currently has a ", ChatFormatting.RED),
+                        MenuIcons.text(current.type().getStat().getIcon() + " " + current.quality().getDisplayName(),
+                                current.quality().getColor())
+                ));
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(current.type().getDisplayName() + " Gemstone ", current.quality().getColor()),
+                        MenuIcons.text("applied!", ChatFormatting.RED)
+                ));
+            }
+            lore.add(Component.empty());
+            lore.add(MenuIcons.plain("Click to view!", ChatFormatting.YELLOW));
+
+            GemstoneQuality iconQuality = (current != null && current.type() == type)
+                    ? current.quality()
+                    : GemstoneQuality.FINE;
+            gui.setSlot(positions[i], gemstoneIconButton(type, iconQuality, displayName, lore),
+                    (p, s, a) -> openGemstoneQualitySelect(p, session, slotIndex, type, true));
+        }
+
+        gui.setSlot(45, MenuIcons.backButton("Gemstones"), (p, s, a) -> openGemstones(p, session));
+        gui.setSlot(49, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        openHexScreen(player, session, gui);
+    }
+
+    private static void openGemstoneQualitySelect(
+            ServerPlayer player,
+            HexSession session,
+            int slotIndex,
+            GemstoneType gemType,
+            boolean fromTypePicker
+    ) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ItemStack stack = session.stagedItem;
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null) {
+            open(player, session);
+            return;
+        }
+        List<GemstoneSlot.GemstoneSlotType> slotTypes = def.item().getGemstoneSlotTypes();
+        if (slotIndex < 0 || slotIndex >= slotTypes.size()) {
+            openGemstones(player, session);
+            return;
+        }
+        GemstoneSlot.GemstoneSlotType slotType = slotTypes.get(slotIndex);
+        if (!slotType.accepts(gemType)) {
+            openGemstones(player, session);
+            return;
+        }
+
+        ServerGui gui = new ServerGui(6, Component.literal("Gemstones " + SkyblockIcons.ARROW_RIGHT + " " + gemType.getDisplayName()));
+        attachInventorySelector(gui, session, HexGui::openGemstones);
+        gui.setSlot(19, stack.copy());
+        gui.setSlot(28, MenuIcons.button(
+                Items.END_PORTAL_FRAME,
+                "Apply Gemstones",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.line(
+                                MenuIcons.text("Apply a ", ChatFormatting.GRAY),
+                                MenuIcons.text(gemType.getStat().getIcon() + " " + gemType.getDisplayName() + " Gemstone ",
+                                        gemType.getColor()),
+                                MenuIcons.text("to the", ChatFormatting.GRAY)
+                        ),
+                        MenuIcons.plain("item to increase its stats!", ChatFormatting.GRAY)
+                )
+        ));
+
+        ItemData.AppliedGemstone current = findAppliedGemstone(def, slotIndex, slotType);
+        GemstoneQuality[] qualities = GemstoneQuality.values();
+        for (int qIdx = 0; qIdx < qualities.length && qIdx < HexGemstoneLayout.QUALITY_SLOTS.length; qIdx++) {
+            GemstoneQuality quality = qualities[qIdx];
+            QualitySlotState state = HexGemstoneLayout.resolveQualityState(current, gemType, quality);
+            String gemId = HexGemstoneLayout.gemstoneItemId(gemType, quality);
+            SkyblockItem gemItem = gemId != null ? ItemRegistry.get(gemId) : null;
+
+            Component displayName = MenuIcons.text(
+                    gemType.getStat().getIcon() + " " + quality.getDisplayName() + " " + gemType.getDisplayName() + " Gemstone",
+                    quality.getColor()
+            );
+
+            List<Component> lore = new ArrayList<>(
+                    gemItem != null ? gemItem.getExtraLore(gemItem.createDefaultData()) : fallbackGemLore(gemType)
+            );
+            lore.add(Component.empty());
+            lore.add(MenuIcons.bold(quality.getRarity().getDisplayName() + " GEMSTONE", quality.getColor()));
+            lore.add(Component.literal("-----------------").setStyle(
+                    Style.EMPTY.withItalic(false).withColor(ChatFormatting.DARK_GRAY).withStrikethrough(true)
+            ));
+            lore.addAll(HexGemstoneLayout.buildGrantsLines(
+                    gemType, quality, def.effectiveRarity(), state == QualitySlotState.APPLIED
+            ));
+            lore.add(Component.empty());
+
+            if (state == QualitySlotState.APPLIED) {
+                lore.add(MenuIcons.plain("Cost to Remove", ChatFormatting.GRAY));
+                if (profile.isFreeHexMode()) {
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text("FREE ", ChatFormatting.GREEN),
+                            MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
+                    ));
+                    lore.add(Component.empty());
+                    lore.add(MenuIcons.plain("Click to remove!", ChatFormatting.YELLOW));
+                } else {
+                    double removeCost = HexGemstoneLayout.removalCoinCost(profile, quality);
+                    boolean canRemove = HexGemstoneLayout.canRemove(profile, quality);
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text(HexGemstoneLayout.formatCoins(removeCost) + " ", ChatFormatting.GOLD),
+                            MenuIcons.text(canRemove ? SkyblockIcons.CHECK : SkyblockIcons.CROSS,
+                                    canRemove ? ChatFormatting.GREEN : ChatFormatting.RED)
+                    ));
+                    lore.add(Component.empty());
+                    lore.add(MenuIcons.plain(
+                            canRemove ? "Click to remove!" : "Cannot afford!",
+                            canRemove ? ChatFormatting.YELLOW : ChatFormatting.RED
+                    ));
+                }
+            } else {
+                boolean hasGem = !profile.isFreeHexMode() && hasGemstoneInInventory(player, gemId);
+                lore.add(MenuIcons.plain("Cost", ChatFormatting.GRAY));
+                if (profile.isFreeHexMode()) {
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text("FREE ", ChatFormatting.GREEN),
+                            MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
+                    ));
+                } else if (hasGem) {
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text(gemType.getStat().getIcon() + " " + quality.getDisplayName() + " "
+                                    + gemType.getDisplayName() + " Gemstone ", quality.getColor()),
+                            MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
+                    ));
+                } else {
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text(gemType.getStat().getIcon() + " " + quality.getDisplayName() + " "
+                                    + gemType.getDisplayName() + " Gemstone ", quality.getColor()),
+                            MenuIcons.text(SkyblockIcons.CROSS, ChatFormatting.RED)
+                    ));
+                    lore.add(Component.empty());
+                    lore.add(MenuIcons.plain("Bazaar Price", ChatFormatting.GRAY));
+                    lore.add(MenuIcons.plain(
+                            HexGemstoneLayout.formatCoins(HexGemstoneLayout.bazaarCoinCost(profile, quality)),
+                            ChatFormatting.GOLD
+                    ));
+                    lore.add(Component.empty());
+                    lore.add(italicGray("You are missing some of the cost,"));
+                    lore.add(italicGray("but you can buy it from the Bazaar!"));
+                }
+
+                lore.add(Component.empty());
+                if (state == QualitySlotState.BLOCKED_BY_OTHER) {
+                    lore.addAll(HexGemstoneLayout.buildBlockedWarningLines(current));
+                } else if (profile.isFreeHexMode() || hasGem) {
+                    lore.add(MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW));
+                } else if (HexGemstoneLayout.canBuyFromBazaar(profile, quality)) {
+                    lore.add(MenuIcons.plain("Click to buy on the Bazaar!", ChatFormatting.YELLOW));
+                } else {
+                    lore.add(MenuIcons.plain("Cannot afford!", ChatFormatting.RED));
+                }
+            }
+
+            ItemStack icon = state == QualitySlotState.BLOCKED_BY_OTHER
+                    ? MenuIcons.button(Items.DYE.gray(), displayName, lore)
+                    : gemstoneIconButton(gemType, quality, displayName, lore);
+
+            gui.setSlot(HexGemstoneLayout.QUALITY_SLOTS[qIdx], icon, (p, s, action) -> {
+                if (state == QualitySlotState.APPLIED) {
+                    if (!HexGemstoneLayout.tryChargeRemoval(profile, quality)) {
+                        p.sendSystemMessage(MenuIcons.plain(
+                                "Not enough coins! Need " + HexGemstoneLayout.formatCoins(
+                                        HexGemstoneLayout.removalCoinCost(profile, quality)) + ".",
+                                ChatFormatting.RED
+                        ));
+                        MenuIcons.playErrorSound(p);
+                        return;
+                    }
+                    updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(slotIndex, null, null).build(),
+                            SoundEvents.ANVIL_USE);
+                    if (!profile.isFreeHexMode()) {
+                        giveGemstoneToInventory(p, gemId);
+                    }
+                    openGemstoneQualitySelect(p, session, slotIndex, gemType, fromTypePicker);
+                } else if (state == QualitySlotState.BLOCKED_BY_OTHER) {
+                    MenuIcons.playErrorSound(p);
+                } else {
+                    if (profile.isFreeHexMode() || consumeGemstoneFromInventory(p, gemId)) {
+                        updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(slotIndex, gemType, quality).build(),
+                                SoundEvents.ANVIL_USE);
+                        openGemstoneQualitySelect(p, session, slotIndex, gemType, fromTypePicker);
+                    } else if (HexGemstoneLayout.tryChargeBazaar(profile, quality)) {
+                        updateStagedItem(p, session, d -> d.data().toBuilder().gemstone(slotIndex, gemType, quality).build(),
+                                SoundEvents.ANVIL_USE);
+                        openGemstoneQualitySelect(p, session, slotIndex, gemType, fromTypePicker);
+                    } else {
+                        p.sendSystemMessage(MenuIcons.plain(
+                                "Not enough coins! Need " + HexGemstoneLayout.formatCoins(
+                                        HexGemstoneLayout.bazaarCoinCost(profile, quality)) + ".",
+                                ChatFormatting.RED
+                        ));
+                        MenuIcons.playErrorSound(p);
+                    }
+                }
+            });
+        }
+
+        gui.setSlot(45,
+                fromTypePicker ? MenuIcons.backButton(slotType.getDisplayName()) : MenuIcons.backButton("Gemstones"),
+                (p, s, a) -> {
+                    if (fromTypePicker) {
+                        openGemstoneTypeSelect(p, session, slotIndex);
+                    } else {
+                        openGemstones(p, session);
+                    }
+                });
+        gui.setSlot(49, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
         gui.fillEmpty(ServerGui.glassPaneFiller());
         openHexScreen(player, session, gui);
     }
@@ -1136,7 +1439,7 @@ public final class HexGui {
                 gemLine.append(MenuIcons.text(" ", ChatFormatting.DARK_GRAY));
             }
             ChatFormatting bracketColor = slot.isPopulated() ? slot.quality().getColor() : ChatFormatting.DARK_GRAY;
-            ChatFormatting innerColor = slot.isPopulated() ? slot.appliedType().getColor() : ChatFormatting.DARK_GRAY;
+            ChatFormatting innerColor = slot.isPopulated() ? slot.appliedType().getColor() : ChatFormatting.GRAY;
             gemLine.append(MenuIcons.text("[", bracketColor))
                     .append(MenuIcons.text(slot.slotType().getSymbol(), innerColor))
                     .append(MenuIcons.text("]", bracketColor));
@@ -1270,14 +1573,113 @@ public final class HexGui {
         return MenuIcons.kv("Cost", String.format(Locale.ROOT, "%,.0f Coins", cost), ChatFormatting.GOLD);
     }
 
-    private static GemstoneType defaultGemForSlot(GemstoneSlot.GemstoneSlotType slotType) {
+    private static ItemData.AppliedGemstone findAppliedGemstone(
+            ItemDef def,
+            int slotIndex,
+            GemstoneSlot.GemstoneSlotType slotType
+    ) {
+        return def.data().gemstones().stream()
+                .filter(g -> g.slotIndex() == slotIndex && slotType.accepts(g.type()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static ItemStack gemstoneIconButton(
+            GemstoneType type,
+            GemstoneQuality quality,
+            Component displayName,
+            List<Component> lore
+    ) {
+        String gemId = HexGemstoneLayout.gemstoneItemId(type, quality);
+        SkyblockItem gemItem = gemId != null ? ItemRegistry.get(gemId) : null;
+        ItemStack stack = MenuIcons.button(
+                Items.PAPER,
+                displayName,
+                lore,
+                quality == GemstoneQuality.PERFECT
+        );
+        if (gemItem != null && gemItem.getItemModelId() != null) {
+            return MenuIcons.withItemModel(stack, gemItem.getItemModelId());
+        }
+        return stack;
+    }
+
+    private static Item emptyPaneForSlot(GemstoneSlot.GemstoneSlotType slotType) {
         return switch (slotType) {
-            case RUBY, DEFENSIVE -> GemstoneType.RUBY;
-            case AMETHYST -> GemstoneType.AMETHYST;
-            case OPAL -> GemstoneType.OPAL;
-            case SAPPHIRE -> GemstoneType.SAPPHIRE;
-            case ONYX -> GemstoneType.ONYX;
-            default -> GemstoneType.JASPER;
+            case RUBY, COMBAT -> Items.STAINED_GLASS_PANE.red();
+            case SAPPHIRE -> Items.STAINED_GLASS_PANE.lightBlue();
+            case AMETHYST -> Items.STAINED_GLASS_PANE.purple();
+            case JASPER, OFFENSIVE -> Items.STAINED_GLASS_PANE.magenta();
+            case ONYX -> Items.STAINED_GLASS_PANE.gray();
+            case DEFENSIVE -> Items.STAINED_GLASS_PANE.lime();
+            case OPAL, UNIVERSAL -> Items.STAINED_GLASS_PANE.white();
         };
+    }
+
+    private static List<Component> fallbackGemLore(GemstoneType type) {
+        return List.of(
+                MenuIcons.plain("Collection Item", ChatFormatting.DARK_GRAY),
+                Component.empty(),
+                MenuIcons.line(
+                        MenuIcons.text("Grants extra ", ChatFormatting.GRAY),
+                        MenuIcons.text(type.getStat().getIcon() + " " + type.getStat().getDisplayName(), type.getStat().getColor()),
+                        MenuIcons.text(".", ChatFormatting.GRAY)
+                )
+        );
+    }
+
+    private static Component italicGray(String text) {
+        return Component.literal(text).setStyle(
+                Style.EMPTY.withItalic(true).withColor(ChatFormatting.DARK_GRAY)
+        );
+    }
+
+    private static int findGemstoneInInventory(ServerPlayer player, String gemId) {
+        if (player == null || gemId == null) {
+            return -1;
+        }
+        for (int i = 0; i < 36; i++) {
+            if (i == SkyblockMenuItem.HOTBAR_SLOT) {
+                continue;
+            }
+            ItemStack invStack = player.getInventory().getItem(i);
+            if (!invStack.isEmpty() && gemId.equals(ItemRegistry.resolveItemId(invStack))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean hasGemstoneInInventory(ServerPlayer player, String gemId) {
+        return findGemstoneInInventory(player, gemId) >= 0;
+    }
+
+    private static boolean consumeGemstoneFromInventory(ServerPlayer player, String gemId) {
+        int slot = findGemstoneInInventory(player, gemId);
+        if (slot < 0) {
+            return false;
+        }
+        ItemStack invStack = player.getInventory().getItem(slot);
+        invStack.shrink(1);
+        if (invStack.isEmpty()) {
+            player.getInventory().setItem(slot, ItemStack.EMPTY);
+        }
+        player.getInventory().setChanged();
+        return true;
+    }
+
+    private static void giveGemstoneToInventory(ServerPlayer player, String gemId) {
+        if (player == null || gemId == null) {
+            return;
+        }
+        SkyblockItem gemItem = ItemRegistry.get(gemId);
+        if (gemItem == null) {
+            return;
+        }
+        ItemStack returned = gemItem.createItemStack();
+        if (!player.getInventory().add(returned)) {
+            player.drop(returned, false);
+        }
+        player.getInventory().setChanged();
     }
 }
