@@ -6,11 +6,13 @@ import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.GemstoneQuality;
 import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.GemstoneType;
+import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
+import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.Upgrade;
@@ -40,6 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 1:1 Hypixel SkyBlock "The Hex" ({@code /hex}) upgrade GUI (6x9) matching
@@ -136,7 +139,9 @@ public final class HexGui {
             boolean aow = data.artOfWar();
             boolean recomb = data.recombobulated();
             Reforge currentReforge = def.getReforge();
-            boolean reforgable = Arrays.stream(Reforge.values()).anyMatch(r -> r.isApplicableTo(def.item().getCategory()));
+            boolean reforgable = def.item().isReforgeable()
+                    && (!HexReforgeLayout.stonesForItem(def.item()).isEmpty()
+                    || !HexReforgeLayout.basicReforgesForItem(def.item()).isEmpty());
             int gemSlotCount = def.item().getGemstoneSlotTypes().size();
 
             Component enchProgress = MenuIcons.line(
@@ -572,6 +577,10 @@ public final class HexGui {
     }
 
     private static void openReforges(ServerPlayer player, HexSession session) {
+        openReforges(player, session, 0);
+    }
+
+    private static void openReforges(ServerPlayer player, HexSession session, int page) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         ItemStack stack = session.stagedItem;
         ItemDef def = ItemRegistry.resolve(stack);
@@ -579,16 +588,19 @@ public final class HexGui {
             open(player, session);
             return;
         }
-        List<Reforge> compatible = Arrays.stream(Reforge.values())
-                .filter(r -> r.isApplicableTo(def.item().getCategory()))
-                .toList();
-        if (compatible.isEmpty()) {
+        List<Reforge> compatibleStones = HexReforgeLayout.stonesForItem(def.item());
+        List<Reforge> compatibleBasics = HexReforgeLayout.basicReforgesForItem(def.item());
+        if (!def.item().isReforgeable() || (compatibleStones.isEmpty() && compatibleBasics.isEmpty())) {
             open(player, session);
             return;
         }
 
+        int totalPages = HexReforgeLayout.totalPages(compatibleStones.size());
+        int clampedPage = Math.clamp(page, 0, totalPages - 1);
+        List<Reforge> pageStones = HexReforgeLayout.slicePage(compatibleStones, clampedPage);
+
         ServerGui gui = new ServerGui(6, Component.literal("The Hex " + SkyblockIcons.ARROW_RIGHT + " Reforges"));
-        attachInventorySelector(gui, session, HexGui::openReforges);
+        attachInventorySelector(gui, session, (p, sess) -> openReforges(p, sess, 0));
         gui.setSlot(19, stack.copy());
         gui.setSlot(28, MenuIcons.button(
                 Items.ANVIL,
@@ -612,59 +624,94 @@ public final class HexGui {
         ));
 
         Reforge current = def.getReforge();
-        int idx = 0;
-        for (Reforge reforge : compatible) {
-            if (idx >= SUB_GRID_SLOTS.length) {
-                break;
-            }
+        int[] stoneSlots = HexReforgeLayout.stoneSlotsForCount(pageStones.size());
+        for (int i = 0; i < pageStones.size() && i < stoneSlots.length; i++) {
+            Reforge reforge = pageStones.get(i);
             boolean selected = reforge == current;
-            ItemRequirement applyReq = reforge.getApplyRequirement();
             boolean meetsApplyReq = reforge.canBeAppliedBy(profile);
+            Rarity stoneRarity = reforge.getStoneRarity() != null ? reforge.getStoneRarity() : Rarity.COMMON;
+            boolean freeHex = profile.isFreeHexMode();
+            boolean hasStone = !freeHex && hasItemInInventory(player, reforge.getStoneItemId());
+            double applyCost = HexUpgradeRules.getReforgeStoneApplyCost(profile, reforge);
+            double bazaarCost = HexUpgradeRules.getReforgeStoneBazaarCost(profile, reforge);
+            boolean canAffordApply = freeHex || profile.getPurse() >= applyCost;
+            boolean canAffordTotal = HexUpgradeRules.canApplyReforgeStone(profile, reforge, hasStone);
+
             List<Component> lore = new ArrayList<>();
-            lore.add(MenuIcons.plain("Stats at " + def.effectiveRarity().getDisplayName() + ":", ChatFormatting.GRAY));
-            reforge.getStats(def.effectiveRarity()).toMap().forEach((stat, val) -> {
-                if (Math.abs(val) < 1e-6) {
-                    return;
-                }
-                lore.add(MenuIcons.statBonusLine(stat, val));
-            });
+            if (!reforge.getStoneFlavorLines().isEmpty()) {
+                lore.addAll(reforge.getStoneFlavorLines());
+                lore.add(Component.empty());
+            }
+            lore.addAll(HexReforgeLayout.buildAppliesHeaderLines(reforge, def.effectiveRarity(), def.item().getCategory()));
+            lore.addAll(HexReforgeLayout.buildStatLines(reforge, def.effectiveRarity(), profile));
             if (!reforge.getBonusLoreLines().isEmpty()) {
                 lore.add(Component.empty());
-                lore.add(MenuIcons.plain(reforge.getDisplayName() + " Bonus", ChatFormatting.BLUE));
+                lore.add(MenuIcons.plain(reforge.getBonusTitle(), ChatFormatting.BLUE));
                 lore.addAll(reforge.getBonusLoreLines());
             }
+
             lore.add(Component.empty());
-            lore.add(costLine(profile, HexAction.REFORGE));
-            if (applyReq != null) {
-                if (meetsApplyReq) {
-                    lore.add(MenuIcons.line(
-                            MenuIcons.text("Requires Mining Skill " + reforge.getRequiredMiningLevel() + " ", ChatFormatting.GRAY),
-                            MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
-                    ));
-                } else {
+            lore.add(MenuIcons.plain("Cost", ChatFormatting.GRAY));
+            if (freeHex) {
+                lore.add(MenuIcons.line(
+                        MenuIcons.text("FREE ", ChatFormatting.GREEN),
+                        MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
+                ));
+            } else {
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(HexGemstoneLayout.formatCoins(applyCost) + " ", ChatFormatting.GOLD),
+                        MenuIcons.text(canAffordApply ? SkyblockIcons.CHECK : SkyblockIcons.CROSS,
+                                canAffordApply ? ChatFormatting.GREEN : ChatFormatting.RED)
+                ));
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(reforge.getStoneDisplayName() + " ", stoneRarity.getColor()),
+                        MenuIcons.text(hasStone ? SkyblockIcons.CHECK : SkyblockIcons.CROSS,
+                                hasStone ? ChatFormatting.GREEN : ChatFormatting.RED)
+                ));
+                if (!hasStone) {
                     lore.add(Component.empty());
-                    lore.add(MenuIcons.line(
-                            MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
-                            MenuIcons.text("Requires ", ChatFormatting.RED),
-                            MenuIcons.text("Mining Skill " + reforge.getRequiredMiningLevel(), ChatFormatting.GREEN),
-                            MenuIcons.text(".", ChatFormatting.RED)
-                    ));
+                    lore.add(MenuIcons.plain("Bazaar Price", ChatFormatting.GRAY));
+                    lore.add(MenuIcons.plain(HexGemstoneLayout.formatCoins(bazaarCost), ChatFormatting.GOLD));
+                    lore.add(Component.empty());
+                    lore.add(italicGray("You are missing some of the cost,"));
+                    lore.add(italicGray("but you can buy it from the Bazaar!"));
                 }
             }
+
+            if (!meetsApplyReq) {
+                lore.add(Component.empty());
+                lore.add(MenuIcons.line(
+                        MenuIcons.text(SkyblockIcons.HEART_EXCLAMATION + " ", ChatFormatting.DARK_RED),
+                        MenuIcons.text("Requires ", ChatFormatting.RED),
+                        MenuIcons.text("Mining Skill " + reforge.getRequiredMiningLevel(), ChatFormatting.GREEN),
+                        MenuIcons.text(".", ChatFormatting.RED)
+                ));
+            }
+
+            lore.add(Component.empty());
             if (selected) {
                 lore.add(MenuIcons.plain(SkyblockIcons.CHECK + " Currently Applied!", ChatFormatting.GREEN));
             } else if (!meetsApplyReq) {
                 lore.add(MenuIcons.plain("Requires Mining Skill " + reforge.getRequiredMiningLevel() + "!", ChatFormatting.RED));
-            } else {
+            } else if (freeHex || (hasStone && canAffordApply)) {
                 lore.add(MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW));
+            } else if (!hasStone && canAffordTotal) {
+                lore.add(MenuIcons.plain("Click to buy on the Bazaar!", ChatFormatting.YELLOW));
+            } else {
+                lore.add(MenuIcons.plain("Cannot afford!", ChatFormatting.RED));
             }
 
-            gui.setSlot(SUB_GRID_SLOTS[idx++], MenuIcons.button(
-                    selected ? Items.NETHER_STAR : Items.ANVIL,
-                    MenuIcons.text(reforge.getDisplayName(), selected ? ChatFormatting.GREEN : (meetsApplyReq ? ChatFormatting.BLUE : ChatFormatting.RED)),
+            ItemStack stoneBtn = MenuIcons.button(
+                    Items.PAPER,
+                    MenuIcons.text(reforge.getStoneDisplayName(), stoneRarity.getColor()),
                     lore,
-                    selected
-            ), (p, s, a) -> {
+                    selected || reforge.hasStoneGlint()
+            );
+            if (reforge.getStoneItemModelId() != null) {
+                stoneBtn = MenuIcons.withItemModel(stoneBtn, reforge.getStoneItemModelId());
+            }
+
+            gui.setSlot(stoneSlots[i], stoneBtn, (p, s, a) -> {
                 if (selected) {
                     return;
                 }
@@ -677,29 +724,103 @@ public final class HexGui {
                     ));
                     return;
                 }
-                if (!chargeOrWarn(p, profile, HexAction.REFORGE)) {
+                boolean hasStoneNow = !profile.isFreeHexMode() && hasItemInInventory(p, reforge.getStoneItemId());
+                if (!HexUpgradeRules.tryChargeReforgeStone(profile, reforge, hasStoneNow)) {
+                    double needed = HexUpgradeRules.getReforgeStoneTotalCost(profile, reforge, hasStoneNow);
+                    MenuIcons.playErrorSound(p);
+                    p.sendSystemMessage(MenuIcons.plain(
+                            "Not enough coins! Need " + HexGemstoneLayout.formatCoins(needed) + ".",
+                            ChatFormatting.RED
+                    ));
                     return;
                 }
+                if (hasStoneNow) {
+                    consumeItemFromInventory(p, reforge.getStoneItemId());
+                }
                 updateStagedItem(p, session, d -> d.data().toBuilder().reforge(reforge).build(), SoundEvents.ANVIL_USE);
-                openReforges(p, session);
+                openReforges(p, session, clampedPage);
             });
         }
 
+        if (clampedPage > 0) {
+            gui.setSlot(17, MenuIcons.texturedHead(
+                    MenuIcons.TEX_PREV_PAGE,
+                    "Previous Page",
+                    ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + clampedPage, ChatFormatting.DARK_GRAY))
+            ), (p, s, a) -> openReforges(p, session, clampedPage - 1));
+        }
+        if (clampedPage + 1 < totalPages) {
+            gui.setSlot(35, MenuIcons.texturedHead(
+                    MenuIcons.TEX_NEXT_PAGE,
+                    "Next Page",
+                    ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (clampedPage + 2), ChatFormatting.DARK_GRAY))
+            ), (p, s, a) -> openReforges(p, session, clampedPage + 1));
+        }
+
         // Row 5 (slots 48 Random Basic Reforge, 50 Reforge Guide matching 393_the_hex_reforges.md)
-        gui.setSlot(48, MenuIcons.button(
-                Items.ANVIL,
-                "Random Basic Reforge",
-                ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Apply a random, basic Reforge to the", ChatFormatting.GRAY),
-                        MenuIcons.plain("item, like in the Blacksmith anvil!", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Cost", ChatFormatting.GRAY),
-                        MenuIcons.plain("500 Coins", ChatFormatting.GOLD),
-                        Component.empty(),
-                        MenuIcons.plain("Click to reforge!", ChatFormatting.YELLOW)
-                )
-        ));
+        if (!compatibleBasics.isEmpty()) {
+            boolean freeHex = profile.isFreeHexMode();
+            boolean canBasic = HexUpgradeRules.canApplyBasicReforge(profile);
+            double basicCost = HexUpgradeRules.getBasicReforgeCost(profile);
+            List<Component> basicLore = new ArrayList<>();
+            basicLore.add(MenuIcons.plain("Apply a random, basic Reforge to the", ChatFormatting.GRAY));
+            basicLore.add(MenuIcons.plain("item, like in the Blacksmith anvil!", ChatFormatting.GRAY));
+            basicLore.add(Component.empty());
+            basicLore.add(MenuIcons.plain("Cost", ChatFormatting.GRAY));
+            if (freeHex) {
+                basicLore.add(MenuIcons.line(
+                        MenuIcons.text("FREE ", ChatFormatting.GREEN),
+                        MenuIcons.text(SkyblockIcons.CHECK, ChatFormatting.GREEN)
+                ));
+            } else {
+                basicLore.add(MenuIcons.line(
+                        MenuIcons.text(HexGemstoneLayout.formatCoins(basicCost) + " ", ChatFormatting.GOLD),
+                        MenuIcons.text(canBasic ? SkyblockIcons.CHECK : SkyblockIcons.CROSS,
+                                canBasic ? ChatFormatting.GREEN : ChatFormatting.RED)
+                ));
+            }
+            basicLore.add(Component.empty());
+            basicLore.add(MenuIcons.plain(
+                    canBasic ? "Click to reforge!" : "Cannot afford!",
+                    canBasic ? ChatFormatting.YELLOW : ChatFormatting.RED
+            ));
+
+            gui.setSlot(48, MenuIcons.button(
+                    Items.ANVIL,
+                    "Random Basic Reforge",
+                    ChatFormatting.GREEN,
+                    basicLore
+            ), (p, s, a) -> {
+                Reforge rolled = HexReforgeLayout.rollRandomBasicReforge(
+                        def.item(), current, ThreadLocalRandom.current());
+                if (rolled == null) {
+                    MenuIcons.playErrorSound(p);
+                    return;
+                }
+                if (!HexUpgradeRules.tryChargeBasicReforge(profile)) {
+                    MenuIcons.playErrorSound(p);
+                    p.sendSystemMessage(MenuIcons.plain(
+                            "Not enough coins! Need " + HexGemstoneLayout.formatCoins(Reforge.BASIC_REFORGE_COIN_COST) + ".",
+                            ChatFormatting.RED
+                    ));
+                    return;
+                }
+                String baseName = def.item().getDisplayName();
+                Rarity itemRarity = def.effectiveRarity();
+                updateStagedItem(p, session, d -> d.data().toBuilder().reforge(rolled).build(), SoundEvents.ANVIL_USE);
+                p.sendSystemMessage(MenuIcons.line(
+                        MenuIcons.text("You reforged your ", ChatFormatting.GREEN),
+                        MenuIcons.text(baseName, itemRarity.getColor()),
+                        MenuIcons.text(" into a ", ChatFormatting.GREEN),
+                        MenuIcons.text(rolled.getDisplayName() + " " + baseName, itemRarity.getColor()),
+                        MenuIcons.text("!", ChatFormatting.GREEN)
+                ));
+                openReforges(p, session, clampedPage);
+            });
+        }
+
         gui.setSlot(50, MenuIcons.withItemModel(MenuIcons.button(
                 Items.PAPER,
                 "⚑ Reforge Guide",
@@ -715,11 +836,243 @@ public final class HexGui {
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
-        ), "hypixel_skyblock:item/reforge_stones/refined_amber"));
+        ), "hypixel_skyblock:item/reforge_stones/refined_amber"),
+                (p, s, a) -> openReforgeGuide(p, session, false, 0, clampedPage));
 
         addHexSubNavRow(gui, session);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         openHexScreen(player, session, gui);
+    }
+
+    private static void openReforgeGuide(
+            ServerPlayer player,
+            HexSession session,
+            boolean stonesTab,
+            int page,
+            int returnReforgePage
+    ) {
+        ItemStack stack = session.stagedItem;
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null) {
+            open(player, session);
+            return;
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        List<Reforge> entries = stonesTab
+                ? HexReforgeLayout.stonesForItem(def.item())
+                : HexReforgeLayout.basicReforgesForItem(def.item());
+        if (entries.isEmpty()) {
+            stonesTab = !stonesTab;
+            entries = stonesTab
+                    ? HexReforgeLayout.stonesForItem(def.item())
+                    : HexReforgeLayout.basicReforgesForItem(def.item());
+        }
+        final boolean currentTab = stonesTab;
+
+        ServerGui gui = buildReforgeGuideGui(
+                player,
+                profile,
+                def.item().getCategory(),
+                def.effectiveRarity(),
+                stack.copy(),
+                entries,
+                currentTab,
+                page,
+                p -> openReforges(p, session, returnReforgePage),
+                "Reforges",
+                nextTab -> openReforgeGuide(player, session, nextTab, 0, returnReforgePage),
+                nextPage -> openReforgeGuide(player, session, currentTab, nextPage, returnReforgePage),
+                null
+        );
+        attachInventorySelector(gui, session, (p, sess) -> openReforgeGuide(p, sess, currentTab, 0, 0));
+        openHexScreen(player, session, gui);
+    }
+
+    /**
+     * Opens the standalone {@code /reforges} Reforge Guide browser across item categories.
+     */
+    public static void openStandaloneReforgeGuide(
+            ServerPlayer player,
+            ItemCategory category,
+            boolean stonesTab,
+            int page
+    ) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        ItemCategory effectiveCat = category == null ? ItemCategory.SWORD : category;
+        List<Reforge> entries = stonesTab
+                ? HexReforgeLayout.stonesForCategory(effectiveCat)
+                : HexReforgeLayout.basicReforgesForCategory(effectiveCat);
+
+        ItemStack categoryPreview = switch (effectiveCat) {
+            case BOW, SHORTBOW -> MenuIcons.button(Items.BOW, "Bow Reforges", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Showing stats at LEGENDARY rarity.", ChatFormatting.GRAY)));
+            case HELMET, CHESTPLATE, LEGGINGS, BOOTS -> MenuIcons.button(Items.DIAMOND_CHESTPLATE, "Armor Reforges", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Showing stats at LEGENDARY rarity.", ChatFormatting.GRAY)));
+            case NECKLACE, CLOAK, BELT, GLOVES -> MenuIcons.button(Items.PLAYER_HEAD, "Equipment Reforges", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Showing stats at LEGENDARY rarity.", ChatFormatting.GRAY)));
+            default -> MenuIcons.button(Items.DIAMOND_SWORD, "Melee Weapon Reforges", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Showing stats at LEGENDARY rarity.", ChatFormatting.GRAY)));
+        };
+
+        ServerGui gui = buildReforgeGuideGui(
+                player,
+                profile,
+                effectiveCat,
+                Rarity.LEGENDARY,
+                categoryPreview,
+                entries,
+                stonesTab,
+                page,
+                null,
+                null,
+                nextTab -> openStandaloneReforgeGuide(player, effectiveCat, nextTab, 0),
+                nextPage -> openStandaloneReforgeGuide(player, effectiveCat, stonesTab, nextPage),
+                () -> {
+                    ItemCategory nextCat = switch (effectiveCat) {
+                        case SWORD -> ItemCategory.BOW;
+                        case BOW, SHORTBOW -> ItemCategory.CHESTPLATE;
+                        case HELMET, CHESTPLATE, LEGGINGS, BOOTS -> ItemCategory.NECKLACE;
+                        default -> ItemCategory.SWORD;
+                    };
+                    openStandaloneReforgeGuide(player, nextCat, stonesTab, 0);
+                }
+        );
+        gui.open(player);
+    }
+
+    private static ServerGui buildReforgeGuideGui(
+            ServerPlayer player,
+            SkyblockProfile profile,
+            ItemCategory category,
+            Rarity previewRarity,
+            ItemStack previewItem,
+            List<Reforge> entries,
+            boolean stonesTab,
+            int page,
+            java.util.function.Consumer<ServerPlayer> backAction,
+            String backLabel,
+            java.util.function.Consumer<Boolean> onSwitchTab,
+            java.util.function.IntConsumer onChangePage,
+            Runnable onCycleCategory
+    ) {
+        int totalPages = HexReforgeLayout.totalPages(entries.size());
+        int clampedPage = Math.clamp(page, 0, totalPages - 1);
+        List<Reforge> pageItems = HexReforgeLayout.slicePage(entries, clampedPage);
+
+        ServerGui gui = new ServerGui(6, Component.literal(
+                "Reforge Guide " + SkyblockIcons.ARROW_RIGHT + (stonesTab ? " Reforge Stones" : " Basic Reforges")));
+        gui.setSlot(19, previewItem);
+        gui.setSlot(28, MenuIcons.withItemModel(MenuIcons.button(
+                Items.PAPER,
+                "⚑ Reforge Guide",
+                ChatFormatting.GREEN,
+                List.of(
+                        MenuIcons.plain("Inspect all Basic Reforges and", ChatFormatting.GRAY),
+                        MenuIcons.plain("Reforge Stones for this gear type.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Basic Reforges: 500 Coins", ChatFormatting.GOLD),
+                        MenuIcons.plain("Reforge Stones: Cost by Stone Rarity", ChatFormatting.AQUA)
+                )
+        ), "hypixel_skyblock:item/reforge_stones/refined_amber"));
+
+        int[] slots = HexReforgeLayout.stoneSlotsForCount(pageItems.size());
+        for (int i = 0; i < pageItems.size() && i < slots.length; i++) {
+            Reforge reforge = pageItems.get(i);
+            List<Component> lore = new ArrayList<>();
+            if (reforge.isReforgeStone() && !reforge.getStoneFlavorLines().isEmpty()) {
+                lore.addAll(reforge.getStoneFlavorLines());
+                lore.add(Component.empty());
+            }
+            lore.addAll(HexReforgeLayout.buildAppliesHeaderLines(reforge, previewRarity, category));
+            lore.addAll(HexReforgeLayout.buildStatLines(reforge, previewRarity, profile));
+            if (!reforge.getBonusLoreLines().isEmpty()) {
+                lore.add(Component.empty());
+                lore.add(MenuIcons.plain(reforge.getBonusTitle(), ChatFormatting.BLUE));
+                lore.addAll(reforge.getBonusLoreLines());
+            }
+            lore.add(Component.empty());
+            if (reforge.isReforgeStone()) {
+                Rarity stoneRarity = reforge.getStoneRarity() != null ? reforge.getStoneRarity() : Rarity.COMMON;
+                lore.add(MenuIcons.line(
+                        MenuIcons.text("Stone: ", ChatFormatting.GRAY),
+                        MenuIcons.text(reforge.getStoneDisplayName(), stoneRarity.getColor())
+                ));
+                lore.add(MenuIcons.kv("Apply Cost", HexGemstoneLayout.formatCoins(reforge.getApplyCoinCost()), ChatFormatting.GOLD));
+                if (reforge.getRequiredMiningLevel() > 0) {
+                    boolean met = reforge.canBeAppliedBy(profile);
+                    lore.add(MenuIcons.line(
+                            MenuIcons.text("Requires Mining Skill " + reforge.getRequiredMiningLevel() + " ", ChatFormatting.GRAY),
+                            MenuIcons.text(met ? SkyblockIcons.CHECK : SkyblockIcons.CROSS,
+                                    met ? ChatFormatting.GREEN : ChatFormatting.RED)
+                    ));
+                }
+            } else {
+                lore.add(MenuIcons.kv("Basic Reforge Cost", HexGemstoneLayout.formatCoins(Reforge.BASIC_REFORGE_COIN_COST), ChatFormatting.GOLD));
+            }
+
+            ItemStack icon;
+            if (reforge.isReforgeStone()) {
+                Rarity stoneRarity = reforge.getStoneRarity() != null ? reforge.getStoneRarity() : Rarity.COMMON;
+                icon = MenuIcons.button(
+                        Items.PAPER,
+                        MenuIcons.text(reforge.getDisplayName() + " (" + reforge.getStoneDisplayName() + ")", stoneRarity.getColor()),
+                        lore,
+                        reforge.hasStoneGlint()
+                );
+                if (reforge.getStoneItemModelId() != null) {
+                    icon = MenuIcons.withItemModel(icon, reforge.getStoneItemModelId());
+                }
+            } else {
+                icon = MenuIcons.button(Items.ANVIL, reforge.getDisplayName(), ChatFormatting.BLUE, lore);
+            }
+            gui.setSlot(slots[i], icon);
+        }
+
+        if (clampedPage > 0) {
+            gui.setSlot(17, MenuIcons.texturedHead(
+                    MenuIcons.TEX_PREV_PAGE,
+                    "Previous Page",
+                    ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + clampedPage, ChatFormatting.DARK_GRAY))
+            ), (p, s, a) -> onChangePage.accept(clampedPage - 1));
+        }
+        if (clampedPage + 1 < totalPages) {
+            gui.setSlot(35, MenuIcons.texturedHead(
+                    MenuIcons.TEX_NEXT_PAGE,
+                    "Next Page",
+                    ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (clampedPage + 2), ChatFormatting.DARK_GRAY))
+            ), (p, s, a) -> onChangePage.accept(clampedPage + 1));
+        }
+
+        if (backAction != null && backLabel != null) {
+            gui.setSlot(45, MenuIcons.backButton(backLabel), (p, s, a) -> backAction.accept(p));
+        }
+        gui.setSlot(48, MenuIcons.button(
+                stonesTab ? Items.ANVIL : Items.PAPER,
+                stonesTab ? "Showing: Reforge Stones" : "Showing: Basic Reforges",
+                ChatFormatting.AQUA,
+                List.of(
+                        MenuIcons.plain("Click to switch between Basic", ChatFormatting.GRAY),
+                        MenuIcons.plain("Reforges and Reforge Stones.", ChatFormatting.GRAY)
+                )
+        ), (p, s, a) -> onSwitchTab.accept(!stonesTab));
+        gui.setSlot(49, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
+        if (onCycleCategory != null) {
+            gui.setSlot(50, MenuIcons.button(
+                    Items.COMPASS,
+                    "Switch Gear Category",
+                    ChatFormatting.GREEN,
+                    List.of(
+                            MenuIcons.kv("Current", category.getDisplayName(), ChatFormatting.YELLOW),
+                            Component.empty(),
+                            MenuIcons.plain("Click to cycle category!", ChatFormatting.YELLOW)
+                    )
+            ), (p, s, a) -> onCycleCategory.run());
+        }
+
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        return gui;
     }
 
     private static void openEnchantments(ServerPlayer player, HexSession session, boolean ultimateOnly, int page) {
@@ -1636,8 +1989,8 @@ public final class HexGui {
         );
     }
 
-    private static int findGemstoneInInventory(ServerPlayer player, String gemId) {
-        if (player == null || gemId == null) {
+    private static int findItemInInventory(ServerPlayer player, String itemId) {
+        if (player == null || itemId == null) {
             return -1;
         }
         for (int i = 0; i < 36; i++) {
@@ -1645,19 +1998,19 @@ public final class HexGui {
                 continue;
             }
             ItemStack invStack = player.getInventory().getItem(i);
-            if (!invStack.isEmpty() && gemId.equals(ItemRegistry.resolveItemId(invStack))) {
+            if (!invStack.isEmpty() && itemId.equals(ItemRegistry.resolveItemId(invStack))) {
                 return i;
             }
         }
         return -1;
     }
 
-    private static boolean hasGemstoneInInventory(ServerPlayer player, String gemId) {
-        return findGemstoneInInventory(player, gemId) >= 0;
+    private static boolean hasItemInInventory(ServerPlayer player, String itemId) {
+        return findItemInInventory(player, itemId) >= 0;
     }
 
-    private static boolean consumeGemstoneFromInventory(ServerPlayer player, String gemId) {
-        int slot = findGemstoneInInventory(player, gemId);
+    private static boolean consumeItemFromInventory(ServerPlayer player, String itemId) {
+        int slot = findItemInInventory(player, itemId);
         if (slot < 0) {
             return false;
         }
@@ -1668,6 +2021,14 @@ public final class HexGui {
         }
         player.getInventory().setChanged();
         return true;
+    }
+
+    private static boolean hasGemstoneInInventory(ServerPlayer player, String gemId) {
+        return hasItemInInventory(player, gemId);
+    }
+
+    private static boolean consumeGemstoneFromInventory(ServerPlayer player, String gemId) {
+        return consumeItemFromInventory(player, gemId);
     }
 
     private static void giveGemstoneToInventory(ServerPlayer player, String gemId) {

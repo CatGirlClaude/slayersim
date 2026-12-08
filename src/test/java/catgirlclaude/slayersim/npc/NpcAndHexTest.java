@@ -2,6 +2,8 @@ package catgirlclaude.slayersim.npc;
 
 import catgirlclaude.slayersim.Slayersim;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.npc.NpcManager.LookTarget;
 import catgirlclaude.slayersim.npc.NpcManager.NpcRotation;
 import catgirlclaude.slayersim.ui.menu.HexUpgradeRules;
@@ -141,20 +143,37 @@ class NpcAndHexTest {
         SkyblockProfile profile = SkyblockProfile.createDefault();
         assertTrue(profile.isFreeHexMode());
         assertEquals(0.0, HexUpgradeRules.getCost(profile, HexAction.RECOMBOBULATE), 1e-6);
+        assertEquals(0.0, HexUpgradeRules.getBasicReforgeCost(profile), 1e-6);
+        assertEquals(0.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.EPIC), 1e-6);
         assertTrue(HexUpgradeRules.canApply(profile, HexAction.MAX_OUT));
         assertTrue(HexUpgradeRules.tryCharge(profile, HexAction.REFORGE));
         assertEquals(0.0, profile.getPurse(), 1e-6);
 
         profile.setFreeHexMode(false);
         assertEquals(5_000_000.0, HexUpgradeRules.getCost(profile, HexAction.RECOMBOBULATE), 1e-6);
+        assertEquals(500.0, HexUpgradeRules.getBasicReforgeCost(profile), 1e-6);
+        assertEquals(5_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.COMMON), 1e-6);
+        assertEquals(25_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.UNCOMMON), 1e-6);
+        assertEquals(100_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.RARE), 1e-6);
+        assertEquals(250_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.EPIC), 1e-6);
+        assertEquals(500_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.LEGENDARY), 1e-6);
+        assertEquals(1_000_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.MYTHIC), 1e-6);
+        assertEquals(2_000_000.0, HexUpgradeRules.getReforgeStoneApplyCost(profile, Rarity.DIVINE), 1e-6);
         assertFalse(HexUpgradeRules.canApply(profile, HexAction.MAX_OUT));
         assertFalse(HexUpgradeRules.tryCharge(profile, HexAction.REFORGE));
 
         profile.setPurse(10_000.0);
         assertTrue(HexUpgradeRules.tryCharge(profile, HexAction.REFORGE));
-        assertEquals(5_000.0, profile.getPurse(), 1e-6);
+        assertEquals(9_500.0, profile.getPurse(), 1e-6);
         assertFalse(HexUpgradeRules.tryCharge(profile, HexAction.ENCHANT));
-        assertEquals(5_000.0, profile.getPurse(), 1e-6);
+        assertEquals(9_500.0, profile.getPurse(), 1e-6);
+
+        // Reforge Stone charge uses stone rarity (Dragon Claw = RARE -> 100k) when stone is owned
+        profile.setPurse(150_000.0);
+        assertTrue(HexUpgradeRules.tryChargeReforgeStone(profile, Reforge.FABLED, true));
+        assertEquals(50_000.0, profile.getPurse(), 1e-6);
+        assertFalse(HexUpgradeRules.tryChargeReforgeStone(profile, Reforge.FABLED, true));
+        assertEquals(50_000.0, profile.getPurse(), 1e-6);
     }
 
     @Test

@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.commands;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.npc.NpcManager;
 import catgirlclaude.slayersim.npc.SkyblockNpc;
 import catgirlclaude.slayersim.ui.menu.CentauriGui;
@@ -69,6 +70,13 @@ public final class NpcAndHexCommands {
                         .then(Commands.literal("off")
                                 .executes(ctx -> toggleFreeHex(ctx.getSource(), Boolean.FALSE))))
         );
+
+        dispatcher.register(Commands.literal("reforges")
+                .executes(ctx -> {
+                    HexGui.openStandaloneReforgeGuide(
+                            ctx.getSource().getPlayerOrException(), ItemCategory.SWORD, false, 0);
+                    return 1;
+                }));
 
         dispatcher.register(Commands.literal("npc")
                 .then(Commands.literal("list")
