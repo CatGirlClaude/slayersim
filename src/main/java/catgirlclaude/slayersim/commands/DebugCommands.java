@@ -11,6 +11,7 @@ import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -120,6 +121,13 @@ public final class DebugCommands {
                                 .then(Commands.literal("setxp")
                                         .then(Commands.argument("xp", DoubleArgumentType.doubleArg(0.0))
                                                 .executes(ctx -> setSkillXp(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "skill"),
+                                                        DoubleArgumentType.getDouble(ctx, "xp")
+                                                ))))
+                                .then(Commands.literal("addxp")
+                                        .then(Commands.argument("xp", DoubleArgumentType.doubleArg(0.0))
+                                                .executes(ctx -> addSkillXp(
                                                         ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "skill"),
                                                         DoubleArgumentType.getDouble(ctx, "xp")
@@ -294,6 +302,30 @@ public final class DebugCommands {
                 Locale.ROOT,
                 "Set %s XP to %,.0f (Level %d/%d)",
                 skill.getDisplayName(), profile.getSkillXp(skill), newLevel, skill.getMaxLevel()
+        )).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int addSkillXp(CommandSourceStack source, String skillRaw, double xp) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkillType skill = SkillType.fromId(skillRaw);
+        if (skill == null) {
+            source.sendFailure(Component.literal("Unknown skill: " + skillRaw));
+            return 0;
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        int oldLevel = profile.getSkillLevel(skill);
+        profile.addSkillXp(skill, xp);
+        int newLevel = profile.getSkillLevel(skill);
+        if (newLevel > oldLevel) {
+            SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldLevel, newLevel);
+        } else {
+            StatPipeline.invalidate(player.getUUID());
+        }
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Added %,.0f %s XP (Level %d/%d)",
+                xp, skill.getDisplayName(), newLevel, skill.getMaxLevel()
         )).withStyle(ChatFormatting.GREEN), false);
         return 1;
     }

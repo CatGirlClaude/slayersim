@@ -59,7 +59,13 @@ public final class ItemLoreBuilder {
             Stat.RESPIRATION,
             Stat.PRESSURE_RESISTANCE,
             Stat.FEAR,
-            Stat.TRACKING
+            Stat.TRACKING,
+            Stat.FARMING_FORTUNE,
+            Stat.MINING_FORTUNE,
+            Stat.FORAGING_FORTUNE,
+            Stat.TREASURE_CHANCE,
+            Stat.HUNTING_FORTUNE,
+            Stat.CHARM_CHANCE
     };
 
     private static final List<Stat> LORE_STAT_ORDER_LIST = List.of(LORE_STAT_ORDER);

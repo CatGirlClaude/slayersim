@@ -36,7 +36,13 @@ public enum Stat {
     RESPIRATION("Respiration", SkyblockIcons.RESPIRATION, ChatFormatting.DARK_AQUA, 30.0, 0.0, Double.POSITIVE_INFINITY, false),
     PRESSURE_RESISTANCE("Pressure Resistance", SkyblockIcons.PRESSURE_RESISTANCE, ChatFormatting.BLUE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     FEAR("Fear", SkyblockIcons.FEAR, ChatFormatting.DARK_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
-    TRACKING("Tracking", SkyblockIcons.TRACKING, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false);
+    TRACKING("Tracking", SkyblockIcons.TRACKING, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FARMING_FORTUNE("Farming Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MINING_FORTUNE("Mining Fortune", SkyblockIcons.MINING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FORAGING_FORTUNE("Foraging Fortune", SkyblockIcons.FORAGING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    TREASURE_CHANCE("Treasure Chance", SkyblockIcons.TREASURE_CHANCE, ChatFormatting.GOLD, 0.0, 0.0, 100.0, true),
+    HUNTING_FORTUNE("Hunting Fortune", SkyblockIcons.HUNTING_FORTUNE, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    CHARM_CHANCE("Charm Chance", SkyblockIcons.HEART_EXCLAMATION, ChatFormatting.AQUA, 0.0, 0.0, 100.0, true);
 
     private final String displayName;
     private final String icon;

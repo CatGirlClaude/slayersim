@@ -18,145 +18,59 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Centralized SkyBlock Skill level-up reward calculation and chat banner formatting,
- * matching live Hypixel SkyBlock skill menus and chat notifications.
+ * Centralized SkyBlock Skill level-up reward notification and chat/GUI reward line formatting,
+ * delegating all reward math to {@link SkillRewards}.
  */
 public final class SkillLevelUpNotifier {
 
     private static final String DIVIDER = "\u25AC".repeat(64);
+    private static final String CHAT_INDENT = "    ";
+    private static final String GUI_INDENT = "  ";
 
-    /**
-     * Exact Coins awarded at each skill level (0..60) for standard skills
-     * (Combat, Farming, Fishing, Mining, Foraging, Enchanting, Alchemy, Carpentry, Taming, Hunting, Social 1..25).
-     */
-    private static final double[] STANDARD_LEVEL_COINS = {
-            0,
-            100, 250, 500, 750, 1_000, 2_000, 3_000, 4_000, 5_000, 7_500,
-            10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 65_000, 80_000, 100_000,
-            125_000, 150_000, 175_000, 200_000, 225_000, 250_000, 275_000, 300_000, 325_000, 350_000,
-            375_000, 400_000, 425_000, 450_000, 475_000, 500_000, 550_000, 600_000, 650_000, 700_000,
-            750_000, 800_000, 850_000, 900_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000,
-            1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000
-    };
+    public record RewardLines(int topLevelCount, List<Component> lines) {
+    }
 
     private SkillLevelUpNotifier() {
     }
 
     public static double getCoinsRewardForLevel(SkillType skill, int level) {
-        if (skill == null || level <= 0 || level > skill.getMaxLevel()) {
-            return 0.0;
-        }
-        if (skill == SkillType.RUNECRAFTING || skill == SkillType.DUNGEONEERING) {
-            return 0.0;
-        }
-        return STANDARD_LEVEL_COINS[Math.min(level, STANDARD_LEVEL_COINS.length - 1)];
+        return SkillRewards.getCoinsForLevel(skill, level);
     }
 
     public static double sumCoinsReward(SkillType skill, int oldLevel, int newLevel) {
-        if (skill == null || newLevel <= oldLevel) {
-            return 0.0;
-        }
-        double total = 0.0;
-        for (int lvl = Math.max(1, oldLevel + 1); lvl <= Math.min(newLevel, skill.getMaxLevel()); lvl++) {
-            total += getCoinsRewardForLevel(skill, lvl);
-        }
-        return total;
+        return SkillRewards.sumCoins(skill, oldLevel, newLevel);
     }
 
     public static int getSkyblockXpRewardForLevel(SkillType skill, int level) {
-        if (skill == null || !skill.countsForSkillAverage() || level <= 0 || level > skill.getMaxLevel()) {
-            return 0;
-        }
-        if (level <= 10) {
-            return 5;
-        }
-        if (level <= 25) {
-            return 10;
-        }
-        if (level <= 50) {
-            return 20;
-        }
-        return 30;
+        return SkillRewards.getSkyblockXpForLevel(skill, level);
     }
 
     public static int sumSkyblockXpReward(SkillType skill, int oldLevel, int newLevel) {
-        if (skill == null || newLevel <= oldLevel) {
-            return 0;
-        }
-        int total = 0;
-        for (int lvl = Math.max(1, oldLevel + 1); lvl <= Math.min(newLevel, skill.getMaxLevel()); lvl++) {
-            total += getSkyblockXpRewardForLevel(skill, lvl);
-        }
-        return total;
+        return SkillRewards.sumSkyblockXp(skill, oldLevel, newLevel);
     }
 
     public static double getCombatMagicFindForLevel(int level) {
-        if (level <= 0) {
-            return 0.0;
-        }
-        if (level <= 10) {
-            return 0.1;
-        }
-        if (level <= 25) {
-            return 0.2;
-        }
-        if (level <= 40) {
-            return 0.4;
-        }
-        return 0.5;
+        return SkillRewards.getCombatMagicFindForLevel(level);
     }
 
     public static double sumCombatMagicFind(int oldLevel, int newLevel) {
-        double total = 0.0;
-        for (int lvl = Math.max(1, oldLevel + 1); lvl <= Math.min(newLevel, SkillType.COMBAT.getMaxLevel()); lvl++) {
-            total += getCombatMagicFindForLevel(lvl);
-        }
-        return roundTwoDecimals(total);
+        return SkillRewards.sumCombatMagicFind(oldLevel, newLevel);
     }
 
     public static int getHealthBonusForLevel(SkillType skill, int level) {
-        if (level <= 0) {
-            return 0;
-        }
-        if (skill == SkillType.CARPENTRY) {
-            return 1;
-        }
-        if (skill == SkillType.FARMING || skill == SkillType.FISHING) {
-            if (level <= 14) {
-                return 2;
-            }
-            if (level <= 19) {
-                return 3;
-            }
-            if (level <= 25) {
-                return 4;
-            }
-            return 5;
-        }
-        return 0;
+        return SkillRewards.getHealthBonusForLevel(skill, level);
     }
 
     public static int sumHealthBonus(SkillType skill, int oldLevel, int newLevel) {
-        int total = 0;
-        for (int lvl = Math.max(1, oldLevel + 1); lvl <= Math.min(newLevel, skill.getMaxLevel()); lvl++) {
-            total += getHealthBonusForLevel(skill, lvl);
-        }
-        return total;
+        return SkillRewards.sumHealthBonus(skill, oldLevel, newLevel);
     }
 
     public static int getSingleOrDoubleStatForLevel(int level) {
-        if (level <= 0) {
-            return 0;
-        }
-        return level <= 14 ? 1 : 2;
+        return SkillRewards.getSingleOrDoubleStatForLevel(level);
     }
 
     public static int sumSingleOrDoubleStat(int oldLevel, int newLevel, int maxLevel) {
-        int total = 0;
-        for (int lvl = Math.max(1, oldLevel + 1); lvl <= Math.min(newLevel, maxLevel); lvl++) {
-            total += getSingleOrDoubleStatForLevel(lvl);
-        }
-        return total;
+        return SkillRewards.sumSingleOrDoubleStat(oldLevel, newLevel, maxLevel);
     }
 
     /**
@@ -223,7 +137,7 @@ public final class SkillLevelUpNotifier {
         lines.add(header);
 
         List<Component> rewardLines = new ArrayList<>();
-        int topLevelRewards = appendSkillRewards(skill, clampedOld, clampedNew, newRoman, rewardLines);
+        int topLevelRewards = appendSkillRewards(skill, clampedOld, clampedNew, newRoman, CHAT_INDENT, rewardLines);
 
         if (!rewardLines.isEmpty()) {
             lines.add(Component.empty());
@@ -235,125 +149,160 @@ public final class SkillLevelUpNotifier {
         return lines;
     }
 
+    /**
+     * Builds GUI-formatted reward lines (2-space base indent) for a single level {@code level}
+     * of {@code skill}, shared across {@code Your Skills} previews and per-skill progression GUIs.
+     */
+    public static RewardLines buildRewardLinesForLevel(SkillType skill, int level) {
+        if (skill == null || level <= 0 || level > skill.getMaxLevel()) {
+            return new RewardLines(0, List.of());
+        }
+        List<Component> out = new ArrayList<>();
+        int count = appendSkillRewards(skill, level - 1, level, Enchant.toRoman(level), GUI_INDENT, out);
+        return new RewardLines(count, List.copyOf(out));
+    }
+
     private static int appendSkillRewards(
             SkillType skill,
             int oldLevel,
             int newLevel,
             String newRoman,
+            String indent,
             List<Component> out
     ) {
+        String subIndent = indent + "  ";
         int count = 0;
         switch (skill) {
             case COMBAT -> {
                 if (oldLevel < 1 && newLevel >= 1) {
-                    out.add(MenuIcons.line(
-                            MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
-                            MenuIcons.text("Access to ", ChatFormatting.GREEN),
-                            MenuIcons.text("Spider's Den", ChatFormatting.RED)
-                    ));
+                    out.add(accessUnlockLine(indent, "Spider's Den", ChatFormatting.RED));
                     count++;
                 }
                 if (oldLevel < 12 && newLevel >= 12) {
-                    out.add(MenuIcons.line(
-                            MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
-                            MenuIcons.text("Access to ", ChatFormatting.GREEN),
-                            MenuIcons.text("The End", ChatFormatting.LIGHT_PURPLE)
-                    ));
+                    out.add(accessUnlockLine(indent, "The End", ChatFormatting.LIGHT_PURPLE));
+                    count++;
+                }
+                if (oldLevel < 15 && newLevel >= 15) {
+                    out.add(MenuIcons.plain(indent + "Intermediate Accessory Bag Powers", ChatFormatting.GRAY));
                     count++;
                 }
                 if (oldLevel < 20 && newLevel >= 20) {
-                    out.add(MenuIcons.line(
-                            MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
-                            MenuIcons.text("Access to ", ChatFormatting.GREEN),
-                            MenuIcons.text("Zealot Bruiser Hideout", ChatFormatting.DARK_PURPLE)
-                    ));
+                    out.add(accessUnlockLine(indent, "Zealot Bruiser Hideout", ChatFormatting.DARK_PURPLE));
                     count++;
                 }
-                out.add(MenuIcons.plain("    Warrior " + newRoman, ChatFormatting.YELLOW));
+                if (oldLevel < 22 && newLevel >= 22) {
+                    out.add(accessUnlockLine(indent, "Crimson Isle", ChatFormatting.RED));
+                    count++;
+                }
+                out.add(MenuIcons.plain(indent + "Warrior " + newRoman, ChatFormatting.YELLOW));
                 count++;
                 int oldPct = (int) Math.round(CombatXpManager.getCombatDamageBonusPercent(oldLevel));
                 int newPct = (int) Math.round(CombatXpManager.getCombatDamageBonusPercent(newLevel));
                 if (oldLevel <= 0) {
                     out.add(MenuIcons.line(
-                            MenuIcons.text("      Deal ", ChatFormatting.WHITE),
+                            MenuIcons.text(subIndent + "Deal ", ChatFormatting.WHITE),
                             MenuIcons.text(newPct + "%", ChatFormatting.GREEN),
                             MenuIcons.text(" more damage to mobs.", ChatFormatting.WHITE)
                     ));
                 } else {
                     out.add(MenuIcons.line(
-                            MenuIcons.text("      Deal ", ChatFormatting.WHITE),
+                            MenuIcons.text(subIndent + "Deal ", ChatFormatting.WHITE),
                             MenuIcons.text(oldPct + SkyblockIcons.ARROW_RIGHT, ChatFormatting.DARK_GRAY),
                             MenuIcons.text(newPct + "%", ChatFormatting.GREEN),
                             MenuIcons.text(" more damage to mobs.", ChatFormatting.WHITE)
                     ));
                 }
-                double cc = roundTwoDecimals((newLevel - oldLevel) * 0.5);
+                double cc = SkillRewards.roundTwoDecimals((newLevel - oldLevel) * 0.5);
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(formatDecimal(cc) + "%", ChatFormatting.BLUE),
                         MenuIcons.text(SkyblockIcons.CRIT_CHANCE + " Crit Chance", ChatFormatting.BLUE)
                 ));
                 count++;
                 double mf = sumCombatMagicFind(oldLevel, newLevel);
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(formatDecimal(mf), ChatFormatting.AQUA),
                         MenuIcons.text(SkyblockIcons.MAGIC_FIND + " Magic Find", ChatFormatting.AQUA)
                 ));
                 count++;
             }
             case FARMING -> {
-                out.add(MenuIcons.plain("    Farmhand " + newRoman, ChatFormatting.YELLOW));
+                if (oldLevel < 1 && newLevel >= 1) {
+                    out.add(accessUnlockLine(indent, "The Barn", ChatFormatting.AQUA));
+                    count++;
+                }
+                if (oldLevel < 5 && newLevel >= 5) {
+                    out.add(accessUnlockLine(indent, "Mushroom Desert", ChatFormatting.YELLOW));
+                    count++;
+                }
+                out.add(MenuIcons.plain(indent + "Farmhand " + newRoman, ChatFormatting.YELLOW));
                 count++;
                 int oldFf = oldLevel * 4;
                 int newFf = newLevel * 4;
-                out.add(buildFortunePerkLine(oldLevel, oldFf, newFf, SkyblockIcons.FARMING_FORTUNE,
+                out.add(buildFortunePerkLine(subIndent, oldLevel, oldFf, newFf, SkyblockIcons.FARMING_FORTUNE,
                         "Farming Fortune", ", which increases your chance for multiple crops."));
                 int hp = sumHealthBonus(SkillType.FARMING, oldLevel, newLevel);
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(hp), ChatFormatting.RED),
                         MenuIcons.text(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED)
                 ));
                 count++;
             }
             case MINING -> {
-                out.add(MenuIcons.plain("    Spelunker " + newRoman, ChatFormatting.YELLOW));
+                if (oldLevel < 1 && newLevel >= 1) {
+                    out.add(accessUnlockLine(indent, "Gold Mine", ChatFormatting.GOLD));
+                    count++;
+                }
+                if (oldLevel < 5 && newLevel >= 5) {
+                    out.add(accessUnlockLine(indent, "Deep Caverns", ChatFormatting.AQUA));
+                    count++;
+                }
+                if (oldLevel < 12 && newLevel >= 12) {
+                    out.add(accessUnlockLine(indent, "Dwarven Mines", ChatFormatting.DARK_GREEN));
+                    count++;
+                }
+                out.add(MenuIcons.plain(indent + "Spelunker " + newRoman, ChatFormatting.YELLOW));
                 count++;
                 int oldMf = oldLevel * 4;
                 int newMf = newLevel * 4;
-                out.add(buildFortunePerkLine(oldLevel, oldMf, newMf, SkyblockIcons.MINING_FORTUNE,
+                out.add(buildFortunePerkLine(subIndent, oldLevel, oldMf, newMf, SkyblockIcons.MINING_FORTUNE,
                         "Mining Fortune", ", which increases your chance for multiple ore drops."));
                 int def = sumSingleOrDoubleStat(oldLevel, newLevel, SkillType.MINING.getMaxLevel());
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(def), ChatFormatting.GREEN),
                         MenuIcons.text(SkyblockIcons.DEFENSE + " Defense", ChatFormatting.GREEN)
                 ));
                 count++;
             }
             case FORAGING -> {
-                out.add(MenuIcons.plain("    Logger " + newRoman, ChatFormatting.YELLOW));
+                if (oldLevel < 1 && newLevel >= 1) {
+                    out.add(accessUnlockLine(indent, "The Park", ChatFormatting.DARK_GREEN));
+                    count++;
+                }
+                out.add(MenuIcons.plain(indent + "Logger " + newRoman, ChatFormatting.YELLOW));
                 count++;
                 int oldFf = oldLevel * 4;
                 int newFf = newLevel * 4;
-                out.add(buildFortunePerkLine(oldLevel, oldFf, newFf, SkyblockIcons.FORAGING_FORTUNE,
+                out.add(buildFortunePerkLine(subIndent, oldLevel, oldFf, newFf, SkyblockIcons.FORAGING_FORTUNE,
                         "Foraging Fortune", ", which increases your chance for multiple logs."));
                 int str = sumSingleOrDoubleStat(oldLevel, newLevel, SkillType.FORAGING.getMaxLevel());
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(str), ChatFormatting.RED),
                         MenuIcons.text(SkyblockIcons.STRENGTH + " Strength", ChatFormatting.RED)
                 ));
                 count++;
             }
             case FISHING -> {
-                out.add(MenuIcons.plain("    Treasure Hunter " + newRoman, ChatFormatting.YELLOW));
+                out.add(MenuIcons.plain(indent + "Treasure Hunter " + newRoman, ChatFormatting.YELLOW));
                 count++;
-                double oldTc = roundTwoDecimals(oldLevel * 0.1);
-                double newTc = roundTwoDecimals(newLevel * 0.1);
+                double oldTc = SkillRewards.roundTwoDecimals(oldLevel * 0.1);
+                double newTc = SkillRewards.roundTwoDecimals(newLevel * 0.1);
                 var tcLine = MenuIcons.line(
-                        MenuIcons.text("      Grants ", ChatFormatting.WHITE),
+                        MenuIcons.text(subIndent + "Grants ", ChatFormatting.WHITE),
                         MenuIcons.text("+", ChatFormatting.GREEN)
                 );
                 if (oldLevel > 0) {
@@ -366,18 +315,18 @@ public final class SkillLevelUpNotifier {
                 out.add(tcLine);
                 int hp = sumHealthBonus(SkillType.FISHING, oldLevel, newLevel);
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(hp), ChatFormatting.RED),
                         MenuIcons.text(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED)
                 ));
                 count++;
             }
             case ENCHANTING -> {
-                out.add(MenuIcons.plain("    Conjurer " + newRoman, ChatFormatting.YELLOW));
+                out.add(MenuIcons.plain(indent + "Conjurer " + newRoman, ChatFormatting.YELLOW));
                 count++;
                 int oldPct = oldLevel * 5;
                 int newPct = newLevel * 5;
-                var xpOrbLine = MenuIcons.line(MenuIcons.text("      Earn ", ChatFormatting.GRAY));
+                var xpOrbLine = MenuIcons.line(MenuIcons.text(subIndent + "Earn ", ChatFormatting.GRAY));
                 if (oldLevel <= 0) {
                     xpOrbLine.append(MenuIcons.text("+" + newPct + "%", ChatFormatting.GREEN));
                 } else {
@@ -388,25 +337,25 @@ public final class SkillLevelUpNotifier {
                 xpOrbLine.append(MenuIcons.text("XP Orbs", ChatFormatting.GREEN));
                 xpOrbLine.append(MenuIcons.text(" from all sources.", ChatFormatting.GRAY));
                 out.add(xpOrbLine);
-                double abDmg = roundTwoDecimals((newLevel - oldLevel) * 0.5);
+                double abDmg = SkillRewards.roundTwoDecimals((newLevel - oldLevel) * 0.5);
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(formatDecimal(abDmg) + "%", ChatFormatting.RED),
                         MenuIcons.text(SkyblockIcons.ABILITY_DAMAGE + " Ability Damage", ChatFormatting.RED)
                 ));
                 count++;
                 int intel = sumSingleOrDoubleStat(oldLevel, newLevel, SkillType.ENCHANTING.getMaxLevel());
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(intel), ChatFormatting.AQUA),
                         MenuIcons.text(SkyblockIcons.INTELLIGENCE + " Intelligence", ChatFormatting.AQUA)
                 ));
                 count++;
             }
             case ALCHEMY -> {
-                out.add(MenuIcons.plain("    Brewer " + newRoman, ChatFormatting.YELLOW));
+                out.add(MenuIcons.plain(indent + "Brewer " + newRoman, ChatFormatting.YELLOW));
                 count++;
-                var brewLine = MenuIcons.line(MenuIcons.text("      Potions that you brew have a ", ChatFormatting.WHITE));
+                var brewLine = MenuIcons.line(MenuIcons.text(subIndent + "Potions that you brew have a ", ChatFormatting.WHITE));
                 if (oldLevel > 0) {
                     brewLine.append(MenuIcons.text(oldLevel + SkyblockIcons.ARROW_RIGHT, ChatFormatting.DARK_GRAY));
                 }
@@ -415,7 +364,7 @@ public final class SkillLevelUpNotifier {
                 out.add(brewLine);
                 int intel = sumSingleOrDoubleStat(oldLevel, newLevel, SkillType.ALCHEMY.getMaxLevel());
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(intel), ChatFormatting.AQUA),
                         MenuIcons.text(SkyblockIcons.INTELLIGENCE + " Intelligence", ChatFormatting.AQUA)
                 ));
@@ -424,17 +373,17 @@ public final class SkillLevelUpNotifier {
             case CARPENTRY -> {
                 int hp = sumHealthBonus(SkillType.CARPENTRY, oldLevel, newLevel);
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(hp), ChatFormatting.RED),
                         MenuIcons.text(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED)
                 ));
                 count++;
                 if (oldLevel < 3 && newLevel >= 3) {
-                    out.add(MenuIcons.plain("    Quick Crafting", ChatFormatting.GREEN));
+                    out.add(MenuIcons.plain(indent + "Quick Crafting", ChatFormatting.GREEN));
                     count++;
                 }
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    Furniture Recipe ", ChatFormatting.GRAY),
+                        MenuIcons.text(indent + "Furniture Recipe ", ChatFormatting.GRAY),
                         MenuIcons.text("(", ChatFormatting.DARK_GRAY),
                         MenuIcons.text("COMING SOON", ChatFormatting.DARK_RED),
                         MenuIcons.text(")", ChatFormatting.DARK_GRAY)
@@ -442,9 +391,9 @@ public final class SkillLevelUpNotifier {
                 count++;
             }
             case TAMING -> {
-                out.add(MenuIcons.plain("    Zoologist " + newRoman, ChatFormatting.YELLOW));
+                out.add(MenuIcons.plain(indent + "Zoologist " + newRoman, ChatFormatting.YELLOW));
                 count++;
-                var petExpLine = MenuIcons.line(MenuIcons.text("      Gain ", ChatFormatting.WHITE));
+                var petExpLine = MenuIcons.line(MenuIcons.text(subIndent + "Gain ", ChatFormatting.WHITE));
                 if (oldLevel > 0) {
                     petExpLine.append(MenuIcons.text(oldLevel + SkyblockIcons.ARROW_RIGHT, ChatFormatting.DARK_GRAY));
                 }
@@ -452,10 +401,10 @@ public final class SkillLevelUpNotifier {
                 petExpLine.append(MenuIcons.text(" extra pet exp.", ChatFormatting.WHITE));
                 out.add(petExpLine);
 
-                double oldShare = roundTwoDecimals(oldLevel * 0.2);
-                double newShare = roundTwoDecimals(newLevel * 0.2);
+                double oldShare = SkillRewards.roundTwoDecimals(oldLevel * 0.2);
+                double newShare = SkillRewards.roundTwoDecimals(newLevel * 0.2);
                 var shareLine = MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text("Gain ", ChatFormatting.WHITE)
                 );
                 if (oldLevel > 0) {
@@ -468,19 +417,19 @@ public final class SkillLevelUpNotifier {
 
                 int petLuck = newLevel - oldLevel;
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(petLuck), ChatFormatting.LIGHT_PURPLE),
                         MenuIcons.text(SkyblockIcons.PET_LUCK + " Pet Luck", ChatFormatting.LIGHT_PURPLE)
                 ));
                 count++;
             }
             case HUNTING -> {
-                out.add(MenuIcons.plain("    Charming " + newRoman, ChatFormatting.YELLOW));
+                out.add(MenuIcons.plain(indent + "Charming " + newRoman, ChatFormatting.YELLOW));
                 count++;
-                double oldCc = roundTwoDecimals(oldLevel * 0.04);
-                double newCc = roundTwoDecimals(newLevel * 0.04);
+                double oldCc = SkillRewards.roundTwoDecimals(oldLevel * 0.04);
+                double newCc = SkillRewards.roundTwoDecimals(newLevel * 0.04);
                 var ccLine = MenuIcons.line(
-                        MenuIcons.text("      Grants ", ChatFormatting.WHITE),
+                        MenuIcons.text(subIndent + "Grants ", ChatFormatting.WHITE),
                         MenuIcons.text("+", ChatFormatting.GREEN)
                 );
                 if (oldLevel > 0) {
@@ -494,7 +443,7 @@ public final class SkillLevelUpNotifier {
 
                 int hf = newLevel - oldLevel;
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                         MenuIcons.text(String.valueOf(hf), ChatFormatting.LIGHT_PURPLE),
                         MenuIcons.text(SkyblockIcons.HUNTING_FORTUNE + " Hunting Fortune", ChatFormatting.LIGHT_PURPLE)
                 ));
@@ -502,25 +451,55 @@ public final class SkillLevelUpNotifier {
             }
             case RUNECRAFTING -> {
                 out.add(MenuIcons.line(
-                        MenuIcons.text("    Access to Level ", ChatFormatting.GRAY),
+                        MenuIcons.text(indent + "Access to Level ", ChatFormatting.GRAY),
                         MenuIcons.text(String.valueOf(newLevel), ChatFormatting.DARK_PURPLE),
                         MenuIcons.text(" Runes", ChatFormatting.GRAY)
                 ));
                 count++;
             }
-            case DUNGEONEERING -> {
-                out.add(MenuIcons.plain("    Dungeon Stat Boost", ChatFormatting.GRAY));
-                count++;
-            }
             case SOCIAL -> {
-                // Social awards Coins only (appended below).
+                for (int lvl = oldLevel + 1; lvl <= newLevel; lvl++) {
+                    SkillRewards.SocialUnlock unlock = SkillRewards.getSocialUnlockForLevel(lvl);
+                    if (unlock != null) {
+                        var unlockLine = MenuIcons.line(
+                                MenuIcons.text(indent + unlock.prefix(), ChatFormatting.WHITE),
+                                MenuIcons.text(unlock.highlight(), ChatFormatting.LIGHT_PURPLE)
+                        );
+                        if (!unlock.suffix().isEmpty()) {
+                            unlockLine.append(MenuIcons.text(unlock.suffix(), ChatFormatting.WHITE));
+                        }
+                        out.add(unlockLine);
+                        count++;
+                    }
+                }
+            }
+            case DUNGEONEERING -> {
+                int hp = sumHealthBonus(SkillType.DUNGEONEERING, oldLevel, newLevel);
+                out.add(MenuIcons.line(
+                        MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(String.valueOf(hp), ChatFormatting.RED),
+                        MenuIcons.text(SkyblockIcons.HEALTH + " Health", ChatFormatting.RED)
+                ));
+                count++;
+
+                int oldBoost = SkillRewards.getCatacombsStatBoostPercent(oldLevel);
+                int newBoost = SkillRewards.getCatacombsStatBoostPercent(newLevel);
+                out.add(MenuIcons.line(
+                        MenuIcons.text(indent + "Increases the base stats of your dungeon items and healing in dungeons by ", ChatFormatting.GRAY),
+                        MenuIcons.text(oldBoost + SkyblockIcons.ARROW_RIGHT, ChatFormatting.DARK_GRAY),
+                        MenuIcons.text(newBoost + "%", ChatFormatting.RED),
+                        MenuIcons.text(" while in ", ChatFormatting.GRAY),
+                        MenuIcons.text("The Catacombs", ChatFormatting.RED),
+                        MenuIcons.text(".", ChatFormatting.GRAY)
+                ));
+                count++;
             }
         }
 
         double coins = sumCoinsReward(skill, oldLevel, newLevel);
         if (coins > 0.0) {
             out.add(MenuIcons.line(
-                    MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                    MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                     MenuIcons.text(MenuIcons.formatStatNumber(coins) + " Coins", ChatFormatting.GOLD)
             ));
             count++;
@@ -529,7 +508,7 @@ public final class SkillLevelUpNotifier {
         int sbXp = sumSkyblockXpReward(skill, oldLevel, newLevel);
         if (sbXp > 0) {
             out.add(MenuIcons.line(
-                    MenuIcons.text("    +", ChatFormatting.DARK_GRAY),
+                    MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
                     MenuIcons.text(sbXp + " SkyBlock XP", ChatFormatting.AQUA)
             ));
             count++;
@@ -537,7 +516,16 @@ public final class SkillLevelUpNotifier {
         return count;
     }
 
+    private static Component accessUnlockLine(String indent, String areaName, ChatFormatting areaColor) {
+        return MenuIcons.line(
+                MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
+                MenuIcons.text("Access to ", ChatFormatting.GREEN),
+                MenuIcons.text(areaName, areaColor)
+        );
+    }
+
     private static Component buildFortunePerkLine(
+            String subIndent,
             int oldLevel,
             int oldFortune,
             int newFortune,
@@ -546,7 +534,7 @@ public final class SkillLevelUpNotifier {
             String trailingText
     ) {
         var line = MenuIcons.line(
-                MenuIcons.text("      Grants ", ChatFormatting.WHITE),
+                MenuIcons.text(subIndent + "Grants ", ChatFormatting.WHITE),
                 MenuIcons.text("+", ChatFormatting.GREEN)
         );
         if (oldLevel > 0) {
@@ -559,12 +547,8 @@ public final class SkillLevelUpNotifier {
         return line;
     }
 
-    private static double roundTwoDecimals(double value) {
-        return Math.round(value * 100.0) / 100.0;
-    }
-
     static String formatDecimal(double value) {
-        double rounded = roundTwoDecimals(value);
+        double rounded = SkillRewards.roundTwoDecimals(value);
         if (Math.abs(rounded - Math.rint(rounded)) < 1e-9) {
             return String.format(Locale.ROOT, "%.0f", rounded);
         }

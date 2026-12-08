@@ -8,6 +8,9 @@ import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -267,33 +270,63 @@ public final class BreakableBlockManager {
             );
         }
 
-        grantDrops(player, rule.drops());
+        grantDrops(player, rule.drops(), rule.skillType());
         awardSkillXp(player, rule.skillType(), rule.skillXp());
     }
 
-    private static void grantDrops(ServerPlayer player, List<BreakableBlockRule.BlockDrop> drops) {
+    /**
+     * Computes the drop count multiplier from a gathering Fortune stat and a uniform random roll in {@code [0, 1)}.
+     */
+    public static int computeFortuneMultiplier(double fortune, double roll01) {
+        double clamped = Math.max(0.0, fortune);
+        int guaranteed = 1 + (int) Math.floor(clamped / 100.0);
+        double extraChance = (clamped % 100.0) / 100.0;
+        return guaranteed + (roll01 < extraChance ? 1 : 0);
+    }
+
+    private static double getFortuneForSkill(StatBlock stats, SkillType skillType) {
+        if (stats == null || skillType == null) {
+            return 0.0;
+        }
+        return switch (skillType) {
+            case FARMING -> stats.get(Stat.FARMING_FORTUNE);
+            case MINING -> stats.get(Stat.MINING_FORTUNE);
+            case FORAGING -> stats.get(Stat.FORAGING_FORTUNE);
+            default -> 0.0;
+        };
+    }
+
+    private static void grantDrops(ServerPlayer player, List<BreakableBlockRule.BlockDrop> drops, SkillType skillType) {
         if (drops == null || drops.isEmpty()) {
             return;
         }
+        StatBlock stats = StatPipeline.getStats(player);
+        double fortune = getFortuneForSkill(stats, skillType);
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         for (BreakableBlockRule.BlockDrop drop : drops) {
             if (drop.chance() < 1.0 && rng.nextDouble() >= drop.chance()) {
                 continue;
             }
-            int count = drop.minCount() == drop.maxCount()
+            int baseCount = drop.minCount() == drop.maxCount()
                     ? drop.minCount()
                     : rng.nextInt(drop.minCount(), drop.maxCount() + 1);
-            if (count <= 0) {
+            if (baseCount <= 0) {
                 continue;
             }
+            int count = baseCount * computeFortuneMultiplier(fortune, rng.nextDouble());
             SkyblockItem item = ItemRegistry.get(drop.skyblockItemId());
             if (item == null) {
                 continue;
             }
-            ItemStack stack = item.createItemStack();
-            stack.setCount(Math.clamp(count, 1, stack.getMaxStackSize()));
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
+            int remaining = count;
+            while (remaining > 0) {
+                ItemStack stack = item.createItemStack();
+                int give = Math.min(remaining, stack.getMaxStackSize());
+                stack.setCount(give);
+                if (!player.getInventory().add(stack)) {
+                    player.drop(stack, false);
+                }
+                remaining -= give;
             }
             CollectionManager.onItemCollected(player, drop.skyblockItemId(), count);
         }

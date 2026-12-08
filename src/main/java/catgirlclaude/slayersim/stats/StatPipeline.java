@@ -1,7 +1,5 @@
 package catgirlclaude.slayersim.stats;
 
-import catgirlclaude.slayersim.combat.CombatXpManager;
-import catgirlclaude.slayersim.crafting.CarpentryManager;
 import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
@@ -41,16 +39,9 @@ public final class StatPipeline {
     private static final Map<UUID, CachedStats> CACHE = new ConcurrentHashMap<>();
 
     static {
-        // Built-in skill & Thaumaturgy stat source: Combat Crit Chance, Carpentry Health, Magical Power / Tunings.
+        // Built-in skill & Thaumaturgy stat source: all 13 Skills + Magical Power / Tunings.
         registerSource((player, profile, acc) -> {
-            int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
-            if (combatLevel > 0) {
-                acc.addFlat(Stat.CRIT_CHANCE, CombatXpManager.getCombatCritChanceBonus(combatLevel), "Combat Skill");
-            }
-            int carpentryLevel = profile.getSkillLevel(SkillType.CARPENTRY);
-            if (carpentryLevel > 0) {
-                acc.addFlat(Stat.HEALTH, CarpentryManager.getHealthBonusForLevel(carpentryLevel), "Carpentry Skill");
-            }
+            contributeSkillStats(profile, acc);
             StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag(), profile);
             acc.addBlock(thaumaturgy, "Thaumaturgy");
         });
@@ -76,6 +67,21 @@ public final class StatPipeline {
             long tick = player.level().getServer().getTickCount();
             PlayerBuffManager.contributeToStats(player.getUUID(), tick, acc);
         });
+    }
+
+    /**
+     * Contributes passive stat rewards across all 13 skills to {@code acc}.
+     */
+    public static void contributeSkillStats(SkyblockProfile profile, Accumulator acc) {
+        if (profile == null || acc == null) {
+            return;
+        }
+        for (SkillType skill : SkillType.values()) {
+            int level = profile.getSkillLevel(skill);
+            if (level > 0) {
+                acc.addBlock(SkillRewards.computeSkillStats(skill, level), skill.getDisplayName() + " Skill");
+            }
+        }
     }
 
     /**
