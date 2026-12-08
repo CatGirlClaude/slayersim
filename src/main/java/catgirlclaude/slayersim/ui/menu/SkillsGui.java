@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.crafting.CarpentryManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.ui.ServerGui;
@@ -491,16 +492,11 @@ public final class SkillsGui {
     }
 
     private static int combatCoinsReward(int level) {
-        if (level >= 45) return 1_000_000;
-        if (level >= 25) return Math.min(900_000, (level - 25) * 50_000 + 250_000);
-        return level * 5_000;
+        return (int) Math.round(SkillLevelUpNotifier.getCoinsRewardForLevel(SkillType.COMBAT, level));
     }
 
     private static int combatSkyblockXpReward(int level) {
-        if (level <= 10) return 5;
-        if (level <= 25) return 10;
-        if (level <= 50) return 20;
-        return 30;
+        return SkillLevelUpNotifier.getSkyblockXpRewardForLevel(SkillType.COMBAT, level);
     }
 
     private static void setSkillButton(

@@ -2,15 +2,11 @@ package catgirlclaude.slayersim.combat;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
-import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatPipeline;
-import catgirlclaude.slayersim.ui.SkyblockIcons;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 
 /**
  * SkyBlock Combat Skill progression (Levels 0–60), XP scaling via Combat Wisdom,
@@ -104,43 +100,7 @@ public final class CombatXpManager {
         int newLevel = getLevelForXp(profile.getCombatXp());
 
         if (newLevel > oldLevel) {
-            StatPipeline.invalidate(player.getUUID());
-            player.level().playSound(
-                    null,
-                    player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.PLAYER_LEVELUP,
-                    SoundSource.PLAYERS,
-                    1.0f, 1.0f
-            );
-            String divider = "\u25AC".repeat(64);
-            String oldRoman = oldLevel <= 0 ? "0" : Enchant.toRoman(oldLevel);
-            String newRoman = Enchant.toRoman(newLevel);
-            int damagePct = (int) Math.round(getCombatDamageBonusPercent(newLevel));
-
-            player.sendSystemMessage(Component.literal(divider).withStyle(ChatFormatting.DARK_AQUA));
-            player.sendSystemMessage(
-                    Component.empty()
-                            .append(Component.literal("  SKILL LEVEL UP ").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-                            .append(Component.literal("Combat ").withStyle(ChatFormatting.DARK_AQUA))
-                            .append(Component.literal(oldRoman).withStyle(ChatFormatting.DARK_GRAY))
-                            .append(Component.literal(SkyblockIcons.ARROW_RIGHT).withStyle(ChatFormatting.DARK_GRAY))
-                            .append(Component.literal(newRoman).withStyle(ChatFormatting.DARK_AQUA))
-            );
-            player.sendSystemMessage(Component.literal("  REWARDS").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("   Warrior " + newRoman).withStyle(ChatFormatting.YELLOW));
-            player.sendSystemMessage(
-                    Component.empty()
-                            .append(Component.literal("    Deal ").withStyle(ChatFormatting.GRAY))
-                            .append(Component.literal("+" + damagePct + "%").withStyle(ChatFormatting.GREEN))
-                            .append(Component.literal(" more damage to mobs.").withStyle(ChatFormatting.GRAY))
-            );
-            player.sendSystemMessage(
-                    Component.empty()
-                            .append(Component.literal("    +").withStyle(ChatFormatting.DARK_GRAY))
-                            .append(Component.literal("0.5%").withStyle(ChatFormatting.GREEN))
-                            .append(Component.literal(" " + SkyblockIcons.CRIT_CHANCE + " Crit Chance").withStyle(ChatFormatting.BLUE))
-            );
-            player.sendSystemMessage(Component.literal(divider).withStyle(ChatFormatting.DARK_AQUA));
+            SkillLevelUpNotifier.onSkillLevelUp(player, profile, SkillType.COMBAT, oldLevel, newLevel);
         }
         return gained;
     }

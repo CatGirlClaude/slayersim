@@ -68,17 +68,8 @@ public final class CollectionAndCraftingCommands {
                     return 1;
                 }));
 
-        dispatcher.register(Commands.literal("recipe")
-                .executes(ctx -> {
-                    RecipeBookGui.open(ctx.getSource().getPlayerOrException());
-                    return 1;
-                })
-                .then(Commands.argument("query", StringArgumentType.greedyString())
-                        .suggests(RECIPE_SUGGESTIONS)
-                        .executes(ctx -> openRecipeQuery(
-                                ctx.getSource(),
-                                StringArgumentType.getString(ctx, "query")
-                        ))));
+        registerRecipeCommand(dispatcher, "recipe");
+        registerRecipeCommand(dispatcher, "viewrecipe");
 
         for (String craftAlias : List.of("craft", "wb", "workbench")) {
             dispatcher.register(Commands.literal(craftAlias)
@@ -93,6 +84,20 @@ public final class CollectionAndCraftingCommands {
                     RecipeBookGui.openTrades(ctx.getSource().getPlayerOrException());
                     return 1;
                 }));
+    }
+
+    private static void registerRecipeCommand(CommandDispatcher<CommandSourceStack> dispatcher, String literal) {
+        dispatcher.register(Commands.literal(literal)
+                .executes(ctx -> {
+                    RecipeBookGui.open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })
+                .then(Commands.argument("query", StringArgumentType.greedyString())
+                        .suggests(RECIPE_SUGGESTIONS)
+                        .executes(ctx -> openRecipeQuery(
+                                ctx.getSource(),
+                                StringArgumentType.getString(ctx, "query")
+                        ))));
     }
 
     private static void registerCollectionCommand(CommandDispatcher<CommandSourceStack> dispatcher, String literal) {

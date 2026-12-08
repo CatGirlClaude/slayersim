@@ -4,13 +4,11 @@ import catgirlclaude.slayersim.collection.CollectionManager;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
-import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
-import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
-import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -326,27 +324,7 @@ public final class BreakableBlockManager {
         ActionBarManager.showAbilityNotice(player, formatSkillXpNotice(skill, xp, totalSkillXp), 30);
 
         if (newLevel > oldLevel) {
-            StatPipeline.invalidate(player.getUUID());
-            player.level().playSound(
-                    null,
-                    player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.PLAYER_LEVELUP,
-                    SoundSource.PLAYERS,
-                    1.0f, 1.0f
-            );
-            String divider = "\u25AC".repeat(64);
-            String oldRoman = oldLevel <= 0 ? "0" : Enchant.toRoman(oldLevel);
-            String newRoman = Enchant.toRoman(newLevel);
-            player.sendSystemMessage(Component.literal(divider).withStyle(ChatFormatting.DARK_AQUA));
-            player.sendSystemMessage(
-                    Component.empty()
-                            .append(Component.literal("  SKILL LEVEL UP ").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-                            .append(Component.literal(skill.getDisplayName() + " ").withStyle(ChatFormatting.DARK_AQUA))
-                            .append(Component.literal(oldRoman).withStyle(ChatFormatting.DARK_GRAY))
-                            .append(Component.literal(SkyblockIcons.ARROW_RIGHT).withStyle(ChatFormatting.DARK_GRAY))
-                            .append(Component.literal(newRoman).withStyle(ChatFormatting.DARK_AQUA))
-            );
-            player.sendSystemMessage(Component.literal(divider).withStyle(ChatFormatting.DARK_AQUA));
+            SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldLevel, newLevel);
         }
     }
 
