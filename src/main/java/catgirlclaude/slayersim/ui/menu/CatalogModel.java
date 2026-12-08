@@ -2,6 +2,8 @@ package catgirlclaude.slayersim.ui.menu;
 
 import catgirlclaude.slayersim.collection.CollectionDef;
 import catgirlclaude.slayersim.collection.CollectionRegistry;
+import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
@@ -1264,6 +1266,7 @@ public final class CatalogModel {
 
         int count = action == ServerGui.ClickAction.RIGHT && item.isStackable() ? 64 : 1;
         ItemStack stack = createConfiguredStack(item, dungeonStatBoost, floor, count);
+        ItemLoreBuilder.syncRequirementLore(stack, ProfileManager.getProfile(player));
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
@@ -1278,8 +1281,10 @@ public final class CatalogModel {
             int dungeonStatBoost,
             DungeonFloor floor
     ) {
+        SkyblockProfile profile = ProfileManager.getProfile(player);
         for (SkyblockItem piece : entry.pieces()) {
             ItemStack stack = createConfiguredStack(piece, dungeonStatBoost, floor, 1);
+            ItemLoreBuilder.syncRequirementLore(stack, profile);
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
             }
@@ -1295,6 +1300,7 @@ public final class CatalogModel {
             DungeonFloor floor
     ) {
         Inventory inv = player.getInventory();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
         int countPerSlot = item.isStackable() ? 64 : 1;
         int filled = 0;
         for (int slot = 0; slot < 36; slot++) {
@@ -1302,7 +1308,9 @@ public final class CatalogModel {
                 continue;
             }
             if (inv.getItem(slot).isEmpty()) {
-                inv.setItem(slot, createConfiguredStack(item, dungeonStatBoost, floor, countPerSlot));
+                ItemStack stack = createConfiguredStack(item, dungeonStatBoost, floor, countPerSlot);
+                ItemLoreBuilder.syncRequirementLore(stack, profile);
+                inv.setItem(slot, stack);
                 filled++;
             }
         }

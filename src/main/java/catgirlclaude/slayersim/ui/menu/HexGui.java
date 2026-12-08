@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.GemstoneType;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Reforge;
@@ -1500,6 +1501,7 @@ public final class HexGui {
             return false;
         }
         ItemStack taken = clicked.copy();
+        ItemLoreBuilder.syncRequirementLore(taken, ProfileManager.getProfile(player));
         player.getInventory().setItem(invIndex, ItemStack.EMPTY);
         if (!session.stagedItem.isEmpty()) {
             returnItemToPlayer(player, session);
@@ -1543,7 +1545,7 @@ public final class HexGui {
         if (def == null) {
             return;
         }
-        def.item().rebuildItemStack(stack, updater.apply(def));
+        def.item().rebuildItemStack(stack, updater.apply(def), ProfileManager.getProfile(player));
         StatPipeline.invalidate(player.getUUID());
         player.level().playSound(
                 null,

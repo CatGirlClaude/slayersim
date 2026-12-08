@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.StatBlock;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -102,7 +103,11 @@ public interface SkyblockItem {
     }
 
     default void rebuildItemStack(ItemStack stack, ItemData updatedData) {
+        rebuildItemStack(stack, updatedData, null);
+    }
+
+    default void rebuildItemStack(ItemStack stack, ItemData updatedData, SkyblockProfile profile) {
         ItemData.writeTo(stack, updatedData);
-        ItemLoreBuilder.apply(stack, new ItemDef(this, updatedData));
+        ItemLoreBuilder.apply(stack, new ItemDef(this, updatedData), profile);
     }
 }

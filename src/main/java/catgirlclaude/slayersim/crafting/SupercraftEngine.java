@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.crafting;
 
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
@@ -192,6 +193,7 @@ public final class SupercraftEngine {
                 ItemStack stack = transferred != null
                         ? outItem.createItemStack(transferred)
                         : outItem.createItemStack();
+                ItemLoreBuilder.syncRequirementLore(stack, profile);
                 stack.setCount(batch);
                 if (!player.getInventory().add(stack)) {
                     player.drop(stack, false);

@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityItem;
 import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WeaponItem;
@@ -449,6 +450,7 @@ public final class CraftingGui {
                 if (produced.isEmpty()) {
                     return;
                 }
+                ItemLoreBuilder.syncRequirementLore(produced, ProfileManager.getProfile(owner));
                 if (!deliverCraftedResult(produced, shiftClick)) {
                     return;
                 }
@@ -566,6 +568,7 @@ public final class CraftingGui {
                             SkyblockItem skyItem = skyId != null ? ItemRegistry.get(skyId) : null;
                             if (skyItem != null) {
                                 ItemStack wrapped = skyItem.createItemStack();
+                                ItemLoreBuilder.syncRequirementLore(wrapped, profile);
                                 wrapped.setCount(Math.clamp(assembled.getCount(), 1, wrapped.getMaxStackSize()));
                                 currentVanillaResult = wrapped;
                             } else {

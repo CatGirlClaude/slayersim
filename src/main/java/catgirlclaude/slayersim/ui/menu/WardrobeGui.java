@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.ui.ServerGui;
 import net.minecraft.ChatFormatting;
@@ -127,6 +128,9 @@ public final class WardrobeGui {
                             emptyPaneLore
                     ));
                 } else {
+                    if (ItemLoreBuilder.syncRequirementLore(stored, profile)) {
+                        profile.markDirty();
+                    }
                     final int targetPiece = pieceIdx;
                     gui.setSlot(pieceIdx, col, stored.copy(), (p, s, a) -> {
                         if (storage.getEquippedWardrobeSlot() == wardrobeSlot) {

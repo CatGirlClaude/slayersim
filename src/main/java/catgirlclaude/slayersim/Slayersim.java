@@ -17,6 +17,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.AbilityDispatcher;
 import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
@@ -140,6 +141,7 @@ public class Slayersim implements ModInitializer {
                     WarpManager.warp(player, targetWarpId);
                 }
                 IslandProtectionManager.syncPlayer(player);
+                ItemLoreBuilder.forceSyncPlayer(player, profile);
                 ScoreboardManager.initPlayer(player);
                 TabListManager.initPlayer(player);
                 StatBlock latestStats = StatPipeline.getStats(player);
@@ -172,6 +174,7 @@ public class Slayersim implements ModInitializer {
             AbilityDispatcher.clearPlayer(player.getUUID());
             ShortbowManager.clearPlayer(player.getUUID());
             ItemRequirement.clearPlayer(player.getUUID());
+            ItemLoreBuilder.clearPlayer(player.getUUID());
             NpcManager.clearPlayer(player.getUUID());
             ActionBarManager.clearPlayer(player.getUUID());
             ScoreboardManager.removePlayer(player);
@@ -181,12 +184,16 @@ public class Slayersim implements ModInitializer {
         ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) -> {
             if (SkyblockWorldScope.isActive() && entity instanceof ServerPlayer player) {
                 StatPipeline.invalidate(player.getUUID());
-                if (slot.isArmor() && !current.isEmpty()) {
-                    ItemDef def = ItemRegistry.resolve(current);
-                    if (def != null) {
-                        ItemRequirement unmet = def.firstUnmetRequirement(ProfileManager.getProfile(player));
-                        if (unmet != null) {
-                            ItemRequirement.notifyCannotUse(player, unmet);
+                if (!current.isEmpty()) {
+                    SkyblockProfile profile = ProfileManager.getProfile(player);
+                    ItemLoreBuilder.syncRequirementLore(current, profile);
+                    if (slot.isArmor()) {
+                        ItemDef def = ItemRegistry.resolve(current);
+                        if (def != null) {
+                            ItemRequirement unmet = def.firstUnmetRequirement(profile);
+                            if (unmet != null) {
+                                ItemRequirement.notifyCannotUse(player, unmet);
+                            }
                         }
                     }
                 }
@@ -204,6 +211,7 @@ public class Slayersim implements ModInitializer {
                 IslandProtectionManager.syncPlayer(player);
                 StatBlock stats = StatPipeline.getStats(player);
                 SkyblockProfile profile = ProfileManager.getProfile(player);
+                ItemLoreBuilder.syncIfProgressionChanged(player, profile);
                 PlayerVitals.tick(player, stats);
                 ActionBarManager.tick(player, stats, profile);
                 ScoreboardManager.tick(player);
@@ -236,6 +244,7 @@ public class Slayersim implements ModInitializer {
             AbilityDispatcher.clearAll();
             ShortbowManager.clearAll();
             ItemRequirement.clearAll();
+            ItemLoreBuilder.clearAll();
             ActionBarManager.clearAll();
             ScoreboardManager.clearAll();
             TabListManager.clearAll();

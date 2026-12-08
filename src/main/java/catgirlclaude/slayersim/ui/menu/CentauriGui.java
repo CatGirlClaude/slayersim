@@ -593,7 +593,7 @@ public final class CentauriGui {
             return;
         }
         MenuIcons.playClickSound(player);
-        def.item().rebuildItemStack(held, updater.update(def));
+        def.item().rebuildItemStack(held, updater.update(def), ProfileManager.getProfile(player));
         StatPipeline.invalidate(player.getUUID());
         player.sendSystemMessage(MenuIcons.plain(feedback, ChatFormatting.GREEN));
     }
@@ -618,7 +618,7 @@ public final class CentauriGui {
         Reforge current = def.getReforge();
         int nextIdx = current == null ? 0 : (compatible.indexOf(current) + 1) % compatible.size();
         Reforge next = compatible.get(nextIdx);
-        def.item().rebuildItemStack(held, def.data().toBuilder().reforge(next).build());
+        def.item().rebuildItemStack(held, def.data().toBuilder().reforge(next).build(), ProfileManager.getProfile(player));
         StatPipeline.invalidate(player.getUUID());
         player.sendSystemMessage(MenuIcons.plain("Reforged to " + next.getDisplayName() + ".", ChatFormatting.GREEN));
     }

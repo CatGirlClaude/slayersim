@@ -1,5 +1,7 @@
 package catgirlclaude.slayersim.data;
 
+import catgirlclaude.slayersim.collection.CollectionDef;
+import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.SkillType;
@@ -66,6 +68,7 @@ public final class SkyblockProfile {
     private String lastIslandId;
     private final CollectionStorage collectionStorage;
     private final EnumSet<DungeonFloor> completedDungeonFloors;
+    private transient long requirementVersion = 1L;
     private transient Runnable dirtyCallback;
 
     public SkyblockProfile(
@@ -203,21 +206,33 @@ public final class SkyblockProfile {
         }
     }
 
+    public long getRequirementVersion() {
+        return requirementVersion;
+    }
+
     public double getCombatXp() {
         return combatXp;
     }
 
     public void setCombatXp(double combatXp) {
+        int oldLevel = SkillType.COMBAT.getLevelForXp(this.combatXp);
         double clamped = Math.max(0.0, combatXp);
         this.combatXp = clamped;
         this.skillXp.put(SkillType.COMBAT, clamped);
+        if (SkillType.COMBAT.getLevelForXp(clamped) != oldLevel) {
+            requirementVersion++;
+        }
         markDirty();
     }
 
     public void addCombatXp(double amount) {
         if (amount > 0.0) {
+            int oldLevel = SkillType.COMBAT.getLevelForXp(this.combatXp);
             this.combatXp += amount;
             this.skillXp.put(SkillType.COMBAT, this.combatXp);
+            if (SkillType.COMBAT.getLevelForXp(this.combatXp) != oldLevel) {
+                requirementVersion++;
+            }
             markDirty();
         }
     }
@@ -240,10 +255,14 @@ public final class SkyblockProfile {
         if (skill == null) {
             return;
         }
+        int oldLevel = getSkillLevel(skill);
         double clamped = Math.max(0.0, xp);
         skillXp.put(skill, clamped);
         if (skill == SkillType.COMBAT) {
             this.combatXp = clamped;
+        }
+        if (getSkillLevel(skill) != oldLevel) {
+            requirementVersion++;
         }
         markDirty();
     }
@@ -267,13 +286,21 @@ public final class SkyblockProfile {
     }
 
     public void setSlayerXp(SlayerType type, long xp) {
+        int oldLevel = getSlayerLevel(type);
         slayerXp.put(type, Math.max(0L, xp));
+        if (getSlayerLevel(type) != oldLevel) {
+            requirementVersion++;
+        }
         markDirty();
     }
 
     public void addSlayerXp(SlayerType type, long delta) {
         if (delta > 0L) {
+            int oldLevel = getSlayerLevel(type);
             slayerXp.put(type, getSlayerXp(type) + delta);
+            if (getSlayerLevel(type) != oldLevel) {
+                requirementVersion++;
+            }
             markDirty();
         }
     }
@@ -381,14 +408,31 @@ public final class SkyblockProfile {
     }
 
     public void setCollectionAmount(String collectionId, long amount) {
+        long oldAmount = collectionStorage.getAmount(collectionId);
         collectionStorage.setAmount(collectionId, amount);
+        long newAmount = collectionStorage.getAmount(collectionId);
+        bumpVersionIfCollectionTierChanged(collectionId, oldAmount, newAmount);
         markDirty();
     }
 
     public void addCollectionAmount(String collectionId, long delta) {
         if (delta > 0L) {
+            long oldAmount = collectionStorage.getAmount(collectionId);
             collectionStorage.addAmount(collectionId, delta);
+            long newAmount = collectionStorage.getAmount(collectionId);
+            bumpVersionIfCollectionTierChanged(collectionId, oldAmount, newAmount);
             markDirty();
+        }
+    }
+
+    private void bumpVersionIfCollectionTierChanged(String collectionId, long oldAmount, long newAmount) {
+        if (oldAmount == newAmount) {
+            return;
+        }
+        CollectionRegistry.loadDefaults();
+        CollectionDef def = CollectionRegistry.get(collectionId);
+        if (def == null || def.getTierForAmount(oldAmount) != def.getTierForAmount(newAmount)) {
+            requirementVersion++;
         }
     }
 
@@ -421,15 +465,17 @@ public final class SkyblockProfile {
         if (floor == null) {
             return;
         }
-        if (completed) {
-            completedDungeonFloors.add(floor);
-        } else {
-            completedDungeonFloors.remove(floor);
+        boolean changed = completed
+                ? completedDungeonFloors.add(floor)
+                : completedDungeonFloors.remove(floor);
+        if (changed) {
+            requirementVersion++;
         }
         markDirty();
     }
 
     public void setHighestCompletedDungeonFloor(DungeonFloor highest) {
+        EnumSet<DungeonFloor> before = EnumSet.copyOf(completedDungeonFloors);
         completedDungeonFloors.clear();
         if (highest != null) {
             for (DungeonFloor floor : DungeonFloor.values()) {
@@ -437,6 +483,9 @@ public final class SkyblockProfile {
                     completedDungeonFloors.add(floor);
                 }
             }
+        }
+        if (!before.equals(completedDungeonFloors)) {
+            requirementVersion++;
         }
         markDirty();
     }

@@ -19,6 +19,7 @@ import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.stats.TuningStat;
 import net.minecraft.SharedConstants;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -243,6 +244,139 @@ class ItemRequirementTest {
         assertTrue(profile.hasCompletedDungeonFloor(DungeonFloor.F5));
         assertFalse(profile.hasCompletedDungeonFloor(DungeonFloor.F6));
         assertEquals(5, SlayerType.values().length);
+    }
+
+    @Test
+    void metRequirementLoreLinesDisappearAndSyncRequirementLoreSkipsRedundantWrites() {
+        SkyblockProfile profile = SkyblockProfile.createDefault();
+
+        // Single-requirement items: Atomsplit, Final Destination, Shadow Assassin, Skeleton Master, Wand of Atonement, Blaze Helmet, Magma Urchin
+        ItemDef atomsplit = itemDef(AtomsplitKatanaItem.ID);
+        ItemDef fdHelmet = itemDef(FinalDestinationArmorItem.SET_ID + "_HELMET");
+        ItemDef saChest = itemDef(ShadowAssassinArmorItem.BASE_SET_ID + "_CHESTPLATE");
+        ItemDef skelHelm = itemDef("SKELETON_MASTER_HELMET");
+        ItemDef wand = itemDef(WandOfAtonementItem.ID);
+        ItemDef blazeHelm = itemDef("BLAZE_HELMET");
+        ItemDef magmaUrchin = itemDef("MAGMA_URCHIN");
+
+        assertTrue(loreContains(atomsplit, profile, "Requires Enderman Slayer 6"));
+        assertTrue(loreContains(fdHelmet, profile, "Requires Enderman Slayer 3"));
+        assertTrue(loreContains(saChest, profile, "Requires The Catacombs Floor V Completion"));
+        assertTrue(loreContains(skelHelm, profile, "Requires Catacombs Skill 12"));
+        assertTrue(loreContains(wand, profile, "Requires Zombie Slayer 7"));
+        assertTrue(loreContains(blazeHelm, profile, "Requires Combat Skill 22"));
+        assertTrue(loreContains(magmaUrchin, profile, "Requires Combat Skill 25"));
+
+        // Meet requirements -> requirement lines disappear
+        profile.setSlayerXp(SlayerType.ENDERMAN, SlayerType.ENDERMAN.getXpForLevel(6));
+        profile.setSlayerXp(SlayerType.ZOMBIE, SlayerType.ZOMBIE.getXpForLevel(7));
+        profile.setSkillXp(SkillType.COMBAT, SkillType.COMBAT.getXpForLevel(25));
+        profile.setSkillXp(SkillType.DUNGEONEERING, SkillType.DUNGEONEERING.getXpForLevel(12));
+        profile.setHighestCompletedDungeonFloor(DungeonFloor.F5);
+
+        assertFalse(loreContains(atomsplit, profile, "Requires Enderman Slayer 6"));
+        assertFalse(loreContains(fdHelmet, profile, "Requires Enderman Slayer 3"));
+        assertFalse(loreContains(saChest, profile, "Requires The Catacombs Floor V Completion"));
+        assertFalse(loreContains(skelHelm, profile, "Requires Catacombs Skill 12"));
+        assertFalse(loreContains(wand, profile, "Requires Zombie Slayer 7"));
+        assertFalse(loreContains(blazeHelm, profile, "Requires Combat Skill 22"));
+        assertFalse(loreContains(magmaUrchin, profile, "Requires Combat Skill 25"));
+
+        // Catalog preview (profile == null) still displays requirement lines
+        assertTrue(loreContains(atomsplit, null, "Requires Enderman Slayer 6"));
+
+        // Multi-requirement item: PUDDLE_JUMPER_HOOK requires Fishing Skill 25 and Lotus Collection VIII
+        ItemDef puddleHook = itemDef("PUDDLE_JUMPER_HOOK");
+        assertTrue(loreContains(puddleHook, profile, "Requires Fishing Skill 25"));
+        assertTrue(loreContains(puddleHook, profile, "Requires Lotus Collection VIII"));
+
+        profile.setSkillXp(SkillType.FISHING, SkillType.FISHING.getXpForLevel(25));
+        assertFalse(loreContains(puddleHook, profile, "Requires Fishing Skill 25"));
+        assertTrue(loreContains(puddleHook, profile, "Requires Lotus Collection VIII"));
+
+        CollectionDef lotus = CollectionRegistry.get("LOTUS");
+        assertNotNull(lotus);
+        profile.setCollectionAmount("LOTUS", lotus.getTier(8).amountRequired());
+        assertFalse(loreContains(puddleHook, profile, "Requires Fishing Skill 25"));
+        assertFalse(loreContains(puddleHook, profile, "Requires Lotus Collection VIII"));
+
+        // Unparsed informational requirement line remains visible
+        ItemDef silex = itemDef("SIL_EX");
+        assertTrue(loreContains(silex, profile, "Requires Efficiency V!"));
+
+        // computeUpdatedRequirementLore updates on transition, skips redundant writes, and skips items without requirements
+        SkyblockProfile freshProfile = SkyblockProfile.createDefault();
+        List<Component> initialLore = ItemLoreBuilder.buildLoreLines(atomsplit, freshProfile);
+        assertNull(ItemLoreBuilder.computeUpdatedRequirementLore(atomsplit, initialLore, freshProfile));
+
+        freshProfile.setSlayerXp(SlayerType.ENDERMAN, SlayerType.ENDERMAN.getXpForLevel(6));
+        List<Component> updatedLore = ItemLoreBuilder.computeUpdatedRequirementLore(atomsplit, initialLore, freshProfile);
+        assertNotNull(updatedLore);
+        assertFalse(updatedLore.stream().anyMatch(c -> c.getString().contains("Requires Enderman Slayer 6")));
+        assertNull(ItemLoreBuilder.computeUpdatedRequirementLore(atomsplit, updatedLore, freshProfile));
+
+        // Lowering Slayer XP in sandbox restores requirement line
+        freshProfile.setSlayerXp(SlayerType.ENDERMAN, 0L);
+        List<Component> restoredLore = ItemLoreBuilder.computeUpdatedRequirementLore(atomsplit, updatedLore, freshProfile);
+        assertNotNull(restoredLore);
+        assertTrue(restoredLore.stream().anyMatch(c -> c.getString().contains("Requires Enderman Slayer 6")));
+
+        // Item without requirements exits immediately with null
+        ItemDef aotv = itemDef("ASPECT_OF_THE_VOID");
+        List<Component> aotvLore = ItemLoreBuilder.buildLoreLines(aotv, freshProfile);
+        assertNull(ItemLoreBuilder.computeUpdatedRequirementLore(aotv, aotvLore, freshProfile));
+    }
+
+    @Test
+    void profileRequirementVersionBumpsOnlyOnThresholdCrossings() {
+        SkyblockProfile profile = SkyblockProfile.createDefault();
+        long v0 = profile.getRequirementVersion();
+
+        // Small XP gain within Level 0 (< 50 XP) must NOT bump version
+        profile.addCombatXp(10.0);
+        assertEquals(v0, profile.getRequirementVersion());
+
+        // Crossing into Level 1 (>= 50 XP) MUST bump version
+        profile.addCombatXp(50.0);
+        long v1 = profile.getRequirementVersion();
+        assertTrue(v1 > v0);
+
+        // Slayer XP gain within Level 0 (< 5 XP) must NOT bump; crossing Level 1 MUST bump
+        profile.addSlayerXp(SlayerType.ENDERMAN, 2L);
+        assertEquals(v1, profile.getRequirementVersion());
+        profile.addSlayerXp(SlayerType.ENDERMAN, 3L);
+        long v2 = profile.getRequirementVersion();
+        assertTrue(v2 > v1);
+
+        // Collection amount within same tier must NOT bump; crossing tier MUST bump
+        CollectionDef umber = CollectionRegistry.get("UMBER");
+        assertNotNull(umber);
+        long tier1Req = umber.getTier(1).amountRequired();
+        if (tier1Req > 1) {
+            profile.setCollectionAmount("UMBER", tier1Req - 1);
+            assertEquals(v2, profile.getRequirementVersion());
+        }
+        profile.setCollectionAmount("UMBER", tier1Req);
+        long v3 = profile.getRequirementVersion();
+        assertTrue(v3 > v2);
+
+        // Idempotent dungeon floor completion must NOT bump; changing floor MUST bump
+        profile.setDungeonFloorCompleted(DungeonFloor.F5, true);
+        long v4 = profile.getRequirementVersion();
+        assertTrue(v4 > v3);
+        profile.setDungeonFloorCompleted(DungeonFloor.F5, true);
+        assertEquals(v4, profile.getRequirementVersion());
+        profile.setHighestCompletedDungeonFloor(DungeonFloor.F5);
+        long v5 = profile.getRequirementVersion();
+        assertTrue(v5 > v4);
+        profile.setHighestCompletedDungeonFloor(DungeonFloor.F5);
+        assertEquals(v5, profile.getRequirementVersion());
+    }
+
+    private static boolean loreContains(ItemDef def, SkyblockProfile profile, String needle) {
+        return ItemLoreBuilder.buildLoreLines(def, profile).stream()
+                .map(Component::getString)
+                .anyMatch(s -> s.contains(needle));
     }
 
     private static ItemDef itemDef(String id) {

@@ -1,5 +1,7 @@
 package catgirlclaude.slayersim.items;
 
+import catgirlclaude.slayersim.data.EquipmentStorage;
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -10,7 +12,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -22,6 +26,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Unidirectional Hypixel SkyBlock item name, lore, and visual component builder.
@@ -57,6 +63,7 @@ public final class ItemLoreBuilder {
     };
 
     private static final List<Stat> LORE_STAT_ORDER_LIST = List.of(LORE_STAT_ORDER);
+    private static final Map<UUID, Long> LAST_SYNCED_REQ_VERSION = new ConcurrentHashMap<>();
 
     public static List<Stat> getLoreStatOrder() {
         return LORE_STAT_ORDER_LIST;
@@ -81,6 +88,10 @@ public final class ItemLoreBuilder {
     }
 
     public static void apply(ItemStack stack, ItemDef def) {
+        apply(stack, def, null);
+    }
+
+    public static void apply(ItemStack stack, ItemDef def, SkyblockProfile profile) {
         SkyblockItem item = def.item();
         Rarity effective = def.effectiveRarity();
 
@@ -88,7 +99,7 @@ public final class ItemLoreBuilder {
         stack.set(DataComponents.CUSTOM_NAME, buildDisplayName(def));
 
         // Lore
-        List<Component> lines = buildLoreLines(def);
+        List<Component> lines = buildLoreLines(def, profile);
         stack.set(DataComponents.LORE, new ItemLore(lines));
 
         // Resource pack item model & rarity tooltip border
@@ -122,6 +133,10 @@ public final class ItemLoreBuilder {
     }
 
     public static List<Component> buildLoreLines(ItemDef def) {
+        return buildLoreLines(def, null);
+    }
+
+    public static List<Component> buildLoreLines(ItemDef def, SkyblockProfile profile) {
         List<Component> lines = new ArrayList<>();
         SkyblockItem item = def.item();
         ItemData data = def.data();
@@ -167,7 +182,7 @@ public final class ItemLoreBuilder {
                     gemLine.append(plain(" ", ChatFormatting.DARK_GRAY));
                 }
                 ChatFormatting bracketColor = slot.isPopulated() ? slot.quality().getColor() : ChatFormatting.DARK_GRAY;
-                ChatFormatting innerColor = slot.isPopulated() ? slot.appliedType().getColor() : ChatFormatting.DARK_GRAY;
+                ChatFormatting innerColor = slot.isPopulated() ? slot.appliedType().getColor() : ChatFormatting.GRAY;
                 gemLine.append(plain("[", bracketColor))
                         .append(plain(slot.slotType().getSymbol(), innerColor))
                         .append(plain("]", bracketColor));
@@ -274,7 +289,7 @@ public final class ItemLoreBuilder {
         if (item.isReforgeable() && reforge == null) {
             lines.add(plain("This item can be reforged!", ChatFormatting.DARK_GRAY));
         }
-        List<Component> requirements = item.getRequirementLore(data);
+        List<Component> requirements = resolveVisibleRequirementLore(item, data, profile);
         if (!requirements.isEmpty()) {
             lines.addAll(requirements);
         }
@@ -297,6 +312,137 @@ public final class ItemLoreBuilder {
         }
 
         return lines;
+    }
+
+    /**
+     * Updates {@code stack}'s lore in place against {@code profile} if it has structured requirements
+     * and its displayed requirement lines changed. Returns early in O(1) when the item has no requirements
+     * or when the lore is already up to date.
+     */
+    public static boolean syncRequirementLore(ItemStack stack, SkyblockProfile profile) {
+        if (stack == null || stack.isEmpty() || profile == null) {
+            return false;
+        }
+        ItemDef def = ItemRegistry.resolve(stack);
+        if (def == null) {
+            return false;
+        }
+        ItemLore existing = stack.get(DataComponents.LORE);
+        List<Component> nextLines = computeUpdatedRequirementLore(def, existing != null ? existing.lines() : null, profile);
+        if (nextLines == null) {
+            return false;
+        }
+        stack.set(DataComponents.LORE, new ItemLore(nextLines));
+        return true;
+    }
+
+    /**
+     * Pure lore-diff helper: returns the rebuilt lore lines when {@code def} has structured
+     * requirements and the displayed lines differ from {@code existingLines}, or {@code null}
+     * when no update is needed.
+     */
+    public static List<Component> computeUpdatedRequirementLore(
+            ItemDef def,
+            List<Component> existingLines,
+            SkyblockProfile profile
+    ) {
+        if (def == null || profile == null || def.getRequirements().isEmpty()) {
+            return null;
+        }
+        List<Component> expected = buildLoreLines(def, profile);
+        if (existingLines != null && expected.equals(existingLines)) {
+            return null;
+        }
+        return expected;
+    }
+
+    public static int syncPlayerItems(ServerPlayer player, SkyblockProfile profile) {
+        if (player == null || profile == null) {
+            return 0;
+        }
+        int updated = 0;
+        Inventory inv = player.getInventory();
+        boolean invChanged = false;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (syncRequirementLore(inv.getItem(i), profile)) {
+                updated++;
+                invChanged = true;
+            }
+        }
+        if (invChanged) {
+            inv.setChanged();
+        }
+
+        EquipmentStorage eqStorage = profile.getEquipmentStorage();
+        boolean storageChanged = false;
+        for (EquipmentStorage.EquipmentSlotType slotType : EquipmentStorage.EquipmentSlotType.values()) {
+            if (syncRequirementLore(eqStorage.getEquipment(slotType), profile)) {
+                updated++;
+                storageChanged = true;
+            }
+        }
+        for (int slot = 0; slot < EquipmentStorage.WARDROBE_SLOTS; slot++) {
+            for (int piece = 0; piece < EquipmentStorage.ARMOR_PIECES; piece++) {
+                if (syncRequirementLore(eqStorage.getWardrobePiece(slot, piece), profile)) {
+                    updated++;
+                    storageChanged = true;
+                }
+            }
+        }
+        if (storageChanged) {
+            profile.markDirty();
+        }
+        return updated;
+    }
+
+    public static void forceSyncPlayer(ServerPlayer player, SkyblockProfile profile) {
+        if (player == null || profile == null) {
+            return;
+        }
+        syncPlayerItems(player, profile);
+        LAST_SYNCED_REQ_VERSION.put(player.getUUID(), profile.getRequirementVersion());
+    }
+
+    public static void syncIfProgressionChanged(ServerPlayer player, SkyblockProfile profile) {
+        if (player == null || profile == null) {
+            return;
+        }
+        long currentVersion = profile.getRequirementVersion();
+        Long lastSynced = LAST_SYNCED_REQ_VERSION.get(player.getUUID());
+        if (lastSynced != null && lastSynced == currentVersion) {
+            return;
+        }
+        syncPlayerItems(player, profile);
+        LAST_SYNCED_REQ_VERSION.put(player.getUUID(), currentVersion);
+    }
+
+    public static void clearPlayer(UUID playerId) {
+        if (playerId != null) {
+            LAST_SYNCED_REQ_VERSION.remove(playerId);
+        }
+    }
+
+    public static void clearAll() {
+        LAST_SYNCED_REQ_VERSION.clear();
+    }
+
+    private static List<Component> resolveVisibleRequirementLore(
+            SkyblockItem item,
+            ItemData data,
+            SkyblockProfile profile
+    ) {
+        List<Component> rawLines = item.getRequirementLore(data);
+        if (profile == null || rawLines.isEmpty() || item.getRequirements(data).isEmpty()) {
+            return rawLines;
+        }
+        List<Component> visible = new ArrayList<>(rawLines.size());
+        for (Component line : rawLines) {
+            ItemRequirement parsed = ItemRequirement.parseLoreLine(line.getString());
+            if (parsed == null || !parsed.isMet(profile)) {
+                visible.add(line);
+            }
+        }
+        return visible;
     }
 
     private static void appendBlankLine(List<Component> lines) {

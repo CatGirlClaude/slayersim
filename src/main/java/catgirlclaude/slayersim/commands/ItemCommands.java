@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.commands;
 
+import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.GemstoneQuality;
 import catgirlclaude.slayersim.items.GemstoneSlot;
@@ -7,6 +8,7 @@ import catgirlclaude.slayersim.items.GemstoneType;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.SkyblockItem;
@@ -150,6 +152,7 @@ public final class ItemCommands {
             source.sendFailure(Component.literal("Unknown SkyBlock item ID: " + id));
             return 0;
         }
+        ItemLoreBuilder.syncRequirementLore(stack, ProfileManager.getProfile(player));
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
@@ -168,7 +171,7 @@ public final class ItemCommands {
 
     private static void updateHeld(ServerPlayer player, ItemDef def, ItemData updated) {
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
-        def.item().rebuildItemStack(held, updated);
+        def.item().rebuildItemStack(held, updated, ProfileManager.getProfile(player));
         StatPipeline.invalidate(player.getUUID());
     }
 

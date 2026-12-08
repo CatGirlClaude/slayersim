@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.stats.Stat;
@@ -77,6 +78,9 @@ public final class EquipmentGui {
                         )
                 ));
             } else {
+                if (ItemLoreBuilder.syncRequirementLore(equipped, profile)) {
+                    profile.markDirty();
+                }
                 gui.setSlot(row, 1, equipped.copy(), (p, s, a) -> {
                     ItemStack removed = eq.getEquipment(eqType).copy();
                     eq.setEquipment(eqType, ItemStack.EMPTY);
@@ -107,6 +111,9 @@ public final class EquipmentGui {
                         )
                 ));
             } else {
+                if (ItemLoreBuilder.syncRequirementLore(worn, profile)) {
+                    player.getInventory().setChanged();
+                }
                 gui.setSlot(1 + i, 2, worn.copy(), (p, s, a) -> {
                     ItemStack removed = p.getItemBySlot(armorSlot).copy();
                     p.setItemSlot(armorSlot, ItemStack.EMPTY);
