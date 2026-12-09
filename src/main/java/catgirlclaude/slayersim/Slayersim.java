@@ -20,6 +20,7 @@ import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
+import catgirlclaude.slayersim.items.SkyblockItemUseGuard;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
 import catgirlclaude.slayersim.npc.NpcManager;
@@ -69,6 +70,7 @@ public class Slayersim implements ModInitializer {
         ShortbowManager.register();
         NpcManager.registerDefaults();
         NpcManager.registerEvents();
+        SkyblockItemUseGuard.register();
 
         WarpManager.registerIslandChangeListener((player, island) -> {
             if (!SkyblockWorldScope.isActive()) {

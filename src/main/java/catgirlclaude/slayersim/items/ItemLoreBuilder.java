@@ -20,6 +20,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.Equippable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -136,6 +137,7 @@ public final class ItemLoreBuilder {
         if (leatherColor != null) {
             stack.set(DataComponents.DYED_COLOR, new DyedItemColor(leatherColor));
         }
+        syncItemUseComponents(stack, def);
     }
 
     public static List<Component> buildLoreLines(ItemDef def) {
@@ -322,6 +324,44 @@ public final class ItemLoreBuilder {
     }
 
     /**
+     * Ensures SkyBlock stacks carry the expected equippable/consumable/food components
+     * (equippable on custom block/skull helmets; stripped on non-armor/non-usable items).
+     */
+    public static boolean syncItemUseComponents(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        ItemDef def = ItemRegistry.resolve(stack);
+        return def != null && syncItemUseComponents(stack, def);
+    }
+
+    public static boolean syncItemUseComponents(ItemStack stack, ItemDef def) {
+        if (stack == null || stack.isEmpty() || def == null || def.item() == null) {
+            return false;
+        }
+        boolean changed = false;
+        Equippable existing = stack.get(DataComponents.EQUIPPABLE);
+        if (SkyblockItemUseGuard.requiresCustomHelmetEquippable(def, existing)) {
+            stack.set(DataComponents.EQUIPPABLE, SkyblockItemUseGuard.customHelmetEquippable());
+            changed = true;
+        } else if (!SkyblockItemUseGuard.allowsVanillaEquippable(def) && existing != null) {
+            stack.remove(DataComponents.EQUIPPABLE);
+            changed = true;
+        }
+        if (SkyblockItemUseGuard.blocksVanillaUse(def)) {
+            if (stack.has(DataComponents.CONSUMABLE)) {
+                stack.remove(DataComponents.CONSUMABLE);
+                changed = true;
+            }
+            if (stack.has(DataComponents.FOOD)) {
+                stack.remove(DataComponents.FOOD);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /**
      * Updates {@code stack}'s lore in place against {@code profile} if it has structured requirements
      * and its displayed requirement lines changed. Returns early in O(1) when the item has no requirements
      * or when the lore is already up to date.
@@ -371,7 +411,9 @@ public final class ItemLoreBuilder {
         Inventory inv = player.getInventory();
         boolean invChanged = false;
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (syncRequirementLore(inv.getItem(i), profile)) {
+            ItemStack item = inv.getItem(i);
+            boolean changed = syncItemUseComponents(item) | syncRequirementLore(item, profile);
+            if (changed) {
                 updated++;
                 invChanged = true;
             }
@@ -383,14 +425,16 @@ public final class ItemLoreBuilder {
         EquipmentStorage eqStorage = profile.getEquipmentStorage();
         boolean storageChanged = false;
         for (EquipmentStorage.EquipmentSlotType slotType : EquipmentStorage.EquipmentSlotType.values()) {
-            if (syncRequirementLore(eqStorage.getEquipment(slotType), profile)) {
+            ItemStack item = eqStorage.getEquipment(slotType);
+            if (syncItemUseComponents(item) | syncRequirementLore(item, profile)) {
                 updated++;
                 storageChanged = true;
             }
         }
         for (int slot = 0; slot < EquipmentStorage.WARDROBE_SLOTS; slot++) {
             for (int piece = 0; piece < EquipmentStorage.ARMOR_PIECES; piece++) {
-                if (syncRequirementLore(eqStorage.getWardrobePiece(slot, piece), profile)) {
+                ItemStack item = eqStorage.getWardrobePiece(slot, piece);
+                if (syncItemUseComponents(item) | syncRequirementLore(item, profile)) {
                     updated++;
                     storageChanged = true;
                 }

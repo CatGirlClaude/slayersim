@@ -213,7 +213,7 @@ public final class IslandProtectionManager {
         return isSafeInteractiveBlock(block);
     }
 
-    private static boolean isMutatingInteractiveBlock(Block block) {
+    public static boolean isMutatingInteractiveBlock(Block block) {
         return block instanceof SignBlock
                 || block instanceof CeilingHangingSignBlock
                 || block instanceof WallHangingSignBlock

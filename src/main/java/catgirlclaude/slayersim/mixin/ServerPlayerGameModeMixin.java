@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.mixin;
 
+import catgirlclaude.slayersim.items.SkyblockItemUseGuard;
 import catgirlclaude.slayersim.ui.menu.CraftingGui;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
@@ -151,11 +152,18 @@ public abstract class ServerPlayerGameModeMixin {
             BlockHitResult hitResult,
             CallbackInfoReturnable<InteractionResult> cir
     ) {
+        BlockPos pos = hitResult.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (SkyblockWorldScope.isActive()
+                && SkyblockItemUseGuard.blocksBlockMutationWithItem(stack)
+                && IslandProtectionManager.isMutatingInteractiveBlock(state.getBlock())) {
+            IslandProtectionManager.resyncProtectedPlace(player, level, pos, hitResult.getDirection());
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
             return;
         }
-        BlockPos pos = hitResult.getBlockPos();
-        BlockState state = level.getBlockState(pos);
         if (IslandProtectionManager.isAllowedProtectedBlockInteraction(level, pos, state)) {
             return;
         }
@@ -181,6 +189,19 @@ public abstract class ServerPlayerGameModeMixin {
             BlockHitResult hitResult,
             CallbackInfoReturnable<InteractionResult> cir
     ) {
+        if (SkyblockWorldScope.isActive()) {
+            if (SkyblockItemUseGuard.shouldEquipArmorOnBlockClick(stack)) {
+                IslandProtectionManager.resyncProtectedPlace(player, level, hitResult.getBlockPos(), hitResult.getDirection());
+                SkyblockItemUseGuard.tryEquipArmor(player, hand, stack);
+                cir.setReturnValue(InteractionResult.CONSUME);
+                return;
+            }
+            if (SkyblockItemUseGuard.blocksVanillaUseOn(stack)) {
+                IslandProtectionManager.resyncProtectedPlace(player, level, hitResult.getBlockPos(), hitResult.getDirection());
+                cir.setReturnValue(InteractionResult.FAIL);
+                return;
+            }
+        }
         if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
             return;
         }
@@ -207,6 +228,11 @@ public abstract class ServerPlayerGameModeMixin {
             InteractionHand hand,
             CallbackInfoReturnable<InteractionResult> cir
     ) {
+        if (SkyblockWorldScope.isActive() && SkyblockItemUseGuard.blocksVanillaUse(stack)) {
+            player.inventoryMenu.sendAllDataToRemote();
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         if (IslandProtectionManager.shouldRestrictBlockEditing(player)
                 && IslandProtectionManager.isWorldModifyingUseItem(stack)) {
             player.inventoryMenu.sendAllDataToRemote();

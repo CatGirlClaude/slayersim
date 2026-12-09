@@ -250,9 +250,7 @@ public final class WardrobeGui {
         ItemDef def = ItemRegistry.resolve(stack);
         if (def != null) {
             EquipmentSlot eqSlot = def.item().getCategory().toVanillaArmorSlot();
-            if (eqSlot != null) {
-                return EquipmentStorage.armorIndexForSlot(eqSlot);
-            }
+            return eqSlot != null ? EquipmentStorage.armorIndexForSlot(eqSlot) : -1;
         }
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
         if (equippable != null && equippable.slot().isArmor()) {
