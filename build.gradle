@@ -20,6 +20,14 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+loom {
+	runs {
+		client {
+			programArgs '--username', providers.gradleProperty('dev_username').orElse('SlayerSim').get()
+		}
+	}
+}
+
 test {
 	useJUnitPlatform()
 }
