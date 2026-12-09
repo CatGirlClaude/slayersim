@@ -74,6 +74,7 @@ public final class SkyblockIcons {
     public static final String DUNGEON = String.valueOf(Pua.ICON_DUNGEON);
     public static final String BULLET = "\u204D";          // ⁍
     public static final String BULLET_DOT = "\u2022";      // •
+    public static final String TRIANGLE_BULLET = "\u2023"; // ‣
     public static final String SMALL_TRIANGLE = "\u25B8";  // ▸
     public static final String PLAY_TRIANGLE = "\u25B6";   // ▶
     public static final String ARROW_RIGHT = "\u279C";     // ➜

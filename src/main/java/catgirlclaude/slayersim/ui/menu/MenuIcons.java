@@ -80,6 +80,8 @@ public final class MenuIcons {
     public static final String TEX_GREEN_PLUS = "3edd20be93520949e6ce789dc4f43efaeb28c717ee6bfcbbe02780142f716";
     public static final String TEX_NEXT_PAGE = "77876f8f485b65b61d400fa54e062793fff0e90178bb48147adf63a45770a0c4";
     public static final String TEX_PREV_PAGE = "cf6d54863f7abeb6bdf88aec2ea48e9edaf800d9d6590934d631f57d18ec39c4";
+    public static final String TEX_THE_HEX = "3b11fb90db7f57beb435954013b1c7ef776c6bd96cbf3308aa8ebac29591ebbd";
+    public static final String TEX_BAZAAR = "c232e3820897429157619b0ee099fec0628f602fff12b695de54aef11d923ad7";
 
     private static final int PROGRESS_BAR_SPACES = 25;
 
@@ -108,6 +110,7 @@ public final class MenuIcons {
         stack.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT
                 .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)
                 .withHidden(DataComponents.DYED_COLOR, true)
+                .withHidden(DataComponents.POTION_CONTENTS, true)
                 .withHidden(DataComponents.UNBREAKABLE, true));
         if (glint) {
             stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);

@@ -457,15 +457,7 @@ public final class RecipeBookGui {
                 List.of(MenuIcons.plain("To Recipe Book", ChatFormatting.GRAY))
         ), (p, s, a) -> open(p));
 
-        gui.setSlot(49, MenuIcons.button(
-                Items.HOPPER,
-                "Sell Item",
-                ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Opens the Booster Cookie / NPC", ChatFormatting.GRAY),
-                        MenuIcons.plain("sell interface in full SkyBlock.", ChatFormatting.GRAY)
-                )
-        ), (p, s, a) -> p.closeContainer());
+        ShopSellSupport.attach(gui, player, ShopSellSupport.DEFAULT_SELL_SLOT, RecipeBookGui::openTrades);
 
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);

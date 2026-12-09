@@ -177,16 +177,8 @@ public final class JaxShopGui {
             });
         }
 
-        // Row 5 (slots 49 Sell Item, 50 Open Quiver)
-        gui.setSlot(49, MenuIcons.button(
-                Items.HOPPER,
-                "Sell Item",
-                ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Click items in your inventory to sell", ChatFormatting.GRAY),
-                        MenuIcons.plain("them to this Shop!", ChatFormatting.GRAY)
-                )
-        ));
+        // Row 5 (slots 49 Sell Item / Buyback, 50 Open Quiver)
+        ShopSellSupport.attach(gui, player, ShopSellSupport.DEFAULT_SELL_SLOT, JaxShopGui::open);
 
         gui.setSlot(50, MenuIcons.texturedHead(
                 MenuIcons.TEX_QUIVER,

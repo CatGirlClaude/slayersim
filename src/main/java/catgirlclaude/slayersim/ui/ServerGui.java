@@ -10,17 +10,22 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.RemoteSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.TooltipDisplay;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -56,11 +61,21 @@ public class ServerGui {
         void onPlayerInventoryClick(ServerPlayer player, int playerInvIndex, ItemStack clickedStack, ClickAction action);
     }
 
+    /**
+     * Transforms copies of player-inventory stacks sent to the client while this GUI is open,
+     * without mutating the underlying inventory stacks.
+     */
+    @FunctionalInterface
+    public interface PlayerInventoryDisplayDecorator {
+        ItemStack decorate(ServerPlayer player, int playerInvIndex, ItemStack realStack);
+    }
+
     private final int rows;
     private final Component title;
     private final SimpleContainer container;
     private final Map<Integer, ClickHandler> handlers = new HashMap<>();
     private PlayerInventoryClickHandler playerInventoryClickHandler;
+    private PlayerInventoryDisplayDecorator playerInventoryDisplayDecorator;
     private Consumer<ServerPlayer> closeHandler;
 
     public ServerGui(int rows, Component title) {
@@ -116,12 +131,22 @@ public class ServerGui {
         this.handlers.clear();
         this.handlers.putAll(next.handlers);
         this.playerInventoryClickHandler = next.playerInventoryClickHandler;
+        this.playerInventoryDisplayDecorator = next.playerInventoryDisplayDecorator;
         this.closeHandler = next.closeHandler;
     }
 
     public ServerGui setPlayerInventoryClickHandler(PlayerInventoryClickHandler handler) {
         this.playerInventoryClickHandler = handler;
         return this;
+    }
+
+    public ServerGui setPlayerInventoryDisplayDecorator(PlayerInventoryDisplayDecorator decorator) {
+        this.playerInventoryDisplayDecorator = decorator;
+        return this;
+    }
+
+    public PlayerInventoryDisplayDecorator getPlayerInventoryDisplayDecorator() {
+        return playerInventoryDisplayDecorator;
     }
 
     public ServerGui setCloseHandler(Consumer<ServerPlayer> closeHandler) {
@@ -233,10 +258,13 @@ public class ServerGui {
 
     private final class ReadOnlyChestMenu extends ChestMenu {
 
+        private final ServerPlayer viewer;
         private boolean closeDispatched;
+        private boolean sentDecoratedInventory;
 
         private ReadOnlyChestMenu(int containerId, Inventory playerInventory) {
             super(menuTypeForRows(ServerGui.this.rows), containerId, playerInventory, ServerGui.this.container, ServerGui.this.rows);
+            this.viewer = playerInventory.player instanceof ServerPlayer sp ? sp : null;
         }
 
         ServerGui owner() {
@@ -247,6 +275,82 @@ public class ServerGui {
             ServerGui.this.copyContentsFrom(next);
             broadcastChanges();
             sendAllDataToRemote();
+        }
+
+        @Override
+        public void setSynchronizer(ContainerSynchronizer synchronizer) {
+            super.setSynchronizer(synchronizer == null ? null : new DecoratingSynchronizer(synchronizer));
+        }
+
+        private ItemStack decoratePlayerSlot(int menuSlotIdx, ItemStack stack) {
+            PlayerInventoryDisplayDecorator decorator = ServerGui.this.playerInventoryDisplayDecorator;
+            if (decorator == null || viewer == null || stack.isEmpty()) {
+                return stack;
+            }
+            int invIndex = getSlot(menuSlotIdx).getContainerSlot();
+            if (invIndex == SkyblockMenuItem.HOTBAR_SLOT) {
+                return stack;
+            }
+            ItemStack decorated = decorator.decorate(viewer, invIndex, stack.copy());
+            return decorated == null ? stack : decorated;
+        }
+
+        private final class DecoratingSynchronizer implements ContainerSynchronizer {
+
+            private final ContainerSynchronizer delegate;
+
+            private DecoratingSynchronizer(ContainerSynchronizer delegate) {
+                this.delegate = delegate;
+            }
+
+            @Override
+            public void sendInitialData(AbstractContainerMenu menu, List<ItemStack> items, ItemStack carried, int[] data) {
+                if (ServerGui.this.playerInventoryDisplayDecorator != null && viewer != null) {
+                    sentDecoratedInventory = true;
+                    List<ItemStack> transformed = new ArrayList<>(items.size());
+                    int containerSize = ServerGui.this.getSize();
+                    int totalSlots = Math.min(items.size(), slots.size());
+                    for (int i = 0; i < items.size(); i++) {
+                        ItemStack stack = items.get(i);
+                        if (i >= containerSize && i < totalSlots) {
+                            transformed.add(decoratePlayerSlot(i, stack));
+                        } else {
+                            transformed.add(stack);
+                        }
+                    }
+                    delegate.sendInitialData(menu, transformed, carried, data);
+                    return;
+                }
+                delegate.sendInitialData(menu, items, carried, data);
+            }
+
+            @Override
+            public void sendSlotChange(AbstractContainerMenu menu, int slotIdx, ItemStack stack) {
+                if (ServerGui.this.playerInventoryDisplayDecorator != null
+                        && viewer != null
+                        && slotIdx >= ServerGui.this.getSize()
+                        && slotIdx < slots.size()) {
+                    sentDecoratedInventory = true;
+                    delegate.sendSlotChange(menu, slotIdx, decoratePlayerSlot(slotIdx, stack));
+                    return;
+                }
+                delegate.sendSlotChange(menu, slotIdx, stack);
+            }
+
+            @Override
+            public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) {
+                delegate.sendCarriedChange(menu, stack);
+            }
+
+            @Override
+            public void sendDataChange(AbstractContainerMenu menu, int id, int value) {
+                delegate.sendDataChange(menu, id, value);
+            }
+
+            @Override
+            public RemoteSlot createSlot() {
+                return delegate.createSlot();
+            }
         }
 
         @Override
@@ -274,6 +378,9 @@ public class ServerGui {
             super.removed(player);
             if (!closeDispatched && player instanceof ServerPlayer serverPlayer) {
                 closeDispatched = true;
+                if (sentDecoratedInventory) {
+                    serverPlayer.inventoryMenu.sendAllDataToRemote();
+                }
                 Consumer<ServerPlayer> handler = ServerGui.this.closeHandler;
                 if (handler != null) {
                     handler.accept(serverPlayer);

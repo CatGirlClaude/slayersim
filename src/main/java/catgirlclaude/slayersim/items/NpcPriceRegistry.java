@@ -21,10 +21,26 @@ public final class NpcPriceRegistry {
     }
 
     public static double getPrice(String skyblockId) {
-        if (skyblockId == null) {
+        if (skyblockId == null || skyblockId.isBlank()) {
             return 0.0;
         }
-        return PRICES.getOrDefault(skyblockId.toUpperCase(Locale.ROOT), 0.0);
+        String upper = skyblockId.toUpperCase(Locale.ROOT);
+        Double direct = PRICES.get(upper);
+        if (direct != null) {
+            return direct;
+        }
+        if (upper.indexOf('-') >= 0) {
+            Double colon = PRICES.get(upper.replace('-', ':'));
+            if (colon != null) {
+                return colon;
+            }
+        } else if (upper.indexOf(':') >= 0) {
+            Double dash = PRICES.get(upper.replace(':', '-'));
+            if (dash != null) {
+                return dash;
+            }
+        }
+        return 0.0;
     }
 
     public static void clear() {

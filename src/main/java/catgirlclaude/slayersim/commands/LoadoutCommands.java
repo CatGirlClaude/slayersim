@@ -6,6 +6,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.BagsGui;
+import catgirlclaude.slayersim.ui.menu.BoosterCookieGui;
 import catgirlclaude.slayersim.ui.menu.EquipmentGui;
 import catgirlclaude.slayersim.ui.menu.LoadoutGui;
 import catgirlclaude.slayersim.ui.menu.MaddoxGui;
@@ -91,6 +92,14 @@ public final class LoadoutCommands {
 
         dispatcher.register(Commands.literal("bags")
                 .executes(ctx -> openBags(ctx.getSource())));
+
+        for (String cookieAlias : List.of("boostercookie", "cookie")) {
+            dispatcher.register(Commands.literal(cookieAlias)
+                    .executes(ctx -> {
+                        BoosterCookieGui.open(ctx.getSource().getPlayerOrException(), false);
+                        return 1;
+                    }));
+        }
 
         dispatcher.register(Commands.literal("fasttravel")
                 .executes(ctx -> openFastTravel(ctx.getSource())));

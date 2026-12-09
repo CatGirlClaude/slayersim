@@ -33,6 +33,7 @@ import catgirlclaude.slayersim.ui.ScoreboardManager;
 import catgirlclaude.slayersim.ui.ServerSignInput;
 import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.HexGui;
+import catgirlclaude.slayersim.ui.menu.ShopSellSupport;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
 import catgirlclaude.slayersim.world.IslandId;
@@ -167,6 +168,7 @@ public class Slayersim implements ModInitializer {
             ServerPlayer player = handler.getPlayer();
             ServerSignInput.clear(player.getUUID());
             HexGui.returnStagedItem(player);
+            ShopSellSupport.clearPlayer(player.getUUID());
             PendingJoinQueue.cancel(player.getUUID());
             BreakableBlockManager.clearPlayer(player);
             IslandProtectionManager.clearPlayer(player);
@@ -239,6 +241,7 @@ public class Slayersim implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             HexGui.clearAllSessions(server);
+            ShopSellSupport.clearAll();
             PendingJoinQueue.clear();
             StatPipeline.clearCache();
             PlayerVitals.clearAll();

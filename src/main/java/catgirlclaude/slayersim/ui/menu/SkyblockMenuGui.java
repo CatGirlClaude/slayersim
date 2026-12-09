@@ -462,7 +462,10 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 ),
                 profile.isSandboxMode()
-        ));
+        ), (p, slot, action) -> {
+            MenuIcons.playClickSound(p);
+            BoosterCookieGui.open(p, true);
+        });
 
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);
