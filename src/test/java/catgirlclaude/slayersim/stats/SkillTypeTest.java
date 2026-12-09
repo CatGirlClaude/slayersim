@@ -44,5 +44,14 @@ class SkillTypeTest {
         }
         // 5 skills at 60 (Combat, Farming, Mining, Enchanting, Taming) + 5 skills at 50 (Fishing, Foraging, Alchemy, Carpentry, Hunting) = 550 / 10 = 55.0
         assertEquals(55.0, SkillsGui.computeSkillAverage(profile), 1e-6);
+
+        assertEquals(0.0, SkillType.COMBAT.getOverflowXp(0.0), 1e-6);
+        assertEquals(0.0, SkillType.COMBAT.getOverflowXp(SkillType.COMBAT.getXpForLevel(59)), 1e-6);
+        double combatMaxXp = SkillType.COMBAT.getXpForLevel(60);
+        assertEquals(0.0, SkillType.COMBAT.getOverflowXp(combatMaxXp), 1e-6);
+        assertEquals(42_500.5, SkillType.COMBAT.getOverflowXp(combatMaxXp + 42_500.5), 1e-6);
+
+        double alchemyMaxXp = SkillType.ALCHEMY.getXpForLevel(50);
+        assertEquals(1_234.0, SkillType.ALCHEMY.getOverflowXp(alchemyMaxXp + 1_234.0), 1e-6);
     }
 }

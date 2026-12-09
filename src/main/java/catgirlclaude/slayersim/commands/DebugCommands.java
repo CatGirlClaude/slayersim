@@ -18,6 +18,7 @@ import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.ActionBarManager;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
@@ -348,6 +349,7 @@ public final class DebugCommands {
         int oldLevel = profile.getSkillLevel(skill);
         profile.addSkillXp(skill, xp);
         int newLevel = profile.getSkillLevel(skill);
+        ActionBarManager.showSkillXpNotice(player, skill, xp, profile.getSkillXp(skill));
         if (newLevel > oldLevel) {
             SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldLevel, newLevel);
         } else {

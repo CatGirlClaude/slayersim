@@ -3,11 +3,13 @@ package catgirlclaude.slayersim.ui;
 import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.commands.HelpCommand;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatModifier;
 import com.mojang.authlib.properties.Property;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.Display;
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +44,41 @@ class UiFormattingTest {
                 Component.literal("-200 Mana (Soulcry)").withStyle(ChatFormatting.AQUA)
         );
         assertTrue(overrideBar.getString().contains("Soulcry"));
+    }
+
+    @Test
+    void skillXpNoticeFormatsProgressAndMaxedOverflowAcrossSkillCaps() {
+        TextColor darkAqua = TextColor.fromLegacyFormat(ChatFormatting.DARK_AQUA);
+
+        Component combatProgress = ActionBarManager.formatSkillXpNotice(SkillType.COMBAT, 12.5, 62.5);
+        assertEquals("+12.5 Combat (13/125)", combatProgress.getString());
+        assertEquals(darkAqua, combatProgress.getStyle().getColor());
+
+        double combatMax = SkillType.COMBAT.getXpForLevel(SkillType.COMBAT.getMaxLevel());
+        Component combatOverflow = ActionBarManager.formatSkillXpNotice(
+                SkillType.COMBAT, 45.0, combatMax + 987_654.0
+        );
+        assertEquals("+45.0 Combat (987,654/0)", combatOverflow.getString());
+        assertEquals(darkAqua, combatOverflow.getStyle().getColor());
+
+        double carpentryMax = SkillType.CARPENTRY.getXpForLevel(SkillType.CARPENTRY.getMaxLevel());
+        Component carpentryOverflow = ActionBarManager.formatSkillXpNotice(
+                SkillType.CARPENTRY, 150.0, carpentryMax + 1_500.0
+        );
+        assertEquals("+150.0 Carpentry (1,500/0)", carpentryOverflow.getString());
+        assertEquals(darkAqua, carpentryOverflow.getStyle().getColor());
+
+        double runecraftingMax = SkillType.RUNECRAFTING.getXpForLevel(SkillType.RUNECRAFTING.getMaxLevel());
+        Component runecraftingAtCap = ActionBarManager.formatSkillXpNotice(
+                SkillType.RUNECRAFTING, 10.0, runecraftingMax
+        );
+        assertEquals("+10.0 Runecrafting (0/0)", runecraftingAtCap.getString());
+        assertEquals(darkAqua, runecraftingAtCap.getStyle().getColor());
+
+        Component fullBar = ActionBarManager.formatActionBar(
+                2000.0, 2000.0, 500.0, 1000.0, 1200.0, 0.0, 0, combatOverflow
+        );
+        assertTrue(fullBar.getString().contains("+45.0 Combat (987,654/0)"));
     }
 
     @Test

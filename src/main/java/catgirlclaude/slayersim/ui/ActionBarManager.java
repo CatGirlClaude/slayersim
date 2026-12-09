@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.ui;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -23,6 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ActionBarManager {
 
+    public static final int SKILL_XP_NOTICE_TICKS = 30;
+
     private record AbilityOverride(Component message, long expiresAtTick) {
     }
 
@@ -35,6 +38,39 @@ public final class ActionBarManager {
         long now = player.level().getServer().getTickCount();
         OVERRIDES.put(player.getUUID(), new AbilityOverride(notice, now + Math.max(1, durationTicks)));
         sendNow(player, StatPipeline.getStats(player), ProfileManager.getProfile(player));
+    }
+
+    public static void showSkillXpNotice(ServerPlayer player, SkillType skill, double gainedXp, double totalSkillXp) {
+        if (player == null || skill == null || gainedXp <= 0.0) {
+            return;
+        }
+        showAbilityNotice(player, formatSkillXpNotice(skill, gainedXp, totalSkillXp), SKILL_XP_NOTICE_TICKS);
+    }
+
+    public static Component formatSkillXpNotice(SkillType skill, double gainedXp, double totalSkillXp) {
+        int level = skill.getLevelForXp(totalSkillXp);
+        if (level >= skill.getMaxLevel()) {
+            double overflow = skill.getOverflowXp(totalSkillXp);
+            return Component.literal(String.format(
+                    Locale.ROOT,
+                    "+%.1f %s (%,.0f/0)",
+                    gainedXp,
+                    skill.getDisplayName(),
+                    overflow
+            )).withStyle(ChatFormatting.DARK_AQUA);
+        }
+        double currentLevelStart = skill.getXpForLevel(level);
+        double nextLevelStart = skill.getXpForLevel(level + 1);
+        double progress = Math.max(0.0, totalSkillXp - currentLevelStart);
+        double required = Math.max(1.0, nextLevelStart - currentLevelStart);
+        return Component.literal(String.format(
+                Locale.ROOT,
+                "+%.1f %s (%,.0f/%,.0f)",
+                gainedXp,
+                skill.getDisplayName(),
+                progress,
+                required
+        )).withStyle(ChatFormatting.DARK_AQUA);
     }
 
     public static void tick(ServerPlayer player, StatBlock stats, SkyblockProfile profile) {

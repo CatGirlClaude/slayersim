@@ -101,12 +101,27 @@ class BreakableBlockManagerTest {
         String notice = BreakableBlockManager.formatSkillXpNotice(SkillType.FARMING, 4.0, 4.0).getString();
         assertEquals("+4.0 Farming (4/50)", notice);
 
-        String maxed = BreakableBlockManager.formatSkillXpNotice(
+        double maxFarmingXp = SkillType.FARMING.getXpForLevel(SkillType.FARMING.getMaxLevel());
+        String maxedAtCap = BreakableBlockManager.formatSkillXpNotice(
                 SkillType.FARMING,
                 4.0,
-                SkillType.FARMING.getXpForLevel(SkillType.FARMING.getMaxLevel())
+                maxFarmingXp
         ).getString();
-        assertEquals("+4.0 Farming (MAX)", maxed);
+        assertEquals("+4.0 Farming (0/0)", maxedAtCap);
+
+        String maxedWithSmallOverflow = BreakableBlockManager.formatSkillXpNotice(
+                SkillType.FARMING,
+                4.0,
+                maxFarmingXp + 4.0
+        ).getString();
+        assertEquals("+4.0 Farming (4/0)", maxedWithSmallOverflow);
+
+        String maxedWithLargeOverflow = BreakableBlockManager.formatSkillXpNotice(
+                SkillType.FARMING,
+                4.0,
+                maxFarmingXp + 123_456.0
+        ).getString();
+        assertEquals("+4.0 Farming (123,456/0)", maxedWithLargeOverflow);
     }
 
     @Test

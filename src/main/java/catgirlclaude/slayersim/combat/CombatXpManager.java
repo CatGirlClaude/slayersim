@@ -6,7 +6,10 @@ import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.ActionBarManager;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 /**
  * SkyBlock Combat Skill progression (Levels 0–60), XP scaling via Combat Wisdom,
@@ -88,7 +91,7 @@ public final class CombatXpManager {
     }
 
     public static double awardCombatXp(ServerPlayer player, double baseXp) {
-        if (baseXp <= 0.0) {
+        if (player == null || baseXp <= 0.0) {
             return 0.0;
         }
         SkyblockProfile profile = ProfileManager.getProfile(player);
@@ -98,6 +101,15 @@ public final class CombatXpManager {
         int oldLevel = getLevelForXp(profile.getCombatXp());
         profile.addCombatXp(gained);
         int newLevel = getLevelForXp(profile.getCombatXp());
+
+        player.level().playSound(
+                null,
+                player.getX(), player.getY(), player.getZ(),
+                SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.PLAYERS,
+                0.35f, 1.45f
+        );
+        ActionBarManager.showSkillXpNotice(player, SkillType.COMBAT, gained, profile.getCombatXp());
 
         if (newLevel > oldLevel) {
             SkillLevelUpNotifier.onSkillLevelUp(player, profile, SkillType.COMBAT, oldLevel, newLevel);

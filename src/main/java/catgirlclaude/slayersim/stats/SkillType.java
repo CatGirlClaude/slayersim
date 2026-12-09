@@ -71,6 +71,10 @@ public enum SkillType {
         return CombatXpManager.getXpForLevel(clamped);
     }
 
+    public double getOverflowXp(double totalXp) {
+        return Math.max(0.0, totalXp - getXpForLevel(maxLevel));
+    }
+
     public static SkillType fromId(String id) {
         if (id == null) {
             return null;

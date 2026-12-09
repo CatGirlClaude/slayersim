@@ -5,7 +5,6 @@ import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.ui.ActionBarManager;
-import catgirlclaude.slayersim.world.BreakableBlockManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -69,11 +68,7 @@ public final class CarpentryManager {
                 SoundSource.PLAYERS,
                 0.35f, 1.45f
         );
-        ActionBarManager.showAbilityNotice(
-                player,
-                BreakableBlockManager.formatSkillXpNotice(SkillType.CARPENTRY, totalGained, totalSkillXp),
-                30
-        );
+        ActionBarManager.showSkillXpNotice(player, SkillType.CARPENTRY, totalGained, totalSkillXp);
 
         if (newLevel > oldLevel) {
             SkillLevelUpNotifier.onSkillLevelUp(player, profile, SkillType.CARPENTRY, oldLevel, newLevel);

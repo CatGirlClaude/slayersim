@@ -12,7 +12,6 @@ import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -34,7 +33,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -487,7 +485,7 @@ public final class BreakableBlockManager {
                 SoundSource.PLAYERS,
                 0.35f, 1.45f
         );
-        ActionBarManager.showAbilityNotice(player, formatSkillXpNotice(skill, xp, totalSkillXp), 30);
+        ActionBarManager.showSkillXpNotice(player, skill, xp, totalSkillXp);
 
         if (newLevel > oldLevel) {
             SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldLevel, newLevel);
@@ -495,27 +493,7 @@ public final class BreakableBlockManager {
     }
 
     public static Component formatSkillXpNotice(SkillType skill, double gainedXp, double totalSkillXp) {
-        int level = skill.getLevelForXp(totalSkillXp);
-        if (level >= skill.getMaxLevel()) {
-            return Component.literal(String.format(
-                    Locale.ROOT,
-                    "+%.1f %s (MAX)",
-                    gainedXp,
-                    skill.getDisplayName()
-            )).withStyle(ChatFormatting.DARK_AQUA);
-        }
-        double currentLevelStart = skill.getXpForLevel(level);
-        double nextLevelStart = skill.getXpForLevel(level + 1);
-        double progress = Math.max(0.0, totalSkillXp - currentLevelStart);
-        double required = Math.max(1.0, nextLevelStart - currentLevelStart);
-        return Component.literal(String.format(
-                Locale.ROOT,
-                "+%.1f %s (%,.0f/%,.0f)",
-                gainedXp,
-                skill.getDisplayName(),
-                progress,
-                required
-        )).withStyle(ChatFormatting.DARK_AQUA);
+        return ActionBarManager.formatSkillXpNotice(skill, gainedXp, totalSkillXp);
     }
 
     public static void clearPlayer(ServerPlayer player) {
