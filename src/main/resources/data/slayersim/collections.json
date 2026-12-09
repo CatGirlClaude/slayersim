@@ -20161,17 +20161,10 @@
         {
           "tier": 1,
           "amountRequired": 25,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Red Nose",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20182,17 +20175,10 @@
         {
           "tier": 2,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Bonzo's Mask",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20203,7 +20189,7 @@
         {
           "tier": 3,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Bonzo Head",
@@ -20213,14 +20199,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20231,17 +20210,10 @@
         {
           "tier": 4,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Bonzo's Staff",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20252,17 +20224,10 @@
         {
           "tier": 5,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20273,24 +20238,17 @@
         {
           "tier": 6,
           "amountRequired": 1000,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
-              "label": "Diamond Bonzo Head",
-              "type": "ITEM",
+              "label": "Diamond Bonzo Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20313,17 +20271,10 @@
         {
           "tier": 1,
           "amountRequired": 25,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Red Scarf",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20334,17 +20285,10 @@
         {
           "tier": 2,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Scarf's Thesis",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20355,7 +20299,7 @@
         {
           "tier": 3,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Scarf Head",
@@ -20365,14 +20309,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20383,17 +20320,10 @@
         {
           "tier": 4,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Adaptive Blade",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20404,17 +20334,10 @@
         {
           "tier": 5,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20425,24 +20348,17 @@
         {
           "tier": 6,
           "amountRequired": 1000,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
-              "label": "Diamond Scarf Head",
-              "type": "ITEM",
+              "label": "Diamond Scarf Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20465,17 +20381,10 @@
         {
           "tier": 1,
           "amountRequired": 25,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Suspicious Vial",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20486,17 +20395,10 @@
         {
           "tier": 2,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Adaptive Leggings",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20507,7 +20409,7 @@
         {
           "tier": 3,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Professor Head",
@@ -20517,14 +20419,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20535,17 +20430,10 @@
         {
           "tier": 4,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Adaptive Chestplate",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20556,17 +20444,10 @@
         {
           "tier": 5,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20577,24 +20458,17 @@
         {
           "tier": 6,
           "amountRequired": 1000,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
-              "label": "Diamond Professor Head",
-              "type": "ITEM",
+              "label": "Diamond Professor Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20617,17 +20491,10 @@
         {
           "tier": 1,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Spirit Stone",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20638,7 +20505,7 @@
         {
           "tier": 2,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Thorn Head",
@@ -20648,14 +20515,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20666,17 +20526,10 @@
         {
           "tier": 3,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Spirit Shortbow",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20687,17 +20540,10 @@
         {
           "tier": 4,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20708,17 +20554,10 @@
         {
           "tier": 5,
           "amountRequired": 400,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Spirit Boots",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20729,24 +20568,17 @@
         {
           "tier": 6,
           "amountRequired": 1000,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
-              "label": "Diamond Thorn Head",
-              "type": "ITEM",
+              "label": "Diamond Thorn Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20769,17 +20601,10 @@
         {
           "tier": 1,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Dark Orb",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20790,7 +20615,7 @@
         {
           "tier": 2,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Livid Head",
@@ -20800,14 +20625,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20818,17 +20636,10 @@
         {
           "tier": 3,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Livid Dagger",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20839,17 +20650,10 @@
         {
           "tier": 4,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20860,17 +20664,10 @@
         {
           "tier": 5,
           "amountRequired": 500,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Last Breath",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20881,7 +20678,7 @@
         {
           "tier": 6,
           "amountRequired": 750,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Shadow Assassin Chestplate",
@@ -20889,30 +20686,23 @@
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
-            },
+            }
+          ]
+        },
+        {
+          "tier": 7,
+          "amountRequired": 1000,
+          "skyblockXp": 25,
+          "rewards": [
             {
-              "label": " x25",
-              "type": "ITEM",
+              "label": "Diamond Livid Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Diamond Livid Head",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20935,17 +20725,10 @@
         {
           "tier": 1,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Giant Tooth",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20956,7 +20739,7 @@
         {
           "tier": 2,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Sadan Head",
@@ -20966,14 +20749,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -20984,17 +20760,10 @@
         {
           "tier": 3,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Necromancer Lord Helmet",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21005,17 +20774,10 @@
         {
           "tier": 4,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21026,17 +20788,10 @@
         {
           "tier": 5,
           "amountRequired": 500,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Necromancer Lord Chestplate",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21047,7 +20802,7 @@
         {
           "tier": 6,
           "amountRequired": 750,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Necromancer Sword",
@@ -21055,30 +20810,23 @@
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
-            },
+            }
+          ]
+        },
+        {
+          "tier": 7,
+          "amountRequired": 1000,
+          "skyblockXp": 25,
+          "rewards": [
             {
-              "label": " x25",
-              "type": "ITEM",
+              "label": "Diamond Sadan Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Diamond Sadan Head",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21101,17 +20849,10 @@
         {
           "tier": 1,
           "amountRequired": 50,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Wither Blood",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21122,7 +20863,7 @@
         {
           "tier": 2,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Golden Necron Head",
@@ -21132,14 +20873,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Gold Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Gold Essence x250",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21150,17 +20884,10 @@
         {
           "tier": 3,
           "amountRequired": 150,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Wither Helmet",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21171,17 +20898,10 @@
         {
           "tier": 4,
           "amountRequired": 250,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Recombobulator 3000",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21192,17 +20912,10 @@
         {
           "tier": 5,
           "amountRequired": 500,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Wither Leggings",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21213,7 +20926,7 @@
         {
           "tier": 6,
           "amountRequired": 750,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Wither Chestplate",
@@ -21221,30 +20934,23 @@
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
-            },
+            }
+          ]
+        },
+        {
+          "tier": 7,
+          "amountRequired": 1000,
+          "skyblockXp": 25,
+          "rewards": [
             {
-              "label": " x25",
-              "type": "ITEM",
+              "label": "Diamond Necron Head Recipe",
+              "type": "RECIPE",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Diamond Necron Head",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": "+1 Diamond Essence",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Diamond Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21267,7 +20973,7 @@
         {
           "tier": 1,
           "amountRequired": 10,
-          "skyblockXp": 0,
+          "skyblockXp": 10,
           "rewards": [
             {
               "label": "Common Kuudra Pet",
@@ -21277,7 +20983,7 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Crimson Essence",
+              "label": "Crimson Essence x400",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21285,13 +20991,6 @@
             },
             {
               "label": "Kuudra Teeth",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x10",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21302,7 +21001,7 @@
         {
           "tier": 2,
           "amountRequired": 100,
-          "skyblockXp": 0,
+          "skyblockXp": 15,
           "rewards": [
             {
               "label": "Kuudra Chunk",
@@ -21312,21 +21011,14 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Crimson Essence",
+              "label": "Crimson Essence x1000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Kuudra Teeth",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x15",
+              "label": "Kuudra Teeth x2",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21337,7 +21029,7 @@
         {
           "tier": 3,
           "amountRequired": 500,
-          "skyblockXp": 0,
+          "skyblockXp": 20,
           "rewards": [
             {
               "label": "Meaty Kuudra Chunk",
@@ -21347,21 +21039,14 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Crimson Essence",
+              "label": "Crimson Essence x2500",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Kuudra Teeth",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x20",
+              "label": "Kuudra Teeth x4",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21372,7 +21057,7 @@
         {
           "tier": 4,
           "amountRequired": 2000,
-          "skyblockXp": 0,
+          "skyblockXp": 25,
           "rewards": [
             {
               "label": "Hardened Kuudra Chunk",
@@ -21382,21 +21067,14 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Crimson Essence",
+              "label": "Crimson Essence x10000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Kuudra Teeth",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x25",
+              "label": "Kuudra Teeth x8",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
@@ -21407,7 +21085,7 @@
         {
           "tier": 5,
           "amountRequired": 5000,
-          "skyblockXp": 0,
+          "skyblockXp": 30,
           "rewards": [
             {
               "label": "Enriched Kuudra Chunk",
@@ -21417,21 +21095,14 @@
               "skillXp": 0.0
             },
             {
-              "label": "+1 Crimson Essence",
+              "label": "Crimson Essence x20000",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,
               "skillXp": 0.0
             },
             {
-              "label": "Kuudra Teeth",
-              "type": "ITEM",
-              "recipeId": null,
-              "skillType": null,
-              "skillXp": 0.0
-            },
-            {
-              "label": " x30",
+              "label": "Kuudra Teeth x12",
               "type": "ITEM",
               "recipeId": null,
               "skillType": null,

@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.collection.CollectionDef;
 import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.crafting.RecipeRegistry;
 import catgirlclaude.slayersim.crafting.SkyblockRecipe;
+import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.ui.menu.CollectionsGui;
 import catgirlclaude.slayersim.ui.menu.CraftingGui;
@@ -133,19 +134,27 @@ public final class CollectionAndCraftingCommands {
         String normalized = trimmed.toUpperCase(Locale.ROOT).replace(' ', '_');
         CollectionDef exact = CollectionRegistry.get(normalized);
         if (exact != null) {
-            CollectionsGui.openCollection(player, exact);
-            return 1;
+            return openUnlockedCollection(source, player, exact);
         }
 
         List<CollectionDef> matches = CollectionRegistry.search(trimmed);
         if (!matches.isEmpty()) {
-            CollectionsGui.openCollection(player, matches.getFirst());
-            return 1;
+            return openUnlockedCollection(source, player, matches.getFirst());
         }
 
         source.sendFailure(Component.literal("Unknown collection or category: " + trimmed)
                 .withStyle(ChatFormatting.RED));
         return 0;
+    }
+
+    private static int openUnlockedCollection(CommandSourceStack source, ServerPlayer player, CollectionDef def) {
+        if (!CollectionsGui.isCollectionUnlocked(ProfileManager.getProfile(player), def)) {
+            source.sendFailure(Component.literal("You have not unlocked this collection yet!")
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        CollectionsGui.openCollection(player, def);
+        return 1;
     }
 
     private static int openRecipeQuery(CommandSourceStack source, String rawQuery)
