@@ -78,4 +78,45 @@ class PlayerVitalsTest {
         assertEquals(160L, state.getInvulnerableUntilTick());
         assertTrue(state.isInvulnerable(150L));
     }
+
+    @Test
+    void quantizesVanillaVisualHealthWithoutHalfHeartStalling() {
+        // Exact full HP and above always map to exact vanillaMax
+        assertEquals(20.0f, PlayerVitals.computeVanillaVisualHealth(100.0, 100.0, 20.0f));
+        assertEquals(38.0f, PlayerVitals.computeVanillaVisualHealth(1000.0, 1000.0, 38.0f));
+        assertEquals(38.0f, PlayerVitals.computeVanillaVisualHealth(1200.0, 1000.0, 38.0f));
+
+        // Zero or tiny positive HP clamps to 1.0f (half heart) so living player never hits 0 visual HP
+        assertEquals(1.0f, PlayerVitals.computeVanillaVisualHealth(0.0, 100.0, 20.0f));
+        assertEquals(1.0f, PlayerVitals.computeVanillaVisualHealth(0.001, 1000.0, 38.0f));
+
+        // Clean half-heart quantization without float ceil overshoot on exact ratios
+        assertEquals(7.0f, PlayerVitals.computeVanillaVisualHealth(1000.0 * (7.0 / 38.0), 1000.0, 38.0f));
+        assertEquals(19.0f, PlayerVitals.computeVanillaVisualHealth(95.0, 100.0, 20.0f));
+        assertEquals(20.0f, PlayerVitals.computeVanillaVisualHealth(95.1, 100.0, 20.0f));
+        assertEquals(39.0f, PlayerVitals.computeVanillaVisualHealth(998.4, 1024.0, 40.0f));
+        assertEquals(40.0f, PlayerVitals.computeVanillaVisualHealth(999.0, 1024.0, 40.0f));
+    }
+
+    @Test
+    void naturalRegenVisualHeartsAdvanceMonotonicallyToFull() {
+        verifyMonotonicRegenToFull(10.0, 100.0);
+        verifyMonotonicRegenToFull(100.0, 1000.0);
+    }
+
+    private static void verifyMonotonicRegenToFull(double startHp, double maxHp) {
+        float vanillaMax = PlayerVitals.computeVanillaMaxHearts(maxHp);
+        double hp = startHp;
+        float prevVisual = PlayerVitals.computeVanillaVisualHealth(hp, maxHp, vanillaMax);
+        for (int step = 0; step < 200 && hp < maxHp; step++) {
+            double regen = PlayerVitals.computeNaturalHealthRegen(maxHp, 100.0, 100.0, 1.0);
+            hp = Math.min(maxHp, hp + regen);
+            float nextVisual = PlayerVitals.computeVanillaVisualHealth(hp, maxHp, vanillaMax);
+            assertEquals(nextVisual, Math.rint(nextVisual), "Visual health must be an integer half-heart");
+            assertTrue(nextVisual >= prevVisual, "Visual health must not decrease during natural regen");
+            prevVisual = nextVisual;
+        }
+        assertEquals(maxHp, hp, 1e-6);
+        assertEquals(vanillaMax, prevVisual);
+    }
 }

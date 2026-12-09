@@ -1,9 +1,11 @@
 package catgirlclaude.slayersim.stats;
 
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.gamerules.GameRules;
 
 import java.util.Map;
 import java.util.UUID;
@@ -89,6 +91,23 @@ public final class PlayerVitals {
         return 40.0f;
     }
 
+    /**
+     * Maps SkyBlock health to integer vanilla half-hearts in {@code [1, vanillaMaxHearts]},
+     * matching the client HUD's {@code ceil(health)} quantization without fractional float drift.
+     */
+    public static float computeVanillaVisualHealth(double currentHealth, double maxHealth, float vanillaMaxHearts) {
+        double safeMax = Math.max(1.0, maxHealth);
+        float safeVanillaMax = Math.max(1.0f, vanillaMaxHearts);
+        if (currentHealth >= safeMax) {
+            return safeVanillaMax;
+        }
+        if (currentHealth <= 0.0) {
+            return 1.0f;
+        }
+        int halfHearts = (int) Math.ceil(((currentHealth * safeVanillaMax) / safeMax) - 1e-9);
+        return (float) Math.clamp(halfHearts, 1, (int) safeVanillaMax);
+    }
+
     // -------------------------------------------------------------------------
     // Live per-player state management
     // -------------------------------------------------------------------------
@@ -134,19 +153,30 @@ public final class PlayerVitals {
             state.currentHealth = Math.min(maxHp, state.currentHealth + regen);
         }
 
-        // Keep hunger full so vanilla food regeneration/starvation never interferes
-        player.getFoodData().setFoodLevel(20);
-        player.getFoodData().setSaturation(5.0f);
+        // Ensure vanilla natural regen stays off so FoodData/Peaceful regen never fights SkyBlock regen
+        if (player.level() instanceof ServerLevel level
+                && Boolean.TRUE.equals(level.getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION))) {
+            level.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, level.getServer());
+        }
 
-        // Sync vanilla heart bar proportionally (never 0 while alive)
+        // Keep hunger full so sprinting always works and starvation never interferes
+        // (vanilla food/peaceful natural regen is disabled via GameRules.NATURAL_HEALTH_REGENERATION = false)
+        if (player.getFoodData().getFoodLevel() != 20) {
+            player.getFoodData().setFoodLevel(20);
+        }
+        if (player.getFoodData().getSaturationLevel() < 5.0f) {
+            player.getFoodData().setSaturation(5.0f);
+        }
+
+        // Sync vanilla heart bar proportionally (integer half-hearts, never 0 while alive)
         float vanillaMax = computeVanillaMaxHearts(maxHp);
         AttributeInstance maxHpAttr = player.getAttribute(Attributes.MAX_HEALTH);
         if (maxHpAttr != null && Math.abs(maxHpAttr.getBaseValue() - vanillaMax) > 0.01) {
             maxHpAttr.setBaseValue(vanillaMax);
         }
-        float proportionalHp = (float) Math.max(1.0, (state.currentHealth / maxHp) * vanillaMax);
-        if (Math.abs(player.getHealth() - proportionalHp) > 0.25f) {
-            player.setHealth(Math.min(vanillaMax, proportionalHp));
+        float targetHp = computeVanillaVisualHealth(state.currentHealth, maxHp, vanillaMax);
+        if (Math.abs(player.getHealth() - targetHp) > 0.001f) {
+            player.setHealth(targetHp);
         }
 
         // Sync movement speed

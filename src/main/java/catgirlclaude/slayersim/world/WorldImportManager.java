@@ -117,6 +117,9 @@ public final class WorldImportManager {
     }
 
     public static void onServerStarted(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            level.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
+        }
         for (IslandId island : IslandId.values()) {
             ServerLevel level = server.getLevel(island.getDimensionKey());
             if (level == null) {
@@ -130,6 +133,7 @@ public final class WorldImportManager {
             rules.set(GameRules.MOB_GRIEFING, false, server);
             rules.set(GameRules.KEEP_INVENTORY, true, server);
             rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0, server);
+            rules.set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
         }
     }
 
