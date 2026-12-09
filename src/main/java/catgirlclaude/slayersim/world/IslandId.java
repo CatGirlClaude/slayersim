@@ -15,7 +15,7 @@ import java.util.Set;
  * SkyBlock island dimensions registered by SlayerSim.
  */
 public enum IslandId {
-    HUB("hub", "Hub", "Stillmap - Hub"),
+    HUB("hub", "Hub", "Stillmap - Hub", IslandTag.OPTIMISTIC_BLOCK_BREAKING),
     PRIVATE_ISLAND("private_island", "Private Island", "Stillmap - Private Island", IslandTag.ALLOW_BLOCK_EDITING),
     THE_END("the_end", "The End", "Stillmap - The End"),
     CRIMSON_ISLE("crimson_isle", "Crimson Isle", "Stillmap - crimson island");

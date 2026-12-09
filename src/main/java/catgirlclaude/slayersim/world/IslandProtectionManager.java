@@ -110,6 +110,14 @@ public final class IslandProtectionManager {
         return island == null || island.hasTag(IslandTag.ALLOW_BLOCK_EDITING);
     }
 
+    public static boolean usesOptimisticBlockBreaking(IslandId island) {
+        return island != null && !allowsBlockEditing(island) && island.hasTag(IslandTag.OPTIMISTIC_BLOCK_BREAKING);
+    }
+
+    public static boolean shouldFreezeBlockBreakSpeed(IslandId island) {
+        return island != null && !allowsBlockEditing(island) && !usesOptimisticBlockBreaking(island);
+    }
+
     public static boolean shouldCancelRandomTicks(ServerLevel level) {
         if (!SkyblockWorldScope.isActive() || level == null) {
             return false;
@@ -137,9 +145,21 @@ public final class IslandProtectionManager {
         return island != null && !allowsBlockEditing(island);
     }
 
+    public static boolean usesOptimisticBlockBreaking(ServerPlayer player) {
+        if (!SkyblockWorldScope.isActive() || player == null || player.isCreative() || player.isSpectator()) {
+            return false;
+        }
+        return usesOptimisticBlockBreaking(IslandId.fromDimension(player.level().dimension()));
+    }
+
+    public static boolean shouldFreezeBlockBreakSpeed(ServerPlayer player) {
+        return shouldRestrictBlockEditing(player) && !usesOptimisticBlockBreaking(player);
+    }
+
     /**
-     * Keeps Survival players on protected islands unable to break blocks (including instant-break
-     * plants and crops) via {@link Attributes#BLOCK_BREAK_SPEED} = 0 without slowing combat swings.
+     * Keeps Survival players on protected islands without {@link IslandTag#OPTIMISTIC_BLOCK_BREAKING}
+     * unable to break blocks (including instant-break plants and crops) via
+     * {@link Attributes#BLOCK_BREAK_SPEED} = 0 without slowing combat swings.
      */
     public static void syncPlayer(ServerPlayer player) {
         if (player == null) {
@@ -149,7 +169,7 @@ public final class IslandProtectionManager {
         if (attr == null) {
             return;
         }
-        if (shouldRestrictBlockEditing(player)) {
+        if (shouldFreezeBlockBreakSpeed(player)) {
             if (!attr.hasModifier(BLOCK_PROTECTION_MODIFIER_ID)) {
                 attr.addOrUpdateTransientModifier(new AttributeModifier(
                         BLOCK_PROTECTION_MODIFIER_ID,
@@ -293,10 +313,8 @@ public final class IslandProtectionManager {
             return;
         }
         sendBlockUpdate(player, level, pos);
-        sendBlockUpdate(player, level, pos.above());
-        sendBlockUpdate(player, level, pos.below());
-        if (direction != null) {
-            sendBlockUpdate(player, level, pos.relative(direction));
+        for (Direction neighbor : Direction.values()) {
+            sendBlockUpdate(player, level, pos.relative(neighbor));
         }
     }
 

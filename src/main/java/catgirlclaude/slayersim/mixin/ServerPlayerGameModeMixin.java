@@ -41,7 +41,7 @@ public abstract class ServerPlayerGameModeMixin {
     @Final
     protected ServerPlayer player;
 
-    @Inject(method = "handleBlockBreakAction", at = @At("HEAD"))
+    @Inject(method = "handleBlockBreakAction", at = @At("HEAD"), cancellable = true)
     private void slayersim$handleBreakAbortOrStop(
             BlockPos pos,
             ServerboundPlayerActionPacket.Action action,
@@ -50,8 +50,30 @@ public abstract class ServerPlayerGameModeMixin {
             int sequence,
             CallbackInfo ci
     ) {
-        if (action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK
-                || action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
+        if (action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK) {
+            BreakableBlockManager.onAbortDestroyBlock(this.player);
+            if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
+                ci.cancel();
+            }
+            return;
+        }
+        if (action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
+            if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
+                if (!this.player.isWithinBlockInteractionRange(pos, 1.0) || pos.getY() > maxBuildHeight) {
+                    BreakableBlockManager.onAbortDestroyBlock(this.player);
+                    IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, direction);
+                    ci.cancel();
+                    return;
+                }
+                if (IslandProtectionManager.usesOptimisticBlockBreaking(this.player)) {
+                    BreakableBlockManager.onOptimisticStopDestroyBlock(this.player, this.level, pos, direction);
+                } else {
+                    BreakableBlockManager.onAbortDestroyBlock(this.player);
+                    IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, direction);
+                }
+                ci.cancel();
+                return;
+            }
             BreakableBlockManager.onAbortDestroyBlock(this.player);
         }
     }
@@ -73,6 +95,11 @@ public abstract class ServerPlayerGameModeMixin {
             CallbackInfo ci
     ) {
         if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
+            if (IslandProtectionManager.usesOptimisticBlockBreaking(this.player)) {
+                BreakableBlockManager.onOptimisticStartDestroyBlock(this.player, this.level, pos, direction);
+                ci.cancel();
+                return;
+            }
             if (BreakableBlockManager.onStartDestroyBlock(this.player, this.level, pos)) {
                 ci.cancel();
                 return;

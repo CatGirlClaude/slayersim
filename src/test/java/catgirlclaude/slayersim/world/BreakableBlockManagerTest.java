@@ -39,7 +39,7 @@ class BreakableBlockManagerTest {
         assertNotNull(rule);
         assertEquals("hub_wheat", rule.id());
         assertTrue(rule.isInstantBreak());
-        assertEquals(200, rule.respawnTicks());
+        assertEquals(400, rule.respawnTicks());
         assertEquals(SkillType.FARMING, rule.skillType());
         assertEquals(4.0, rule.skillXp(), 1e-6);
         assertEquals(Blocks.AIR.defaultBlockState(), rule.depletedState().get());
@@ -107,5 +107,14 @@ class BreakableBlockManagerTest {
                 SkillType.FARMING.getXpForLevel(SkillType.FARMING.getMaxLevel())
         ).getString();
         assertEquals("+4.0 Farming (MAX)", maxed);
+    }
+
+    @Test
+    void validatesOptimisticTimedBreaksAgainstVanillaAndRuleDurations() {
+        assertFalse(BreakableBlockManager.isOptimisticTimedBreakValid(-1, 1.0f, 1));
+        assertFalse(BreakableBlockManager.isOptimisticTimedBreakValid(0, 0.2f, 10));
+        assertTrue(BreakableBlockManager.isOptimisticTimedBreakValid(3, 0.2f, 10));
+        assertTrue(BreakableBlockManager.isOptimisticTimedBreakValid(9, 0.01f, 10));
+        assertFalse(BreakableBlockManager.isOptimisticTimedBreakValid(8, 0.01f, 10));
     }
 }

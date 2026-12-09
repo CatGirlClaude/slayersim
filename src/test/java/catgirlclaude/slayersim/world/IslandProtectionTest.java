@@ -36,10 +36,24 @@ class IslandProtectionTest {
         assertFalse(IslandProtectionManager.allowsBlockEditing(IslandId.THE_END));
         assertFalse(IslandProtectionManager.allowsBlockEditing(IslandId.CRIMSON_ISLE));
 
+        assertTrue(IslandId.HUB.hasTag(IslandTag.OPTIMISTIC_BLOCK_BREAKING));
+        assertTrue(IslandProtectionManager.usesOptimisticBlockBreaking(IslandId.HUB));
+        assertFalse(IslandProtectionManager.shouldFreezeBlockBreakSpeed(IslandId.HUB));
+
+        assertFalse(IslandProtectionManager.usesOptimisticBlockBreaking(IslandId.THE_END));
+        assertTrue(IslandProtectionManager.shouldFreezeBlockBreakSpeed(IslandId.THE_END));
+        assertFalse(IslandProtectionManager.usesOptimisticBlockBreaking(IslandId.CRIMSON_ISLE));
+        assertTrue(IslandProtectionManager.shouldFreezeBlockBreakSpeed(IslandId.CRIMSON_ISLE));
+
+        assertFalse(IslandProtectionManager.usesOptimisticBlockBreaking(IslandId.PRIVATE_ISLAND));
+        assertFalse(IslandProtectionManager.shouldFreezeBlockBreakSpeed(IslandId.PRIVATE_ISLAND));
+
         // Non-SkyBlock / null dimensions are left untouched
         assertTrue(IslandProtectionManager.allowsRandomTicks(null));
         assertTrue(IslandProtectionManager.allowsFarmlandDecay(null));
         assertTrue(IslandProtectionManager.allowsBlockEditing(null));
+        assertFalse(IslandProtectionManager.usesOptimisticBlockBreaking((IslandId) null));
+        assertFalse(IslandProtectionManager.shouldFreezeBlockBreakSpeed((IslandId) null));
     }
 
     @Test

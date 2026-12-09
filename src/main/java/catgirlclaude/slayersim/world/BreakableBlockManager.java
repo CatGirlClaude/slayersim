@@ -14,8 +14,10 @@ import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -71,8 +73,24 @@ public final class BreakableBlockManager {
     private record PendingRespawn(BlockState originalState, long respawnAtTick) {
     }
 
+    private record OptimisticMiningStart(
+            ResourceKey<Level> dimension,
+            BlockPos pos,
+            BlockState targetState,
+            BreakableBlockRule rule,
+            int selectedSlot,
+            long startTick
+    ) {
+        boolean matches(ResourceKey<Level> dimension, BlockPos pos, int selectedSlot) {
+            return this.dimension.equals(dimension)
+                    && this.pos.equals(pos)
+                    && this.selectedSlot == selectedSlot;
+        }
+    }
+
     private static final List<BreakableBlockRule> RULES = new CopyOnWriteArrayList<>();
     private static final Map<UUID, MiningSession> ACTIVE_MINING = new ConcurrentHashMap<>();
+    private static final Map<UUID, OptimisticMiningStart> OPTIMISTIC_MINING = new ConcurrentHashMap<>();
     private static final Map<BlockKey, PendingRespawn> PENDING_RESPAWNS = new ConcurrentHashMap<>();
 
     static {
@@ -91,7 +109,7 @@ public final class BreakableBlockManager {
                 state -> state.is(Blocks.WHEAT),
                 0,
                 Blocks.AIR::defaultBlockState,
-                200,
+                400,
                 List.of(new BreakableBlockRule.BlockDrop("WHEAT", 1, 1, 1.0)),
                 SkillType.FARMING,
                 4.0
@@ -147,7 +165,7 @@ public final class BreakableBlockManager {
 
         if (rule.isInstantBreak()) {
             onAbortDestroyBlock(player);
-            completeBreak(player, level, pos, state, rule);
+            completeBreak(player, level, pos, state, rule, false);
             return true;
         }
 
@@ -155,7 +173,7 @@ public final class BreakableBlockManager {
         int requiredTicks = BreakableBlockRule.computeEffectiveBreakTicks(rule.breakTicks(), toolSpeed);
         if (requiredTicks <= 1) {
             onAbortDestroyBlock(player);
-            completeBreak(player, level, pos, state, rule);
+            completeBreak(player, level, pos, state, rule, false);
             return true;
         }
 
@@ -177,10 +195,115 @@ public final class BreakableBlockManager {
         return true;
     }
 
+    /**
+     * Handles {@code START_DESTROY_BLOCK} on an optimistic-breaking island.
+     * Instant-break targets resolve immediately; timed {@link BreakableBlockRule} targets track
+     * start tick for verification on {@code STOP_DESTROY_BLOCK}; protected 0-hardness instamine
+     * blocks resync immediately so temporary ghost blocks snap back cleanly.
+     */
+    public static void onOptimisticStartDestroyBlock(
+            ServerPlayer player,
+            ServerLevel level,
+            BlockPos pos,
+            Direction direction
+    ) {
+        if (player == null || level == null || pos == null) {
+            return;
+        }
+        onAbortDestroyBlock(player);
+        IslandId island = IslandId.fromDimension(level.dimension());
+        BlockState state = level.getBlockState(pos);
+        BreakableBlockRule rule = findRule(island, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, state);
+        boolean clientInstaBroke = !state.isAir() && state.getDestroyProgress(player, level, pos) >= 1.0f;
+
+        if (rule != null && (rule.isInstantBreak() || clientInstaBroke)) {
+            completeBreak(player, level, pos, state, rule, clientInstaBroke);
+            return;
+        }
+
+        if (rule != null) {
+            if (state.getDestroySpeed(level, pos) < 0.0f) {
+                onStartDestroyBlock(player, level, pos);
+                return;
+            }
+            long startTick = level.getServer() != null ? level.getServer().getTickCount() : 0L;
+            OPTIMISTIC_MINING.put(player.getUUID(), new OptimisticMiningStart(
+                    level.dimension(),
+                    pos.immutable(),
+                    state,
+                    rule,
+                    player.getInventory().getSelectedSlot(),
+                    startTick
+            ));
+            return;
+        }
+
+        if (clientInstaBroke) {
+            IslandProtectionManager.resyncProtectedBreak(player, level, pos, direction);
+        }
+    }
+
+    /**
+     * Handles {@code STOP_DESTROY_BLOCK} on an optimistic-breaking island, validating completed
+     * {@link BreakableBlockRule} breaks or resyncing client-created ghost blocks back to server state.
+     */
+    public static void onOptimisticStopDestroyBlock(
+            ServerPlayer player,
+            ServerLevel level,
+            BlockPos pos,
+            Direction direction
+    ) {
+        if (player == null || level == null || pos == null) {
+            return;
+        }
+        OptimisticMiningStart start = OPTIMISTIC_MINING.remove(player.getUUID());
+        onAbortDestroyBlock(player);
+
+        IslandId island = IslandId.fromDimension(level.dimension());
+        BlockState state = level.getBlockState(pos);
+        BreakableBlockRule rule = findRule(island, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, state);
+
+        if (rule != null && !state.isAir()) {
+            boolean valid = rule.isInstantBreak();
+            if (!valid && start != null && start.matches(level.dimension(), pos, player.getInventory().getSelectedSlot())) {
+                long now = level.getServer() != null ? level.getServer().getTickCount() : start.startTick();
+                int elapsed = (int) Math.max(0L, now - start.startTick());
+                float progressPerTick = state.getDestroyProgress(player, level, pos);
+                int requiredTicks = BreakableBlockRule.computeEffectiveBreakTicks(
+                        rule.breakTicks(),
+                        player.getMainHandItem().getDestroySpeed(state)
+                );
+                valid = isOptimisticTimedBreakValid(elapsed, progressPerTick, requiredTicks);
+            }
+            if (valid) {
+                completeBreak(player, level, pos, state, rule, true);
+                return;
+            }
+        }
+
+        IslandProtectionManager.resyncProtectedBreak(player, level, pos, direction);
+    }
+
+    public static boolean isOptimisticTimedBreakValid(
+            int elapsedTicks,
+            float destroyProgressPerTick,
+            int requiredBreakTicks
+    ) {
+        if (elapsedTicks < 0) {
+            return false;
+        }
+        float vanillaProgress = Math.max(0.0f, destroyProgressPerTick) * (elapsedTicks + 1);
+        if (vanillaProgress >= 0.7f) {
+            return true;
+        }
+        return requiredBreakTicks > 0 && (elapsedTicks + 1) >= requiredBreakTicks;
+    }
+
     public static void onAbortDestroyBlock(ServerPlayer player) {
         if (player == null) {
             return;
         }
+        OPTIMISTIC_MINING.remove(player.getUUID());
         MiningSession removed = ACTIVE_MINING.remove(player.getUUID());
         if (removed != null && !player.hasDisconnected()) {
             sendBreakStage(player, removed.breakerEntityId(), removed.pos(), -1);
@@ -221,7 +344,7 @@ public final class BreakableBlockManager {
             if (nextElapsed >= session.requiredTicks()) {
                 it.remove();
                 sendBreakStage(player, session.breakerEntityId(), session.pos(), -1);
-                completeBreak(player, level, session.pos(), session.targetState(), session.rule());
+                completeBreak(player, level, session.pos(), session.targetState(), session.rule(), false);
                 continue;
             }
 
@@ -256,11 +379,21 @@ public final class BreakableBlockManager {
             ServerLevel level,
             BlockPos pos,
             BlockState brokenState,
-            BreakableBlockRule rule
+            BreakableBlockRule rule,
+            boolean clientPredictedBreak
     ) {
         BlockState depleted = rule.depletedState().get();
         level.setBlock(pos, depleted, 3);
-        level.levelEvent(null, LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(brokenState));
+        if (clientPredictedBreak) {
+            // Update client's BlockStatePredictionHandler before ClientboundBlockChangedAckPacket arrives.
+            player.connection.send(new ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
+        }
+        level.levelEvent(
+                clientPredictedBreak ? player : null,
+                LevelEvent.PARTICLES_DESTROY_BLOCK,
+                pos,
+                Block.getId(brokenState)
+        );
 
         if (rule.respawnTicks() > 0 && level.getServer() != null) {
             BlockKey key = new BlockKey(level.dimension(), pos.immutable());
@@ -391,6 +524,7 @@ public final class BreakableBlockManager {
 
     public static void restoreAllAndClear(MinecraftServer server) {
         ACTIVE_MINING.clear();
+        OPTIMISTIC_MINING.clear();
         if (server != null) {
             for (Map.Entry<BlockKey, PendingRespawn> entry : PENDING_RESPAWNS.entrySet()) {
                 BlockKey key = entry.getKey();

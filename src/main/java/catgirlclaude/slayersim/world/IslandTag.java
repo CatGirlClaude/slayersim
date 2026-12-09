@@ -17,5 +17,11 @@ public enum IslandTag {
     /**
      * Allows Survival players to break and place blocks (including tilling and planting).
      */
-    ALLOW_BLOCK_EDITING
+    ALLOW_BLOCK_EDITING,
+    /**
+     * Keeps normal Survival {@code BLOCK_BREAK_SPEED} on protected islands (without
+     * {@link #ALLOW_BLOCK_EDITING}) so clients predict instabreaks and temporary ghost blocks
+     * while the server verifies breaks on completion and resyncs rejected edits.
+     */
+    OPTIMISTIC_BLOCK_BREAKING
 }
