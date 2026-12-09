@@ -13,6 +13,8 @@ import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
+import catgirlclaude.slayersim.stats.SkyblockLevelNotifier;
+import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -193,6 +195,28 @@ public final class DebugCommands {
                                         ctx.getSource(),
                                         StringArgumentType.getString(ctx, "floor")
                                 ))))
+                .then(Commands.literal("skyblockxp")
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                        .executes(ctx -> addSkyblockXp(
+                                                ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "amount"),
+                                                null
+                                        ))
+                                        .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                                .executes(ctx -> addSkyblockXp(
+                                                        ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "amount"),
+                                                        StringArgumentType.getString(ctx, "reason")
+                                                )))))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                        .executes(ctx -> setBonusSkyblockXp(
+                                                ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "amount")
+                                        ))))
+                        .then(Commands.literal("reset")
+                                .executes(ctx -> setBonusSkyblockXp(ctx.getSource(), 0))))
                 .then(Commands.literal("gui")
                         .executes(ctx -> openTestGui(ctx.getSource())))
                 .then(Commands.literal("enableworld")
@@ -223,9 +247,16 @@ public final class DebugCommands {
         StatBlock stats = StatPipeline.getStats(player);
         PlayerVitals.State vitals = PlayerVitals.getOrCreate(player, stats);
         int combatLevel = CombatXpManager.getLevelForXp(profile.getCombatXp());
+        int sbXp = SkyblockLevelRewards.computeSkyblockXp(profile);
+        int sbLevel = sbXp / SkyblockLevelRewards.XP_PER_LEVEL;
 
-        player.sendSystemMessage(Component.literal("--- SlayerSim Stats (Combat " + combatLevel + ") ---")
+        player.sendSystemMessage(Component.literal("--- SlayerSim Stats (SB Lv " + sbLevel + " | Combat " + combatLevel + ") ---")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.literal(String.format(
+                Locale.ROOT,
+                "SkyBlock Level: %d (%d/%d XP, Total: %,d XP)",
+                sbLevel, SkyblockLevelRewards.getXpIntoCurrentLevel(sbXp), SkyblockLevelRewards.XP_PER_LEVEL, sbXp
+        )).withStyle(ChatFormatting.AQUA));
         player.sendSystemMessage(Component.literal(String.format(
                 Locale.ROOT,
                 "%s HP: %.0f/%.0f   %s Def: %.0f   %s Mana: %.0f/%.0f   %s Soulflow: %d",
@@ -544,6 +575,35 @@ public final class DebugCommands {
         StatPipeline.invalidate(player.getUUID());
         source.sendSuccess(() -> Component.literal("Completed Catacombs up to " + floor.getDisplayName() + " (" + floor.getCode() + ").")
                 .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int addSkyblockXp(CommandSourceStack source, int amount, String reason) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        int oldTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+        profile.addBonusSkyblockXp(amount);
+        int newTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+        SkyblockLevelNotifier.onSkyblockXpGained(player, profile, oldTotal, newTotal, reason);
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Added +%d SkyBlock XP (Level %d, Total: %,d XP)",
+                amount, newTotal / SkyblockLevelRewards.XP_PER_LEVEL, newTotal
+        )).withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int setBonusSkyblockXp(CommandSourceStack source, int amount) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        profile.setBonusSkyblockXp(amount);
+        StatPipeline.invalidate(player.getUUID());
+        int newTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Set Bonus SkyBlock XP to %,d (Level %d, Total: %,d XP)",
+                profile.getBonusSkyblockXp(), newTotal / SkyblockLevelRewards.XP_PER_LEVEL, newTotal
+        )).withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
 }

@@ -102,6 +102,13 @@ public final class SkillLevelUpNotifier {
         for (Component line : buildLevelUpMessages(skill, oldLevel, newLevel)) {
             player.sendSystemMessage(line);
         }
+
+        int gainedSbXp = sumSkyblockXpReward(skill, oldLevel, newLevel);
+        if (gainedSbXp > 0) {
+            int newTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+            int oldTotal = Math.max(0, newTotal - gainedSbXp);
+            SkyblockLevelNotifier.onSkyblockXpGained(player, profile, oldTotal, newTotal, skill.getDisplayName() + " Level Up");
+        }
     }
 
     /**

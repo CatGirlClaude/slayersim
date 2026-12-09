@@ -87,6 +87,10 @@ public final class SkyblockIcons {
     public static final String COIN = "\u26C0";            // ⛀
     public static final String LOCATION = "\u23E3";        // ⏣
     public static final String GEMSTONE_DEFENSIVE = "\u2624"; // ☤
+    public static final String FLAG = "\u2691";            // ⚑
+    public static final String LIGHTNING = "\u26A1";       // ⚡
+    public static final String CROWN = "\u265B";           // ♛
+    public static final String BIOHAZARD = Unicode.CRIT_CHANCE; // ☣
 
     public static final String COMBAT_SKILL = String.valueOf(Pua.SKILL_COMBAT);
     public static final String SLAYER_SKILL = SKULL;

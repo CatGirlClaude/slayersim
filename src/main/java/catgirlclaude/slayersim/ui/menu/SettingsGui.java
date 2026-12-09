@@ -69,6 +69,7 @@ public final class SettingsGui {
 
         SkyblockProfile profile = ProfileManager.getProfile(player);
         boolean advancedSupercraft = profile.isAdvancedSupercraft();
+        boolean showLevelsInChat = profile.isShowSkyblockLevelsInChat();
         gui.setSlot(14, MenuIcons.button(
                 Items.GLASS,
                 "User Interface Settings",
@@ -81,7 +82,7 @@ public final class SettingsGui {
                         includeItem(true, "Player List Info"),
                         includeItem(true, "Skill Numerals"),
                         includeItem(true, "Dynamic Slayer Sidebar"),
-                        includeItem(true, "SkyBlock Levels in Chat"),
+                        includeItem(showLevelsInChat, "SkyBlock Levels in Chat"),
                         includeItem(false, "Zones in Action Bar"),
                         includeItem(advancedSupercraft, "Advanced Supercraft"),
                         Component.empty(),
@@ -263,10 +264,11 @@ public final class SettingsGui {
     public static void openUiSettings(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         boolean advancedSupercraft = profile.isAdvancedSupercraft();
+        boolean showLevelsInChat = profile.isShowSkyblockLevelsInChat();
 
         ServerGui gui = new ServerGui(4, Component.literal("User Interface Settings"));
 
-        gui.setSlot(13, MenuIcons.button(
+        gui.setSlot(11, MenuIcons.button(
                 advancedSupercraft ? Items.GOLDEN_PICKAXE : Items.IRON_PICKAXE,
                 MenuIcons.text("Advanced Supercraft", advancedSupercraft ? ChatFormatting.GREEN : ChatFormatting.RED),
                 List.of(
@@ -283,6 +285,25 @@ public final class SettingsGui {
                 advancedSupercraft
         ), (p, slot, action) -> {
             profile.setAdvancedSupercraft(!advancedSupercraft);
+            openUiSettings(p);
+        });
+
+        gui.setSlot(15, MenuIcons.button(
+                showLevelsInChat ? Items.DYE.lime() : Items.DYE.gray(),
+                MenuIcons.text("SkyBlock Levels in Chat", showLevelsInChat ? ChatFormatting.GREEN : ChatFormatting.RED),
+                List.of(
+                        MenuIcons.plain("View other players' SkyBlock Level", ChatFormatting.GRAY),
+                        MenuIcons.plain("and their selected emblem in chat.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Status",
+                                showLevelsInChat ? SkyblockIcons.CHECK + " Enabled" : SkyblockIcons.CROSS + " Disabled",
+                                showLevelsInChat ? ChatFormatting.GREEN : ChatFormatting.RED),
+                        Component.empty(),
+                        MenuIcons.plain("Click to toggle!", ChatFormatting.YELLOW)
+                ),
+                showLevelsInChat
+        ), (p, slot, action) -> {
+            profile.setShowSkyblockLevelsInChat(!showLevelsInChat);
             openUiSettings(p);
         });
 

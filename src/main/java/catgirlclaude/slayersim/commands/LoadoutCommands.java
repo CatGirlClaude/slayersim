@@ -13,6 +13,7 @@ import catgirlclaude.slayersim.ui.menu.PetsGui;
 import catgirlclaude.slayersim.ui.menu.SandboxCatalogGui;
 import catgirlclaude.slayersim.ui.menu.SettingsGui;
 import catgirlclaude.slayersim.ui.menu.SkillsGui;
+import catgirlclaude.slayersim.ui.menu.SkyblockLevelingGui;
 import catgirlclaude.slayersim.ui.menu.StatsTuningGui;
 import catgirlclaude.slayersim.ui.menu.WardrobeGui;
 import catgirlclaude.slayersim.ui.menu.WarpGui;
@@ -26,6 +27,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
 
 /**
  * SkyBlock menu shortcut commands ({@code /wardrobe}, {@code /eq}, {@code /maxwell},
@@ -76,6 +79,15 @@ public final class LoadoutCommands {
 
         dispatcher.register(Commands.literal("skills")
                 .executes(ctx -> openSkills(ctx.getSource())));
+
+        for (String levelAlias : List.of("levels", "sblevel", "sblevels")) {
+            dispatcher.register(Commands.literal(levelAlias)
+                    .executes(ctx -> openSkyblockLeveling(ctx.getSource())));
+        }
+        for (String xpAlias : List.of("skyblockxp", "sbxp")) {
+            dispatcher.register(Commands.literal(xpAlias)
+                    .executes(ctx -> openSkyblockXpGuide(ctx.getSource())));
+        }
 
         dispatcher.register(Commands.literal("bags")
                 .executes(ctx -> openBags(ctx.getSource())));
@@ -153,6 +165,16 @@ public final class LoadoutCommands {
 
     private static int openSkills(CommandSourceStack source) throws CommandSyntaxException {
         SkillsGui.open(source.getPlayerOrException());
+        return 1;
+    }
+
+    private static int openSkyblockLeveling(CommandSourceStack source) throws CommandSyntaxException {
+        SkyblockLevelingGui.open(source.getPlayerOrException(), false);
+        return 1;
+    }
+
+    private static int openSkyblockXpGuide(CommandSourceStack source) throws CommandSyntaxException {
+        SkyblockLevelingGui.openWaysToLevelUp(source.getPlayerOrException());
         return 1;
     }
 

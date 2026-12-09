@@ -18,6 +18,8 @@ import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.MagicalPower;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.SkyblockLevelNotifier;
+import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -270,7 +272,22 @@ public final class CentauriGui {
             } else if (action == ServerGui.ClickAction.RIGHT) {
                 profile.setSlayerXp(type, type.getXpForLevel(9));
             } else {
+                int oldSlayerLevel = profile.getSlayerLevel(type);
                 profile.addSlayerXp(type, 10_000L);
+                int newSlayerLevel = profile.getSlayerLevel(type);
+                if (newSlayerLevel > oldSlayerLevel) {
+                    int gainedSbXp = SkyblockLevelRewards.sumSlayerSkyblockXp(oldSlayerLevel, newSlayerLevel);
+                    if (gainedSbXp > 0) {
+                        int newTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+                        SkyblockLevelNotifier.onSkyblockXpGained(
+                                p,
+                                profile,
+                                Math.max(0, newTotal - gainedSbXp),
+                                newTotal,
+                                type.getDisplayName() + " Level Up"
+                        );
+                    }
+                }
             }
             StatPipeline.invalidate(p.getUUID());
             MenuIcons.playClickSound(p);

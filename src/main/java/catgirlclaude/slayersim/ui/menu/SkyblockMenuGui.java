@@ -7,8 +7,7 @@ import catgirlclaude.slayersim.crafting.SkyblockRecipe;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
-import catgirlclaude.slayersim.slayer.SlayerType;
-import catgirlclaude.slayersim.stats.SkillRewards;
+import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -56,8 +55,6 @@ public final class SkyblockMenuGui {
     public static final int SLOT_CLOSE = 49;
     public static final int SLOT_SETTINGS = 50;
     public static final int SLOT_BOOSTER_COOKIE = 51;
-
-    private static final int[] SLAYER_CUMULATIVE_SB_XP = {0, 15, 30, 45, 60, 85, 120, 170, 245, 345};
 
     private SkyblockMenuGui() {
     }
@@ -229,7 +226,7 @@ public final class SkyblockMenuGui {
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 ),
                 false
-        ));
+        ), (p, slot, action) -> SkyblockLevelingGui.open(p, true));
 
         gui.setSlot(SLOT_QUEST_LOG, MenuIcons.button(
                 Items.WRITABLE_BOOK,
@@ -472,25 +469,11 @@ public final class SkyblockMenuGui {
     }
 
     public static int computeSkyblockXp(SkyblockProfile profile) {
-        int xp = SkillRewards.computeTotalSkyblockXp(profile);
-        for (SlayerType type : SlayerType.values()) {
-            int slayerLvl = Math.clamp(profile.getSlayerLevel(type), 0, SLAYER_CUMULATIVE_SB_XP.length - 1);
-            xp += SLAYER_CUMULATIVE_SB_XP[slayerLvl];
-        }
-        if (!profile.getCollectionStorage().getAmountsView().isEmpty()) {
-            CollectionRegistry.loadDefaults();
-            for (CollectionDef def : CollectionRegistry.allRegular()) {
-                long amt = profile.getCollectionAmount(def.id());
-                if (amt > 0L) {
-                    xp += def.getUnlockedSkyblockXp(amt);
-                }
-            }
-        }
-        return xp;
+        return SkyblockLevelRewards.computeSkyblockXp(profile);
     }
 
     public static int computeSkyblockLevel(SkyblockProfile profile) {
-        return computeSkyblockXp(profile) / 100;
+        return SkyblockLevelRewards.computeSkyblockLevel(profile);
     }
 
     public static int levelStackCount(int skyblockLevel) {

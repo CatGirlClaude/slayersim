@@ -10,6 +10,8 @@ import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
+import catgirlclaude.slayersim.stats.SkyblockLevelNotifier;
+import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
@@ -175,6 +177,18 @@ public final class CollectionManager {
                 for (Component line : buildLevelUpMessages(def, t - 1, t)) {
                     player.sendSystemMessage(line);
                 }
+            }
+
+            int gainedSbXp = def.getUnlockedSkyblockXp(newAmount) - def.getUnlockedSkyblockXp(oldAmount);
+            if (gainedSbXp > 0) {
+                int postColTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+                SkyblockLevelNotifier.onSkyblockXpGained(
+                        player,
+                        profile,
+                        Math.max(0, postColTotal - gainedSbXp),
+                        postColTotal,
+                        def.displayName() + " Collection"
+                );
             }
 
             for (Map.Entry<SkillType, Double> entry : skillXpRewards.entrySet()) {

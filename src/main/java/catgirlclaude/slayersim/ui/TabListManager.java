@@ -9,6 +9,7 @@ import catgirlclaude.slayersim.stats.MagicalPower;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.PowerStone;
+import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -285,11 +286,18 @@ public final class TabListManager {
 
         // Column 0: Players
         int playerCount = player.level().players().size();
-        cells[slotIndex(0, 0)] = title("Players (" + playerCount + ")");
-        cells[slotIndex(0, 1)] = Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY)
-                .append(Component.literal(Integer.toString(sbLevel)).withStyle(sbColor))
-                .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
+        SkyblockLevelRewards.SkyblockEmblem emblem =
+                SkyblockLevelRewards.SkyblockEmblem.fromId(profile.getSelectedEmblem());
+        var playerEntry = Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal(Integer.toString(sbLevel)).withStyle(sbColor));
+        if (emblem.isUnlocked(sbLevel) && !emblem.symbol().isEmpty()) {
+            playerEntry.append(Component.literal(emblem.symbol()).withStyle(ChatFormatting.GRAY));
+        }
+        playerEntry.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(Component.literal(player.getName().getString()).withStyle(ChatFormatting.WHITE));
+
+        cells[slotIndex(0, 0)] = title("Players (" + playerCount + ")");
+        cells[slotIndex(0, 1)] = playerEntry;
 
         // Column 1: Server Info
         cells[slotIndex(1, 0)] = title("Server Info");

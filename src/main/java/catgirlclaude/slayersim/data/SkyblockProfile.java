@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.world.IslandId;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.ArrayList;
@@ -22,6 +23,14 @@ import java.util.Set;
  * Persistent per-player SkyBlock profile stored in the Overworld's {@code SavedDataStorage}.
  */
 public final class SkyblockProfile {
+
+    private record SkyblockLevelMeta(int bonusXp, boolean showLevelsInChat, String selectedEmblem) {
+        static final MapCodec<SkyblockLevelMeta> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Codec.INT.optionalFieldOf("bonus_skyblock_xp", 0).forGetter(SkyblockLevelMeta::bonusXp),
+                Codec.BOOL.optionalFieldOf("show_sb_level_in_chat", true).forGetter(SkyblockLevelMeta::showLevelsInChat),
+                Codec.STRING.optionalFieldOf("selected_emblem", "none").forGetter(SkyblockLevelMeta::selectedEmblem)
+        ).apply(instance, SkyblockLevelMeta::new));
+    }
 
     public static final Codec<SkyblockProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.DOUBLE.optionalFieldOf("combat_xp", 0.0).forGetter(SkyblockProfile::getCombatXp),
@@ -41,14 +50,25 @@ public final class SkyblockProfile {
             Codec.STRING.optionalFieldOf("last_island", IslandId.PRIVATE_ISLAND.getId()).forGetter(SkyblockProfile::getLastIslandId),
             Codec.mapPair(
                     CollectionStorage.CODEC.optionalFieldOf("collections", CollectionStorage.empty()),
-                    Codec.STRING.listOf().optionalFieldOf("completed_dungeon_floors", List.of())
-            ).forGetter(p -> Pair.of(p.getCollectionStorage(), p.getCompletedDungeonFloorCodes()))
+                    Codec.mapPair(
+                            Codec.STRING.listOf().optionalFieldOf("completed_dungeon_floors", List.of()),
+                            SkyblockLevelMeta.MAP_CODEC
+                    )
+            ).forGetter(p -> Pair.of(
+                    p.getCollectionStorage(),
+                    Pair.of(p.getCompletedDungeonFloorCodes(), p.getSkyblockLevelMeta())
+            ))
     ).apply(instance, (combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
             equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
-            freeHexMode, hasJoinedSkyblock, lastIslandId, colAndFloors) -> new SkyblockProfile(
+            freeHexMode, hasJoinedSkyblock, lastIslandId, colFloorsAndMeta) -> new SkyblockProfile(
             combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
             equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
-            freeHexMode, hasJoinedSkyblock, lastIslandId, colAndFloors.getFirst(), colAndFloors.getSecond()
+            freeHexMode, hasJoinedSkyblock, lastIslandId,
+            colFloorsAndMeta.getFirst(),
+            colFloorsAndMeta.getSecond().getFirst(),
+            colFloorsAndMeta.getSecond().getSecond().bonusXp(),
+            colFloorsAndMeta.getSecond().getSecond().showLevelsInChat(),
+            colFloorsAndMeta.getSecond().getSecond().selectedEmblem()
     )));
 
     private double combatXp;
@@ -68,6 +88,9 @@ public final class SkyblockProfile {
     private String lastIslandId;
     private final CollectionStorage collectionStorage;
     private final EnumSet<DungeonFloor> completedDungeonFloors;
+    private int bonusSkyblockXp;
+    private boolean showSkyblockLevelsInChat;
+    private String selectedEmblem;
     private transient long requirementVersion = 1L;
     private transient Runnable dirtyCallback;
 
@@ -129,6 +152,52 @@ public final class SkyblockProfile {
             CollectionStorage collectionStorage,
             List<String> completedDungeonFloorCodes
     ) {
+        this(
+                combatXp,
+                skillXp,
+                slayerXp,
+                purse,
+                soulflow,
+                petStorage,
+                accessoryBag,
+                equipmentStorage,
+                loadoutStorage,
+                quiverStorage,
+                sandboxMode,
+                verboseCombat,
+                freeHexMode,
+                hasJoinedSkyblock,
+                lastIslandId,
+                collectionStorage,
+                completedDungeonFloorCodes,
+                0,
+                true,
+                "none"
+        );
+    }
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SkillType, Double> skillXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
+            boolean sandboxMode,
+            boolean verboseCombat,
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId,
+            CollectionStorage collectionStorage,
+            List<String> completedDungeonFloorCodes,
+            int bonusSkyblockXp,
+            boolean showSkyblockLevelsInChat,
+            String selectedEmblem
+    ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
         if (skillXp != null) {
@@ -172,6 +241,9 @@ public final class SkyblockProfile {
                 }
             }
         }
+        this.bonusSkyblockXp = Math.max(0, bonusSkyblockXp);
+        this.showSkyblockLevelsInChat = showSkyblockLevelsInChat;
+        this.selectedEmblem = (selectedEmblem == null || selectedEmblem.isBlank()) ? "none" : selectedEmblem;
     }
 
     public static SkyblockProfile createDefault() {
@@ -487,6 +559,44 @@ public final class SkyblockProfile {
         if (!before.equals(completedDungeonFloors)) {
             requirementVersion++;
         }
+        markDirty();
+    }
+
+    private SkyblockLevelMeta getSkyblockLevelMeta() {
+        return new SkyblockLevelMeta(bonusSkyblockXp, showSkyblockLevelsInChat, selectedEmblem);
+    }
+
+    public int getBonusSkyblockXp() {
+        return bonusSkyblockXp;
+    }
+
+    public void setBonusSkyblockXp(int bonusSkyblockXp) {
+        this.bonusSkyblockXp = Math.max(0, bonusSkyblockXp);
+        markDirty();
+    }
+
+    public void addBonusSkyblockXp(int delta) {
+        if (delta > 0) {
+            this.bonusSkyblockXp = Math.max(0, this.bonusSkyblockXp + delta);
+            markDirty();
+        }
+    }
+
+    public boolean isShowSkyblockLevelsInChat() {
+        return showSkyblockLevelsInChat;
+    }
+
+    public void setShowSkyblockLevelsInChat(boolean showSkyblockLevelsInChat) {
+        this.showSkyblockLevelsInChat = showSkyblockLevelsInChat;
+        markDirty();
+    }
+
+    public String getSelectedEmblem() {
+        return selectedEmblem;
+    }
+
+    public void setSelectedEmblem(String selectedEmblem) {
+        this.selectedEmblem = (selectedEmblem == null || selectedEmblem.isBlank()) ? "none" : selectedEmblem;
         markDirty();
     }
 }

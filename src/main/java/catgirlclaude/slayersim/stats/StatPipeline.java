@@ -39,9 +39,10 @@ public final class StatPipeline {
     private static final Map<UUID, CachedStats> CACHE = new ConcurrentHashMap<>();
 
     static {
-        // Built-in skill & Thaumaturgy stat source: all 13 Skills + Magical Power / Tunings.
+        // Built-in skill, SkyBlock Level, & Thaumaturgy stat source: all 13 Skills + SkyBlock Level + MP/Tunings.
         registerSource((player, profile, acc) -> {
             contributeSkillStats(profile, acc);
+            contributeSkyblockLevelStats(profile, acc);
             StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag(), profile);
             acc.addBlock(thaumaturgy, "Thaumaturgy");
         });
@@ -81,6 +82,19 @@ public final class StatPipeline {
             if (level > 0) {
                 acc.addBlock(SkillRewards.computeSkillStats(skill, level), skill.getDisplayName() + " Skill");
             }
+        }
+    }
+
+    /**
+     * Contributes permanent passive Health & Strength rewards from the player's SkyBlock Level.
+     */
+    public static void contributeSkyblockLevelStats(SkyblockProfile profile, Accumulator acc) {
+        if (profile == null || acc == null) {
+            return;
+        }
+        int sbLevel = SkyblockLevelRewards.computeSkyblockLevel(profile);
+        if (sbLevel > 0) {
+            acc.addBlock(SkyblockLevelRewards.computeStats(sbLevel), "SkyBlock Level");
         }
     }
 
