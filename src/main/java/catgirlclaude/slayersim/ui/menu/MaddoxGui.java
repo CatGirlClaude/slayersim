@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.ui.menu;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
@@ -95,7 +96,7 @@ public final class MaddoxGui {
 
         // Row 3 (slots 27..35)
         if (fromCombatSkill) {
-            gui.setSlot(27, MenuIcons.backButton("Combat Skill"), (p, s, a) -> SkillsGui.openCombatSkill(p, 0));
+            gui.setSlot(27, MenuIcons.backButton("Combat Skill"), (p, s, a) -> SkillsGui.openSkill(p, SkillType.COMBAT));
         }
 
         gui.setSlot(28, MenuIcons.button(

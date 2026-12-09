@@ -33,18 +33,64 @@ public final class SkillsGui {
      */
     public static final int NON_COSMETIC_SKILL_COUNT = 10;
 
-    // 24-step serpentine track across rows 0..3 inside the 6x9 skill progression GUI
-    public static final int[] TRACK_SLOTS = {
-            0, 9, 18, 27, 28, 29, 20, 11,
-            2, 3, 4, 13, 22, 31, 32, 33,
-            24, 15, 6, 7, 8, 17, 26, 35
-    };
-
-    private static final int[] PAGE_STARTS_60 = {1, 25, 37};
-    private static final int[] PAGE_STARTS_50 = {1, 25, 27};
-    private static final int[] PAGE_STARTS_25 = {1, 2};
+    public static final int SCROLL_STEP = 2;
+    public static final int FAST_SCROLL_STEP = 8;
 
     private SkillsGui() {
+    }
+
+    public static int trackRow(int level) {
+        if (level < 0) {
+            throw new IllegalArgumentException("Skill level must be non-negative: " + level);
+        }
+        return switch (level % 10) {
+            case 0, 1, 2 -> 3;
+            case 3, 9 -> 2;
+            case 4, 8 -> 1;
+            case 5, 6, 7 -> 0;
+            default -> 3;
+        };
+    }
+
+    public static int trackWorldCol(int level) {
+        if (level < 0) {
+            throw new IllegalArgumentException("Skill level must be non-negative: " + level);
+        }
+        int q = level / 10;
+        return switch (level % 10) {
+            case 0 -> q * 4;
+            case 1 -> q * 4 + 1;
+            case 2, 3, 4, 5 -> q * 4 + 2;
+            case 6 -> q * 4 + 3;
+            case 7, 8, 9 -> q * 4 + 4;
+            default -> q * 4;
+        };
+    }
+
+    public static int trackSlotFor(int level, int scrollCol) {
+        if (level < 0) {
+            return -1;
+        }
+        int screenCol = trackWorldCol(level) - scrollCol;
+        if (screenCol < 0 || screenCol >= ServerGui.COLUMNS) {
+            return -1;
+        }
+        return trackRow(level) * ServerGui.COLUMNS + screenCol;
+    }
+
+    public static int maxScrollCol(SkillType skill) {
+        if (skill == null) {
+            return 0;
+        }
+        return Math.max(0, trackWorldCol(skill.getMaxLevel()) - (ServerGui.COLUMNS - 1));
+    }
+
+    public static int defaultScrollCol(SkillType skill, int currentLevel) {
+        if (skill == null) {
+            return 0;
+        }
+        int targetLevel = Math.clamp(currentLevel + 1, 1, skill.getMaxLevel());
+        return Math.clamp(trackWorldCol(targetLevel) - 4, 0, maxScrollCol(skill));
     }
 
     public static double computeSkillAverage(int combatLevel) {
@@ -64,19 +110,6 @@ public final class SkillsGui {
             }
         }
         return count == 0 ? 0.0 : sum / (double) count;
-    }
-
-    public static int[] pageStartsFor(SkillType skill) {
-        if (skill == null) {
-            return PAGE_STARTS_50;
-        }
-        if (skill.getMaxLevel() >= 60) {
-            return PAGE_STARTS_60;
-        }
-        if (skill.getMaxLevel() <= 25) {
-            return PAGE_STARTS_25;
-        }
-        return PAGE_STARTS_50;
     }
 
     public static List<Component> buildLevelRewardLines(SkillType skill, int level) {
@@ -108,37 +141,25 @@ public final class SkillsGui {
         ));
 
         // Row 2 (slots 19..25): Combat, Farming, Fishing, Mining, Foraging, Enchanting, Alchemy
-        setSkillButton(gui, profile, SkillType.COMBAT, 19, Items.STONE_SWORD,
-                List.of("Fight mobs and special bosses to", "earn Combat EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.FARMING, 20, Items.GOLDEN_HOE,
-                List.of("Harvest crops and shear sheep to", "earn Farming EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.FISHING, 21, Items.FISHING_ROD,
-                List.of("Visit your local pond to fish and", "earn Fishing EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.MINING, 22, Items.STONE_PICKAXE,
-                List.of("Dive into deep caves and find rare", "ores and valuable materials to earn", "Mining EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.FORAGING, 23, Items.JUNGLE_SAPLING,
-                List.of("Cut trees and forage for other", "plants to earn Foraging EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.ENCHANTING, 24, Items.ENCHANTING_TABLE,
-                List.of("Enchant items to earn Enchanting EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.ALCHEMY, 25, Items.BREWING_STAND,
-                List.of("Brew potions to earn Alchemy EXP!"), List.of());
+        setSkillButton(gui, profile, SkillType.COMBAT, 19, List.of());
+        setSkillButton(gui, profile, SkillType.FARMING, 20, List.of());
+        setSkillButton(gui, profile, SkillType.FISHING, 21, List.of());
+        setSkillButton(gui, profile, SkillType.MINING, 22, List.of());
+        setSkillButton(gui, profile, SkillType.FORAGING, 23, List.of());
+        setSkillButton(gui, profile, SkillType.ENCHANTING, 24, List.of());
+        setSkillButton(gui, profile, SkillType.ALCHEMY, 25, List.of());
 
         // Row 3 (slots 28..34): Carpentry, Runecrafting, Taming, [pane at 31], Social, Hunting, Dungeoneering
-        setSkillButton(gui, profile, SkillType.CARPENTRY, 28, Items.CRAFTING_TABLE,
-                List.of("Craft items to earn Carpentry EXP!"), List.of());
-        setSkillButton(gui, profile, SkillType.RUNECRAFTING, 29, Items.MAGMA_CREAM,
-                List.of("Slay bosses and runic mobs, and", "fuse runes to earn Runecrafting EXP!"),
+        setSkillButton(gui, profile, SkillType.CARPENTRY, 28, List.of());
+        setSkillButton(gui, profile, SkillType.RUNECRAFTING, 29,
                 List.of(
                         MenuIcons.plain("Level up Runecrafting to activate", ChatFormatting.LIGHT_PURPLE),
                         MenuIcons.plain("the effects of rune-bearing items!", ChatFormatting.LIGHT_PURPLE)
                 ));
-        setSkillButton(gui, profile, SkillType.TAMING, 30, Items.POLAR_BEAR_SPAWN_EGG,
-                List.of("Level up pets to earn Taming EXP!"), List.of());
+        setSkillButton(gui, profile, SkillType.TAMING, 30, List.of());
         // Slot 31 intentionally left as black glass pane per 042_your_skills.md
-        setSkillButton(gui, profile, SkillType.SOCIAL, 32, Items.EMERALD,
-                List.of("Gain Social EXP for every new unique", "guest, hosting guests, and visiting", "islands!"), List.of());
-        setSkillButton(gui, profile, SkillType.HUNTING, 33, Items.LEAD,
-                List.of("Hunt various monsters to earn", "Hunting EXP!"), List.of());
+        setSkillButton(gui, profile, SkillType.SOCIAL, 32, List.of());
+        setSkillButton(gui, profile, SkillType.HUNTING, 33, List.of());
 
         int combatLevel = profile.getSkillLevel(SkillType.COMBAT);
         ChatFormatting reqColor = combatLevel >= 15 ? ChatFormatting.GREEN : ChatFormatting.AQUA;
@@ -180,56 +201,55 @@ public final class SkillsGui {
         gui.open(player);
     }
 
-    public static void openCombatSkill(ServerPlayer player, int pageIndex) {
-        openSkill(player, SkillType.COMBAT, pageIndex);
+    public static void openCombatSkill(ServerPlayer player, int scrollCol) {
+        openSkill(player, SkillType.COMBAT, scrollCol);
     }
 
-    public static void openCarpentrySkill(ServerPlayer player, int pageIndex) {
-        openSkill(player, SkillType.CARPENTRY, pageIndex);
+    public static void openCarpentrySkill(ServerPlayer player, int scrollCol) {
+        openSkill(player, SkillType.CARPENTRY, scrollCol);
     }
 
     public static void openSkill(ServerPlayer player, SkillType skill) {
-        SkyblockProfile profile = ProfileManager.getProfile(player);
-        int level = profile.getSkillLevel(skill);
-        int targetLevel = Math.min(level + 1, skill.getMaxLevel());
-        int[] starts = pageStartsFor(skill);
-        int bestPage = 0;
-        for (int p = 0; p < starts.length; p++) {
-            int start = starts[p];
-            int end = Math.min(skill.getMaxLevel(), start + TRACK_SLOTS.length - 1);
-            if (targetLevel >= start && targetLevel <= end) {
-                bestPage = p;
-            }
-        }
-        openSkill(player, skill, bestPage);
-    }
-
-    /**
-     * Opens the serpentine 6x9 progression GUI for any of the 13 {@link SkillType}s.
-     */
-    public static void openSkill(ServerPlayer player, SkillType skill, int pageIndex) {
         if (skill == null) {
             open(player);
             return;
         }
-        int[] starts = pageStartsFor(skill);
-        int page = Math.clamp(pageIndex, 0, starts.length - 1);
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        int currentLevel = profile.getSkillLevel(skill);
+        openSkill(player, skill, defaultScrollCol(skill, currentLevel));
+    }
+
+    /**
+     * Opens the serpentine 6x9 progression GUI for any of the 13 {@link SkillType}s
+     * at the specified horizontal track scroll column.
+     */
+    public static void openSkill(ServerPlayer player, SkillType skill, int scrollCol) {
+        if (skill == null) {
+            open(player);
+            return;
+        }
         SkyblockProfile profile = ProfileManager.getProfile(player);
         double currentXp = profile.getSkillXp(skill);
         int currentLevel = profile.getSkillLevel(skill);
+        int maxCol = maxScrollCol(skill);
+        int col = Math.clamp(scrollCol, 0, maxCol);
+        int centeredCol = defaultScrollCol(skill, currentLevel);
 
         String title = skill == SkillType.DUNGEONEERING
                 ? "Catacombs Rewards"
                 : skill.getDisplayName() + " Skill";
         ServerGui gui = new ServerGui(6, Component.literal(title));
 
-        int startLevel = starts[page];
-        for (int i = 0; i < TRACK_SLOTS.length; i++) {
-            int lvl = startLevel + i;
-            if (lvl > skill.getMaxLevel()) {
-                break;
+        int overviewSlot = trackSlotFor(0, col);
+        if (overviewSlot >= 0) {
+            gui.setSlot(overviewSlot, buildSkillOverviewNode(skill, currentXp, currentLevel));
+        }
+
+        for (int lvl = 1; lvl <= skill.getMaxLevel(); lvl++) {
+            int slot = trackSlotFor(lvl, col);
+            if (slot < 0) {
+                continue;
             }
-            int slot = TRACK_SLOTS[i];
             boolean unlocked = currentLevel >= lvl;
             boolean inProgress = !unlocked && currentLevel + 1 == lvl;
             boolean milestone = (lvl % 5) == 0;
@@ -274,7 +294,7 @@ public final class SkillsGui {
 
         addSkillTrackFooter(gui, skill);
 
-        if (page > 0) {
+        if (col > 0) {
             gui.setSlot(45, MenuIcons.button(
                     Items.ARROW,
                     MenuIcons.text("Scroll Left", ChatFormatting.GREEN),
@@ -282,7 +302,10 @@ public final class SkillsGui {
                             MenuIcons.plain("Left-click to scroll!", ChatFormatting.YELLOW),
                             MenuIcons.plain("Right-click to scroll fast!", ChatFormatting.YELLOW)
                     )
-            ), (p, s, a) -> openSkill(p, skill, a == ServerGui.ClickAction.RIGHT ? 0 : page - 1));
+            ), (p, s, a) -> {
+                int step = a == ServerGui.ClickAction.RIGHT ? FAST_SCROLL_STEP : SCROLL_STEP;
+                openSkill(p, skill, Math.max(0, col - step));
+            });
         }
 
         if (skill == SkillType.DUNGEONEERING) {
@@ -291,8 +314,20 @@ public final class SkillsGui {
             MenuIcons.addNavigationRow(gui, 5, "Your Skills", SkillsGui::open);
         }
 
-        if (page + 1 < starts.length) {
-            int lastPage = starts.length - 1;
+        if (col != centeredCol) {
+            gui.setSlot(50, MenuIcons.button(
+                    Items.NETHER_STAR,
+                    MenuIcons.text("Re-Center", ChatFormatting.GREEN),
+                    List.of(
+                            MenuIcons.plain("Centers the menu around your", ChatFormatting.GRAY),
+                            MenuIcons.plain("current tier.", ChatFormatting.GRAY),
+                            Component.empty(),
+                            MenuIcons.plain("Click to re-center!", ChatFormatting.YELLOW)
+                    )
+            ), (p, s, a) -> openSkill(p, skill, centeredCol));
+        }
+
+        if (col < maxCol) {
             gui.setSlot(53, MenuIcons.button(
                     Items.ARROW,
                     MenuIcons.text("Scroll Right", ChatFormatting.GREEN),
@@ -300,7 +335,10 @@ public final class SkillsGui {
                             MenuIcons.plain("Left-click to scroll!", ChatFormatting.YELLOW),
                             MenuIcons.plain("Right-click to scroll fast!", ChatFormatting.YELLOW)
                     )
-            ), (p, s, a) -> openSkill(p, skill, a == ServerGui.ClickAction.RIGHT ? lastPage : page + 1));
+            ), (p, s, a) -> {
+                int step = a == ServerGui.ClickAction.RIGHT ? FAST_SCROLL_STEP : SCROLL_STEP;
+                openSkill(p, skill, Math.min(maxCol, col + step));
+            });
         }
 
         gui.fillEmpty(ServerGui.glassPaneFiller());
@@ -678,13 +716,103 @@ public final class SkillsGui {
         }
     }
 
+    private static Item skillIconFor(SkillType skill) {
+        return switch (skill) {
+            case COMBAT -> Items.STONE_SWORD;
+            case FARMING -> Items.GOLDEN_HOE;
+            case FISHING -> Items.FISHING_ROD;
+            case MINING -> Items.STONE_PICKAXE;
+            case FORAGING -> Items.JUNGLE_SAPLING;
+            case ENCHANTING -> Items.ENCHANTING_TABLE;
+            case ALCHEMY -> Items.BREWING_STAND;
+            case CARPENTRY -> Items.CRAFTING_TABLE;
+            case RUNECRAFTING -> Items.MAGMA_CREAM;
+            case TAMING -> Items.POLAR_BEAR_SPAWN_EGG;
+            case SOCIAL -> Items.EMERALD;
+            case HUNTING -> Items.LEAD;
+            case DUNGEONEERING -> Items.PLAYER_HEAD;
+        };
+    }
+
+    private static List<String> skillDescriptionFor(SkillType skill) {
+        return switch (skill) {
+            case COMBAT -> List.of("Fight mobs and special bosses to", "earn Combat EXP!");
+            case FARMING -> List.of("Harvest crops and shear sheep to", "earn Farming EXP!");
+            case FISHING -> List.of("Visit your local pond to fish and", "earn Fishing EXP!");
+            case MINING -> List.of("Dive into deep caves and find rare", "ores and valuable materials to earn", "Mining EXP!");
+            case FORAGING -> List.of("Cut trees and forage for other", "plants to earn Foraging EXP!");
+            case ENCHANTING -> List.of("Enchant items to earn Enchanting EXP!");
+            case ALCHEMY -> List.of("Brew potions to earn Alchemy EXP!");
+            case CARPENTRY -> List.of("Craft items to earn Carpentry EXP!");
+            case RUNECRAFTING -> List.of("Slay bosses and runic mobs, and", "fuse runes to earn Runecrafting EXP!");
+            case TAMING -> List.of("Level up pets to earn Taming EXP!");
+            case SOCIAL -> List.of("Gain Social EXP for every new unique", "guest, hosting guests, and visiting", "islands!");
+            case HUNTING -> List.of("Hunt various monsters to earn", "Hunting EXP!");
+            case DUNGEONEERING -> List.of("Complete this dungeon to", "demonstrate your mastery, earning", "experience and unlocking new", "rewards!");
+        };
+    }
+
+    private static ItemStack buildSkillOverviewNode(SkillType skill, double xp, int level) {
+        String title = skill == SkillType.DUNGEONEERING
+                ? "The Catacombs"
+                : skill.getDisplayName() + " Skill";
+        ChatFormatting titleColor = skill == SkillType.DUNGEONEERING
+                ? ChatFormatting.RED
+                : ChatFormatting.GREEN;
+
+        List<Component> lore = new ArrayList<>();
+        for (String line : skillDescriptionFor(skill)) {
+            lore.add(MenuIcons.plain(line, ChatFormatting.GRAY));
+        }
+        lore.add(Component.empty());
+        if (level >= skill.getMaxLevel()) {
+            lore.add(MenuIcons.plain(
+                    skill == SkillType.DUNGEONEERING ? "Max Mastery reached!" : "Max Skill level reached!",
+                    ChatFormatting.DARK_GRAY));
+            lore.add(MenuIcons.skyblockBar(100.0, 20, ChatFormatting.YELLOW, ChatFormatting.WHITE,
+                    MenuIcons.text(MenuIcons.formatStatNumber(xp), ChatFormatting.GOLD)));
+        } else {
+            double floorXp = skill.getXpForLevel(level);
+            double nextXp = skill.getXpForLevel(level + 1);
+            double delta = Math.max(1.0, nextXp - floorXp);
+            double into = Math.max(0.0, xp - floorXp);
+            double pct = Math.min(100.0, (into / delta) * 100.0);
+            int nextLvl = level + 1;
+            String label = skill == SkillType.DUNGEONEERING
+                    ? "Progress to Mastery " + nextLvl + ": "
+                    : "Progress to Level " + Enchant.toRoman(nextLvl) + ": ";
+            lore.add(MenuIcons.line(
+                    MenuIcons.text(label, ChatFormatting.GRAY),
+                    MenuIcons.text(String.format(Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW)
+            ));
+            lore.add(MenuIcons.skyblockBar(pct, 25, ChatFormatting.DARK_GREEN, ChatFormatting.WHITE,
+                    MenuIcons.line(
+                            MenuIcons.text(MenuIcons.formatStatNumber(into), ChatFormatting.YELLOW),
+                            MenuIcons.text("/", ChatFormatting.GOLD),
+                            MenuIcons.text(MenuIcons.formatCompactNumber(delta), ChatFormatting.YELLOW)
+                    )));
+            lore.add(Component.empty());
+            lore.add(MenuIcons.plain("Increase your " + skill.getDisplayName() + " Level to unlock", ChatFormatting.DARK_GRAY));
+            lore.add(MenuIcons.plain("Perks, statistic bonuses, and more!", ChatFormatting.DARK_GRAY));
+        }
+
+        if (skill == SkillType.DUNGEONEERING) {
+            return MenuIcons.texturedHead(
+                    MenuIcons.TEX_CATACOMBS,
+                    1,
+                    MenuIcons.text(title, titleColor),
+                    lore,
+                    false
+            );
+        }
+        return MenuIcons.button(skillIconFor(skill), MenuIcons.text(title, titleColor), lore);
+    }
+
     private static void setSkillButton(
             ServerGui gui,
             SkyblockProfile profile,
             SkillType skill,
             int slot,
-            Item icon,
-            List<String> description,
             List<Component> trailingNotes
     ) {
         double xp = profile.getSkillXp(skill);
@@ -693,10 +821,10 @@ public final class SkillsGui {
                 ? skill.getDisplayName() + " " + Enchant.toRoman(level)
                 : skill.getDisplayName() + " 0";
         ItemStack stack = MenuIcons.button(
-                icon,
+                skillIconFor(skill),
                 title,
                 ChatFormatting.GREEN,
-                buildSkillProgressLore(skill, xp, level, description, trailingNotes)
+                buildSkillProgressLore(skill, xp, level, skillDescriptionFor(skill), trailingNotes)
         );
         gui.setSlot(slot, stack, (p, s, a) -> openSkill(p, skill));
     }
