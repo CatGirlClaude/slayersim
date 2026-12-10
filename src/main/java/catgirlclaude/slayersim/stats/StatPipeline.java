@@ -6,6 +6,7 @@ import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.slayer.SlayerRewards;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -39,9 +40,10 @@ public final class StatPipeline {
     private static final Map<UUID, CachedStats> CACHE = new ConcurrentHashMap<>();
 
     static {
-        // Built-in skill, SkyBlock Level, & Thaumaturgy stat source: all 13 Skills + SkyBlock Level + MP/Tunings.
+        // Built-in skill, Slayer, SkyBlock Level, & Thaumaturgy stat source: all 13 Skills + Slayers + SkyBlock Level + MP/Tunings.
         registerSource((player, profile, acc) -> {
             contributeSkillStats(profile, acc);
+            contributeSlayerStats(profile, acc);
             contributeSkyblockLevelStats(profile, acc);
             StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag(), profile);
             acc.addBlock(thaumaturgy, "Thaumaturgy");
@@ -82,6 +84,21 @@ public final class StatPipeline {
             if (level > 0) {
                 acc.addBlock(SkillRewards.computeSkillStats(skill, level), skill.getDisplayName() + " Skill");
             }
+        }
+    }
+
+    /**
+     * Contributes permanent passive stats from Slayer levels and Global Combat Wisdom Buff.
+     */
+    public static void contributeSlayerStats(SkyblockProfile profile, Accumulator acc) {
+        if (profile == null || acc == null) {
+            return;
+        }
+        StatBlock slayerStats = SlayerRewards.computePermanentSlayerStats(profile);
+        acc.addBlock(slayerStats, "Slayer Rewards");
+        int globalWisdom = SlayerRewards.computeGlobalCombatWisdom(profile.getSlayerStorage());
+        if (globalWisdom > 0) {
+            acc.addFlat(Stat.COMBAT_WISDOM, globalWisdom, "Global Combat Wisdom Buff");
         }
     }
 
