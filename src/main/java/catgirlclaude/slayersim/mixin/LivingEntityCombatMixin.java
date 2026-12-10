@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.mixin;
 import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.PlayerDeathHandler;
 import catgirlclaude.slayersim.npc.NpcManager;
+import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -61,6 +63,21 @@ public abstract class LivingEntityCombatMixin {
         if (source.getEntity() instanceof ServerPlayer attacker) {
             boolean hitLanded = DamageEngine.handleVanillaMeleeAttack(attacker, self, amount);
             cir.setReturnValue(hitLanded);
+        }
+    }
+
+    @Inject(
+            method = "dropAllDeathLoot(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V",
+            at = @At("HEAD"),
+            cancellable = true
+    )
+    private void slayersim$suppressSkyblockVanillaDrops(
+            ServerLevel level,
+            DamageSource source,
+            CallbackInfo ci
+    ) {
+        if (SkyblockWorldScope.isActive() && DropDelivery.shouldSuppressVanillaMobDrops((LivingEntity) (Object) this)) {
+            ci.cancel();
         }
     }
 }

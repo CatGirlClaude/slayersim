@@ -361,6 +361,7 @@ public final class VoidgloomSeraphBoss implements SlayerBossController {
                 0.0,
                 tierDef.dps() * 0.5
         );
+        mobState.setSuppressVanillaDrops(true);
         MobHealthManager.registerMob(entity, mobState);
 
         if (!level.addFreshEntity(entity)) {

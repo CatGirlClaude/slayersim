@@ -30,6 +30,7 @@ public final class SkyblockLevelRewards {
     public static final int STRENGTH_INTERVAL = 5;
     public static final int STRENGTH_PER_MILESTONE = 1;
     public static final int MAX_TRACKED_REWARD_LEVEL = 500;
+    public static final int AUTO_PICKUP_UNLOCK_LEVEL = 6;
 
     private static final int[] SLAYER_CUMULATIVE_SB_XP = {0, 15, 30, 45, 60, 85, 120, 170, 245, 345};
 
@@ -202,6 +203,14 @@ public final class SkyblockLevelRewards {
 
     public static int computeSkyblockLevel(SkyblockProfile profile) {
         return computeSkyblockXp(profile) / XP_PER_LEVEL;
+    }
+
+    public static boolean hasAutoPickup(int skyblockLevel) {
+        return skyblockLevel >= AUTO_PICKUP_UNLOCK_LEVEL;
+    }
+
+    public static boolean hasAutoPickup(SkyblockProfile profile) {
+        return profile != null && hasAutoPickup(computeSkyblockLevel(profile));
     }
 
     public static int getXpIntoCurrentLevel(int totalXp) {

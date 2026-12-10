@@ -39,6 +39,7 @@ import catgirlclaude.slayersim.ui.menu.HexGui;
 import catgirlclaude.slayersim.ui.menu.ShopSellSupport;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
+import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.world.IslandId;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
 import catgirlclaude.slayersim.world.IslandRegistry;
@@ -57,6 +58,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -244,14 +246,18 @@ public class Slayersim implements ModInitializer {
                 NpcManager.onEntityLoad(entity)
         );
 
-        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
-                MobHealthManager.remove(entity.getUUID())
-        );
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            MobHealthManager.remove(entity.getUUID());
+            if (entity instanceof ItemEntity && entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy()) {
+                DropDelivery.onEntityRemoved(entity.getUUID());
+            }
+        });
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             HexGui.clearAllSessions(server);
             ShopSellSupport.clearAll();
             PendingJoinQueue.clear();
+            DropDelivery.clearAll();
             StatPipeline.clearCache();
             PlayerVitals.clearAll();
             PlayerBuffManager.clearAll();

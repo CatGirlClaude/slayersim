@@ -9,14 +9,19 @@ import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WeaponItem;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
+import catgirlclaude.slayersim.mobs.SkyblockMobType;
 import catgirlclaude.slayersim.slayer.SlayerBossController;
 import catgirlclaude.slayersim.slayer.SlayerQuestManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import catgirlclaude.slayersim.world.DropDelivery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -573,7 +578,35 @@ public final class DamageEngine {
             }
         }
         if (killed) {
-            withMixinBypass(() -> MobHealthManager.finishKill(target, level));
+            Vec3 deathOrigin = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ());
+            target.setLastHurtByPlayer(attacker, 100);
+            DropDelivery.withMobDeathDropContext(
+                    attacker,
+                    target,
+                    mobState.shouldSuppressVanillaDrops(),
+                    () -> withMixinBypass(() -> MobHealthManager.finishKill(target, level))
+            );
+            if (mobState.getMobType() != null) {
+                double magicFind = effectiveStats.get(Stat.MAGIC_FIND);
+                List<SkyblockMobType.RolledMobDrop> rolledDrops =
+                        mobState.getMobType().rollDrops(magicFind, rng::nextDouble);
+                for (SkyblockMobType.RolledMobDrop rolled : rolledDrops) {
+                    SkyblockItem dropItem = ItemRegistry.get(rolled.drop().skyblockItemId());
+                    if (dropItem == null) {
+                        continue;
+                    }
+                    DropDelivery.deliverMobDrop(level, deathOrigin, attacker, dropItem, rolled.amount(), true);
+                    if (rolled.drop().announceRare()) {
+                        String mfStr = String.format(Locale.ROOT, "(+%.0f%% %s Magic Find)",
+                                magicFind, SkyblockIcons.MAGIC_FIND);
+                        attacker.sendSystemMessage(MenuIcons.line(
+                                MenuIcons.bold("RARE DROP! ", ChatFormatting.DARK_PURPLE),
+                                MenuIcons.text(dropItem.getDisplayName() + " ", dropItem.getBaseRarity().getColor()),
+                                MenuIcons.text(mfStr, ChatFormatting.AQUA)
+                        ));
+                    }
+                }
+            }
             double gainedXp = CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
             SlayerQuestManager.onMobKilled(attacker, target, mobState, gainedXp);
             SlayerSimLogger.verbose(SlayerSimLogger.Category.COMBAT,

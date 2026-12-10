@@ -16,6 +16,7 @@ import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ScoreboardManager;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.world.IslandId;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,7 +32,6 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.EnderMan;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -300,7 +300,9 @@ public final class SlayerQuestManager {
             ServerPlayer owner = killed.level().getServer().getPlayerList().getPlayer(boss.getOwnerId());
             ServerPlayer beneficiary = owner != null ? owner : killer;
             if (beneficiary != null) {
-                completeBossSlain(beneficiary, boss.getType(), boss.getTier());
+                ServerLevel dropLevel = killed.level() instanceof ServerLevel sl ? sl : beneficiary.level();
+                Vec3 dropOrigin = new Vec3(killed.getX(), killed.getY() + killed.getBbHeight() * 0.5, killed.getZ());
+                completeBossSlain(beneficiary, boss.getType(), boss.getTier(), dropLevel, dropOrigin);
             }
             return;
         }
@@ -343,7 +345,13 @@ public final class SlayerQuestManager {
         ScoreboardManager.updatePlayer(killer);
     }
 
-    private static void completeBossSlain(ServerPlayer player, SlayerType type, int tier) {
+    private static void completeBossSlain(
+            ServerPlayer player,
+            SlayerType type,
+            int tier,
+            ServerLevel dropLevel,
+            Vec3 dropOrigin
+    ) {
         SlayerTierDef tierDef = SlayerTierDef.get(type, tier);
         if (tierDef == null) {
             return;
@@ -374,10 +382,14 @@ public final class SlayerQuestManager {
         );
 
         for (SlayerDropTable.RolledDrop drop : outcome.drops()) {
-            ItemStack stack = SlayerDropTable.createDropStack(drop.drop(), drop.amount());
-            if (!stack.isEmpty() && !player.getInventory().add(stack)) {
-                player.drop(stack, false);
-            }
+            DropDelivery.deliverMobDrop(
+                    dropLevel,
+                    dropOrigin,
+                    player,
+                    () -> SlayerDropTable.createDropStack(drop.drop(), 1),
+                    drop.amount(),
+                    drop.drop().skyblockId()
+            );
             if (drop.drop().category().getAnnouncePrefix() != null) {
                 String prefix = drop.drop().category().getAnnouncePrefix();
                 ChatFormatting prefixColor = drop.drop().category().getColor();
@@ -471,8 +483,10 @@ public final class SlayerQuestManager {
         mini.setPos(x, y, z);
         mini.setPersistenceRequired();
         mini.setTarget(player);
-        MobHealthManager.registerMob(mini, new MobHealthManager.SkyblockMobState(
-                name, lvl, hp, 0.0, 0.0, xp, dmg));
+        MobHealthManager.SkyblockMobState miniState = new MobHealthManager.SkyblockMobState(
+                name, lvl, hp, 0.0, 0.0, xp, dmg);
+        miniState.setSuppressVanillaDrops(true);
+        MobHealthManager.registerMob(mini, miniState);
         if (level.addFreshEntity(mini)) {
             MINIBOSS_ENTITIES.add(mini.getUUID());
             player.sendSystemMessage(MenuIcons.line(
@@ -697,7 +711,7 @@ public final class SlayerQuestManager {
             entity.setPos(x, y, z);
             entity.setPersistenceRequired();
             entity.setTarget(owner);
-            MobHealthManager.registerMob(entity, new MobHealthManager.SkyblockMobState(
+            MobHealthManager.SkyblockMobState bossState = new MobHealthManager.SkyblockMobState(
                     tierDef.bossTitle(),
                     tierDef.tier() * 100,
                     tierDef.maxHealth(),
@@ -705,7 +719,9 @@ public final class SlayerQuestManager {
                     0.0,
                     0.0,
                     tierDef.dps() * 0.5
-            ));
+            );
+            bossState.setSuppressVanillaDrops(true);
+            MobHealthManager.registerMob(entity, bossState);
             if (!level.addFreshEntity(entity)) {
                 MobHealthManager.remove(entity.getUUID());
                 return null;

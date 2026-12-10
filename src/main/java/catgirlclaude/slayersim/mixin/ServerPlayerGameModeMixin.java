@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.mixin;
 import catgirlclaude.slayersim.items.SkyblockItemUseGuard;
 import catgirlclaude.slayersim.ui.menu.CraftingGui;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
+import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -41,6 +43,9 @@ public abstract class ServerPlayerGameModeMixin {
     @Shadow
     @Final
     protected ServerPlayer player;
+
+    @Unique
+    private boolean slayersim$pushedBlockBreakDropContext;
 
     @Inject(method = "handleBlockBreakAction", at = @At("HEAD"), cancellable = true)
     private void slayersim$handleBreakAbortOrStop(
@@ -115,6 +120,19 @@ public abstract class ServerPlayerGameModeMixin {
         if (IslandProtectionManager.shouldRestrictBlockEditing(this.player)) {
             IslandProtectionManager.resyncProtectedBreak(this.player, this.level, pos, null);
             cir.setReturnValue(false);
+            return;
+        }
+        if (SkyblockWorldScope.isActive() && !this.player.isCreative()) {
+            DropDelivery.pushBlockBreakContext(this.player);
+            this.slayersim$pushedBlockBreakDropContext = true;
+        }
+    }
+
+    @Inject(method = "destroyBlock", at = @At("RETURN"))
+    private void slayersim$popBlockBreakDropContext(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (this.slayersim$pushedBlockBreakDropContext) {
+            this.slayersim$pushedBlockBreakDropContext = false;
+            DropDelivery.popBlockBreakContext();
         }
     }
 

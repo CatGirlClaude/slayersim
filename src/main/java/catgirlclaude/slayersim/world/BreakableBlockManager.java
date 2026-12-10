@@ -1,6 +1,5 @@
 package catgirlclaude.slayersim.world;
 
-import catgirlclaude.slayersim.collection.CollectionManager;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
@@ -23,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -760,7 +758,7 @@ public final class BreakableBlockManager {
                 Block.getId(brokenState)
         );
 
-        grantDrops(player, target.stage().drops(), target.stage().skillType());
+        grantDrops(player, level, pos, target.stage().drops(), target.stage().skillType());
         awardSkillXp(player, target.stage().skillType(), target.stage().skillXp());
     }
 
@@ -786,7 +784,13 @@ public final class BreakableBlockManager {
         };
     }
 
-    private static void grantDrops(ServerPlayer player, List<BreakableBlockRule.BlockDrop> drops, SkillType skillType) {
+    private static void grantDrops(
+            ServerPlayer player,
+            ServerLevel level,
+            BlockPos pos,
+            List<BreakableBlockRule.BlockDrop> drops,
+            SkillType skillType
+    ) {
         if (drops == null || drops.isEmpty()) {
             return;
         }
@@ -808,17 +812,7 @@ public final class BreakableBlockManager {
             if (item == null) {
                 continue;
             }
-            int remaining = count;
-            while (remaining > 0) {
-                ItemStack stack = item.createItemStack();
-                int give = Math.min(remaining, stack.getMaxStackSize());
-                stack.setCount(give);
-                if (!player.getInventory().add(stack)) {
-                    player.drop(stack, false);
-                }
-                remaining -= give;
-            }
-            CollectionManager.onItemCollected(player, drop.skyblockItemId(), count);
+            DropDelivery.deliverBlockDrop(level, pos, player, item, count, true);
         }
     }
 

@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.combat;
 
+import catgirlclaude.slayersim.mobs.SkyblockMobType;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -124,6 +125,8 @@ public final class MobHealthManager {
         private final double combatXp;
         private double attackDamage;
         private long invulnerableUntilTick;
+        private SkyblockMobType mobType;
+        private boolean suppressVanillaDrops;
 
         public SkyblockMobState(
                 String displayName,
@@ -198,6 +201,22 @@ public final class MobHealthManager {
 
         public void setInvulnerableUntilTick(long invulnerableUntilTick) {
             this.invulnerableUntilTick = invulnerableUntilTick;
+        }
+
+        public SkyblockMobType getMobType() {
+            return mobType;
+        }
+
+        public void setMobType(SkyblockMobType mobType) {
+            this.mobType = mobType;
+        }
+
+        public boolean shouldSuppressVanillaDrops() {
+            return suppressVanillaDrops;
+        }
+
+        public void setSuppressVanillaDrops(boolean suppressVanillaDrops) {
+            this.suppressVanillaDrops = suppressVanillaDrops;
         }
     }
 }

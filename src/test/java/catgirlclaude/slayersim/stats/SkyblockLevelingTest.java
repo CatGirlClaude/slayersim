@@ -212,4 +212,20 @@ class SkyblockLevelingTest {
         assertTrue(legacy.isShowSkyblockLevelsInChat());
         assertEquals("none", legacy.getSelectedEmblem());
     }
+
+    @Test
+    void autoPickupUnlocksAtSkyblockLevelSix() {
+        assertEquals(6, SkyblockLevelRewards.AUTO_PICKUP_UNLOCK_LEVEL);
+        assertFalse(SkyblockLevelRewards.hasAutoPickup(0));
+        assertFalse(SkyblockLevelRewards.hasAutoPickup(5));
+        assertTrue(SkyblockLevelRewards.hasAutoPickup(6));
+        assertFalse(SkyblockLevelRewards.hasAutoPickup((SkyblockProfile) null));
+
+        SkyblockProfile profile = SkyblockProfile.createDefault();
+        assertFalse(SkyblockLevelRewards.hasAutoPickup(profile));
+        profile.addBonusSkyblockXp(500);
+        assertFalse(SkyblockLevelRewards.hasAutoPickup(profile));
+        profile.addBonusSkyblockXp(100);
+        assertTrue(SkyblockLevelRewards.hasAutoPickup(profile));
+    }
 }
