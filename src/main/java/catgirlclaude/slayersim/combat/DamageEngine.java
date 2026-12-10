@@ -257,6 +257,58 @@ public final class DamageEngine {
         return new DamageResult(ctx.type(), raw, mitigated, isCrit, extraHits, reduction, breakdown);
     }
 
+    /**
+     * Formats a single-line verbose breakdown of enemy-dealt (entity-to-player) damage.
+     */
+    public static String formatIncomingDamageBreakdown(
+            String attackerName,
+            boolean isTrueDamage,
+            double rawDamage,
+            double defenseStat,
+            double mitigationFraction,
+            double finalDamage,
+            double absorbed,
+            double hpBefore,
+            double hpAfter,
+            double maxHp,
+            boolean lethal
+    ) {
+        String safeName = (attackerName == null || attackerName.isBlank()) ? "Unknown" : attackerName;
+        double safeRaw = Math.max(0.0, rawDamage);
+        double safeDef = Math.max(0.0, defenseStat);
+        double safeReduction = Math.clamp(mitigationFraction, 0.0, 1.0);
+        double safeFinal = Math.max(0.0, finalDamage);
+        double safeAbsorbed = Math.max(0.0, absorbed);
+        double safeHpBefore = Math.max(0.0, hpBefore);
+        double safeHpAfter = Math.max(0.0, hpAfter);
+        double safeMaxHp = Math.max(1.0, maxHp);
+
+        String typeLabel = isTrueDamage ? "TRUE_DAMAGE" : "NORMAL";
+        String defLabel = isTrueDamage ? "tdef" : "def";
+
+        StringBuilder vitalsDetail = new StringBuilder();
+        if (safeAbsorbed > 0.0) {
+            vitalsDetail.append(String.format(Locale.ROOT, "abs=-%.1f, ", safeAbsorbed));
+        }
+        vitalsDetail.append(String.format(Locale.ROOT, "hp=%.1f->%.1f/%.1f", safeHpBefore, safeHpAfter, safeMaxHp));
+        if (lethal) {
+            vitalsDetail.append(", lethal");
+        }
+
+        return String.format(
+                Locale.ROOT,
+                "[INCOMING:%s] %s: raw=%.1f %s=%.0f dr=%.1f%% -> final=%.1f (%s)",
+                typeLabel,
+                safeName,
+                safeRaw,
+                defLabel,
+                safeDef,
+                safeReduction * 100.0,
+                safeFinal,
+                vitalsDetail
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Live Server Combat Gate
     // -------------------------------------------------------------------------
@@ -561,7 +613,7 @@ public final class DamageEngine {
             return false;
         }
         double rawDamage = Math.max(0.0, vanillaAmount * 5.0);
-        Entity attacker = source.getEntity();
+        Entity attacker = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
         if (attacker instanceof LivingEntity livingAttacker) {
             MobHealthManager.SkyblockMobState mobState = MobHealthManager.getState(livingAttacker.getUUID());
             if (mobState != null) {
@@ -583,12 +635,46 @@ public final class DamageEngine {
             return false;
         }
         StatBlock stats = StatPipeline.getStats(target);
+        double clampedRaw = Math.max(0.0, rawDamage);
+        double defenseStat = isTrueDamage ? stats.get(Stat.TRUE_DEFENSE) : stats.get(Stat.DEFENSE);
+        double reduction = computeDefenseReduction(defenseStat);
         double mitigated = isTrueDamage
-                ? mitigateByTrueDefense(rawDamage, stats.get(Stat.TRUE_DEFENSE))
-                : mitigateByDefense(rawDamage, stats.get(Stat.DEFENSE));
+                ? mitigateByTrueDefense(clampedRaw, defenseStat)
+                : mitigateByDefense(clampedRaw, defenseStat);
 
         PlayerVitals.State vitals = PlayerVitals.getOrCreate(target, stats);
+        double absBefore = vitals.getAbsorption();
+        double hpBefore = vitals.getCurrentHealth();
         boolean lethal = vitals.applyDamage(mitigated);
+        double absorbed = Math.max(0.0, absBefore - vitals.getAbsorption());
+        double hpAfter = vitals.getCurrentHealth();
+        double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
+
+        if (attacker != null) {
+            SkyblockProfile profile = ProfileManager.getProfile(target);
+            if (profile.isVerboseCombat() || SlayerSimLogger.isEnabled(SlayerSimLogger.Category.COMBAT, true)) {
+                String attackerName = PlayerDeathHandler.resolveKillerName(attacker);
+                String breakdown = formatIncomingDamageBreakdown(
+                        attackerName,
+                        isTrueDamage,
+                        clampedRaw,
+                        defenseStat,
+                        reduction,
+                        mitigated,
+                        absorbed,
+                        hpBefore,
+                        hpAfter,
+                        maxHp,
+                        lethal
+                );
+                if (profile.isVerboseCombat()) {
+                    target.sendSystemMessage(Component.literal(breakdown).withStyle(ChatFormatting.DARK_GRAY));
+                }
+                SlayerSimLogger.verbose(SlayerSimLogger.Category.COMBAT,
+                        target.getName().getString() + " " + breakdown);
+            }
+        }
+
         broadcastHurtAnimation(level, target);
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 1.0f);
 

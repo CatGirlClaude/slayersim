@@ -142,4 +142,118 @@ class DamageEngineTest {
         Method cannotAttack = Player.class.getDeclaredMethod("cannotAttack", Entity.class);
         assertEquals(boolean.class, cannotAttack.getReturnType());
     }
+
+    @Test
+    void incomingDamageBreakdownFormatsNormalDefenseMitigation() {
+        StatBlock defenderStats = StatBlock.builder()
+                .set(Stat.HEALTH, 1200.0)
+                .set(Stat.DEFENSE, 400.0)
+                .build();
+        PlayerVitals.State vitals = PlayerVitals.State.full(defenderStats);
+
+        double raw = 1250.0;
+        double defense = defenderStats.get(Stat.DEFENSE);
+        double dr = DamageEngine.computeDefenseReduction(defense);
+        double finalDmg = DamageEngine.mitigateByDefense(raw, defense);
+        double hpBefore = vitals.getCurrentHealth();
+        boolean lethal = vitals.applyDamage(finalDmg);
+
+        String breakdown = DamageEngine.formatIncomingDamageBreakdown(
+                "Zealot",
+                false,
+                raw,
+                defense,
+                dr,
+                finalDmg,
+                0.0,
+                hpBefore,
+                vitals.getCurrentHealth(),
+                defenderStats.get(Stat.HEALTH),
+                lethal
+        );
+
+        assertFalse(lethal);
+        assertEquals(
+                "[INCOMING:NORMAL] Zealot: raw=1250.0 def=400 dr=80.0% -> final=250.0 (hp=1200.0->950.0/1200.0)",
+                breakdown
+        );
+    }
+
+    @Test
+    void incomingDamageBreakdownFormatsTrueDamageWithAbsorption() {
+        StatBlock defenderStats = StatBlock.builder()
+                .set(Stat.HEALTH, 1200.0)
+                .set(Stat.TRUE_DEFENSE, 100.0)
+                .build();
+        PlayerVitals.State vitals = PlayerVitals.State.full(defenderStats);
+        vitals.setAbsorption(200.0);
+
+        double raw = 1000.0;
+        double trueDef = defenderStats.get(Stat.TRUE_DEFENSE);
+        double dr = DamageEngine.computeDefenseReduction(trueDef);
+        double finalDmg = DamageEngine.mitigateByTrueDefense(raw, trueDef);
+        double absBefore = vitals.getAbsorption();
+        double hpBefore = vitals.getCurrentHealth();
+        boolean lethal = vitals.applyDamage(finalDmg);
+        double absorbed = absBefore - vitals.getAbsorption();
+
+        String breakdown = DamageEngine.formatIncomingDamageBreakdown(
+                "Inferno Demonlord",
+                true,
+                raw,
+                trueDef,
+                dr,
+                finalDmg,
+                absorbed,
+                hpBefore,
+                vitals.getCurrentHealth(),
+                defenderStats.get(Stat.HEALTH),
+                lethal
+        );
+
+        assertFalse(lethal);
+        assertEquals(
+                "[INCOMING:TRUE_DAMAGE] Inferno Demonlord: raw=1000.0 tdef=100 dr=50.0% -> final=500.0 (abs=-200.0, hp=1200.0->900.0/1200.0)",
+                breakdown
+        );
+    }
+
+    @Test
+    void incomingDamageBreakdownFormatsLethalAndClampsInvalidInputs() {
+        String lethalBreakdown = DamageEngine.formatIncomingDamageBreakdown(
+                "Zealot",
+                false,
+                5000.0,
+                100.0,
+                0.5,
+                2500.0,
+                0.0,
+                950.0,
+                0.0,
+                1200.0,
+                true
+        );
+        assertEquals(
+                "[INCOMING:NORMAL] Zealot: raw=5000.0 def=100 dr=50.0% -> final=2500.0 (hp=950.0->0.0/1200.0, lethal)",
+                lethalBreakdown
+        );
+
+        String fallbackBreakdown = DamageEngine.formatIncomingDamageBreakdown(
+                "   ",
+                false,
+                -10.0,
+                -5.0,
+                -1.0,
+                -2.0,
+                -3.0,
+                -1.0,
+                -4.0,
+                0.0,
+                false
+        );
+        assertEquals(
+                "[INCOMING:NORMAL] Unknown: raw=0.0 def=0 dr=0.0% -> final=0.0 (hp=0.0->0.0/1.0)",
+                fallbackBreakdown
+        );
+    }
 }
