@@ -8,9 +8,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -86,6 +89,20 @@ public final class SkyblockMenuItem {
         }
         CompoundTag tag = customData.copyTag();
         return tag.getBooleanOr(MENU_STAR_TAG, false);
+    }
+
+    public static boolean isMenuStarSlot(Slot slot, Container playerInventory) {
+        if (slot == null) {
+            return false;
+        }
+        if (playerInventory != null && slot.container == playerInventory && slot.getContainerSlot() == HOTBAR_SLOT) {
+            return true;
+        }
+        return isMenuStar(slot.getItem());
+    }
+
+    public static boolean shouldOpenMenuOnClick(ContainerInput input) {
+        return input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE;
     }
 
     public static void ensureInHotbar(ServerPlayer player) {

@@ -11,7 +11,16 @@ import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import catgirlclaude.slayersim.ui.menu.SkillsGui;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
+import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -20,9 +29,16 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SkyblockMenuLayoutTest {
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     void skyblockMenuSlotIndicesMatchReferenceLayout() {
@@ -185,5 +201,32 @@ class SkyblockMenuLayoutTest {
 
         assertEquals(5.0, PowerStone.SWEET.getUniqueBonus().get(Stat.SPEED), 1e-6);
         assertEquals("+5 Speed", PowerStone.SWEET.getUniqueBonusDescription());
+    }
+
+    @Test
+    void menuStarSlotDetectionAndClickInputsMatchExpectedBehavior() {
+        assertTrue(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.PICKUP));
+        assertTrue(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.QUICK_MOVE));
+        assertFalse(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.THROW));
+        assertFalse(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.SWAP));
+        assertFalse(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.CLONE));
+        assertFalse(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.QUICK_CRAFT));
+        assertFalse(SkyblockMenuItem.shouldOpenMenuOnClick(ContainerInput.PICKUP_ALL));
+
+        assertFalse(SkyblockMenuItem.isMenuStarSlot(null, null));
+
+        SimpleContainer playerInv = new SimpleContainer(36);
+        Slot hotbar8 = new Slot(playerInv, SkyblockMenuItem.HOTBAR_SLOT, 0, 0);
+        Slot hotbar0 = new Slot(playerInv, 0, 0, 0);
+        hotbar0.set(new ItemStack(Items.STONE));
+
+        assertTrue(SkyblockMenuItem.isMenuStarSlot(hotbar8, playerInv));
+        assertFalse(SkyblockMenuItem.isMenuStarSlot(hotbar0, playerInv));
+
+        SimpleContainer chestInv = new SimpleContainer(27);
+        Slot chestSlot8 = new Slot(chestInv, SkyblockMenuItem.HOTBAR_SLOT, 0, 0);
+        assertFalse(SkyblockMenuItem.isMenuStarSlot(chestSlot8, playerInv));
+        chestSlot8.set(SkyblockMenuItem.createMenuStar());
+        assertTrue(SkyblockMenuItem.isMenuStarSlot(chestSlot8, playerInv));
     }
 }
