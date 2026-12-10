@@ -36,8 +36,10 @@ public final class HelpCommand {
                         "/hex [free [on|off]] | /sbitem (/sb item) list | give <id> | reforge | enchant | hpb | recomb | aow | gem | max"),
                 section("Loadouts & NPCs",
                         "/loadout [list|save|load|delete <name>] | /npc [list|tp <id>|respawn]"),
-                section("Mobs & Debug",
-                        "/mob spawn <type>, /mob zones | /slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|skyblockxp add|set|reset|log|enableworld")
+                section("Mobs & Slayers",
+                        "/slayer [start|spawn <enderman|blaze> <1-4>|claim|cancel|status|autoslayer] | /mob spawn <type>, /mob zones"),
+                section("Debug",
+                        "/slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|skyblockxp add|set|reset|log|enableworld")
         );
     }
 

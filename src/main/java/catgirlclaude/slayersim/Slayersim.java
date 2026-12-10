@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.combat.DamageEngine;
 import catgirlclaude.slayersim.combat.DamageNumbers;
 import catgirlclaude.slayersim.combat.MobHealthManager;
+import catgirlclaude.slayersim.combat.PlayerDeathHandler;
 import catgirlclaude.slayersim.combat.ShortbowManager;
 import catgirlclaude.slayersim.commands.CollectionAndCraftingCommands;
 import catgirlclaude.slayersim.commands.DebugCommands;
@@ -12,6 +13,7 @@ import catgirlclaude.slayersim.commands.ItemCommands;
 import catgirlclaude.slayersim.commands.LoadoutCommands;
 import catgirlclaude.slayersim.commands.MobCommands;
 import catgirlclaude.slayersim.commands.NpcAndHexCommands;
+import catgirlclaude.slayersim.commands.SlayerCommands;
 import catgirlclaude.slayersim.crafting.RecipeRegistry;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
@@ -24,6 +26,7 @@ import catgirlclaude.slayersim.items.SkyblockItemUseGuard;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
 import catgirlclaude.slayersim.npc.NpcManager;
+import catgirlclaude.slayersim.slayer.SlayerQuestManager;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -72,11 +75,14 @@ public class Slayersim implements ModInitializer {
         NpcManager.registerDefaults();
         NpcManager.registerEvents();
         SkyblockItemUseGuard.register();
+        ScoreboardManager.setSlayerStatusProvider(SlayerQuestManager::getSidebarStatus);
+        PlayerDeathHandler.registerListener(SlayerQuestManager::onPlayerDeath);
 
         WarpManager.registerIslandChangeListener((player, island) -> {
             if (!SkyblockWorldScope.isActive()) {
                 return;
             }
+            SlayerQuestManager.onIslandChanged(player, island);
             ProfileManager.getProfile(player).setLastIslandId(island.getId());
             BreakableBlockManager.clearPlayer(player);
             IslandProtectionManager.syncPlayer(player);
@@ -93,6 +99,7 @@ public class Slayersim implements ModInitializer {
             MobCommands.register(dispatcher);
             NpcAndHexCommands.register(dispatcher);
             CollectionAndCraftingCommands.register(dispatcher);
+            SlayerCommands.register(dispatcher);
         });
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
@@ -180,6 +187,7 @@ public class Slayersim implements ModInitializer {
             ItemRequirement.clearPlayer(player.getUUID());
             ItemLoreBuilder.clearPlayer(player.getUUID());
             NpcManager.clearPlayer(player.getUUID());
+            SlayerQuestManager.onPlayerDisconnect(player);
             ActionBarManager.clearPlayer(player.getUUID());
             ScoreboardManager.removePlayer(player);
             TabListManager.removePlayer(player);
@@ -225,6 +233,7 @@ public class Slayersim implements ModInitializer {
                 }
             }
             MobSpawnerManager.tick(server);
+            SlayerQuestManager.tick(server);
             BreakableBlockManager.tick(server);
             NpcManager.tick(server);
             DamageEngine.tickFerocityQueue(server);
@@ -255,6 +264,7 @@ public class Slayersim implements ModInitializer {
             TabListManager.clearAll();
             MobHealthManager.clear();
             MobSpawnerManager.clearRuntime();
+            SlayerQuestManager.clearAll(server);
             BreakableBlockManager.restoreAllAndClear(server);
             NpcManager.clearRuntime(server);
             DamageNumbers.clearAll();

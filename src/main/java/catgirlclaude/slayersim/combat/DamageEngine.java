@@ -11,6 +11,8 @@ import catgirlclaude.slayersim.items.ItemRequirement;
 import catgirlclaude.slayersim.items.Reforge;
 import catgirlclaude.slayersim.items.WeaponItem;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
+import catgirlclaude.slayersim.slayer.SlayerBossController;
+import catgirlclaude.slayersim.slayer.SlayerQuestManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -534,8 +536,17 @@ public final class DamageEngine {
         if (isTargetDead(target)) {
             return null;
         }
+
+        SlayerBossController.HitInterceptResult intercept =
+                SlayerQuestManager.interceptBossHit(attacker, target, level, stats, profile, ctx);
+        if (intercept.consumed()) {
+            return null;
+        }
+        StatBlock effectiveStats = intercept.effectiveStats();
+        DamageContext effectiveCtx = intercept.effectiveContext();
+
         ThreadLocalRandom rng = ThreadLocalRandom.current();
-        DamageResult result = evaluate(stats, ctx, rng::nextDouble, rng::nextDouble);
+        DamageResult result = evaluate(effectiveStats, effectiveCtx, rng::nextDouble, rng::nextDouble);
 
         DamageNumbers.spawn(target, result);
         broadcastHurtAnimation(level, target);
@@ -545,7 +556,7 @@ public final class DamageEngine {
         }
 
         boolean killed = MobHealthManager.applyDamage(target, result.finalDamage());
-        if (ctx.type() == DamageType.MELEE) {
+        if (effectiveCtx.type() == DamageType.MELEE) {
             level.playSound(
                     null,
                     target.getX(), target.getY(), target.getZ(),
@@ -563,41 +574,56 @@ public final class DamageEngine {
         }
         if (killed) {
             withMixinBypass(() -> MobHealthManager.finishKill(target, level));
-            CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
+            double gainedXp = CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
+            SlayerQuestManager.onMobKilled(attacker, target, mobState, gainedXp);
             SlayerSimLogger.verbose(SlayerSimLogger.Category.COMBAT,
                     attacker.getName().getString() + " defeated " + mobState.getDisplayName()
                             + " for " + String.format(Locale.ROOT, "%.0f", result.finalDamage()) + " damage");
             return result;
         }
+        SlayerQuestManager.onBossDamaged(attacker, target, result.finalDamage(), mobState);
         provokeMobOnHit(attacker, target);
-        if (ctx.type() == DamageType.MELEE) {
+        if (effectiveCtx.type() == DamageType.MELEE) {
             applyClassicMeleeKnockback(attacker, target);
         }
 
         if (result.ferocityExtraHits() > 0) {
-            long baseTick = level.getServer().getTickCount();
-            DamageContext feroCtx = new DamageContext(
-                    DamageType.FEROCITY,
-                    ctx.baseDamage(),
-                    0.0,
-                    ctx.additiveBonusPercent(),
-                    ctx.multiplicativeMultiplier(),
-                    ctx.canCrit(),
-                    false,
-                    ctx.targetDefense(),
-                    ctx.targetTrueDefense()
-            );
-            for (int i = 1; i <= result.ferocityExtraHits(); i++) {
-                FEROCITY_QUEUE.add(new QueuedFerocityHit(
-                        attacker.getUUID(),
-                        target.getUUID(),
-                        level,
-                        feroCtx,
-                        baseTick + i * 5L
-                ));
-            }
+            queueFerocityHits(attacker, target, level, effectiveCtx, result.ferocityExtraHits(), level.getServer().getTickCount());
         }
         return result;
+    }
+
+    public static void queueFerocityHits(
+            ServerPlayer attacker,
+            LivingEntity target,
+            ServerLevel level,
+            DamageContext ctx,
+            int extraHits,
+            long baseTick
+    ) {
+        if (extraHits <= 0) {
+            return;
+        }
+        DamageContext feroCtx = new DamageContext(
+                DamageType.FEROCITY,
+                ctx.baseDamage(),
+                0.0,
+                ctx.additiveBonusPercent(),
+                ctx.multiplicativeMultiplier(),
+                ctx.canCrit(),
+                false,
+                ctx.targetDefense(),
+                ctx.targetTrueDefense()
+        );
+        for (int i = 1; i <= extraHits; i++) {
+            FEROCITY_QUEUE.add(new QueuedFerocityHit(
+                    attacker.getUUID(),
+                    target.getUUID(),
+                    level,
+                    feroCtx,
+                    baseTick + i * 5L
+            ));
+        }
     }
 
     /**
