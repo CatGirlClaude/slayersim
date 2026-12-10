@@ -10,19 +10,15 @@ import java.util.function.Supplier;
 
 /**
  * Defines a block type on a protected SkyBlock island that players may selectively
- * break (either instantly or over a server-tracked duration) and optionally regenerate.
+ * break (either instantly or over a server-tracked duration) and replenish through
+ * customizable {@link BlockReplenishMetadata} stages.
  */
 public record BreakableBlockRule(
         String id,
         IslandId island,
         String subAreaId,
         Predicate<BlockState> matcher,
-        int breakTicks,
-        Supplier<BlockState> depletedState,
-        int respawnTicks,
-        List<BlockDrop> drops,
-        SkillType skillType,
-        double skillXp
+        BlockReplenishMetadata metadata
 ) {
 
     public record BlockDrop(String skyblockItemId, int minCount, int maxCount, double chance) {
@@ -39,9 +35,63 @@ public record BreakableBlockRule(
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(island, "island");
         Objects.requireNonNull(matcher, "matcher");
-        Objects.requireNonNull(depletedState, "depletedState");
-        drops = drops == null ? List.of() : List.copyOf(drops);
-        skillXp = Math.max(0.0, skillXp);
+        Objects.requireNonNull(metadata, "metadata");
+    }
+
+    /**
+     * Convenience constructor for single-stage breakable/replenishing rules.
+     */
+    public BreakableBlockRule(
+            String id,
+            IslandId island,
+            String subAreaId,
+            Predicate<BlockState> matcher,
+            int breakTicks,
+            Supplier<BlockState> depletedState,
+            int respawnTicks,
+            List<BlockDrop> drops,
+            SkillType skillType,
+            double skillXp
+    ) {
+        this(
+                id,
+                island,
+                subAreaId,
+                matcher,
+                BlockReplenishMetadata.singleStage(breakTicks, depletedState, respawnTicks, drops, skillType, skillXp)
+        );
+    }
+
+    public BreakableBlockRule withMetadata(BlockReplenishMetadata updated) {
+        return new BreakableBlockRule(id, island, subAreaId, matcher, updated);
+    }
+
+    public int breakTicks() {
+        return metadata.firstStage().breakTicks();
+    }
+
+    public Supplier<BlockState> depletedState() {
+        return metadata.firstStage().interimState();
+    }
+
+    public int respawnTicks() {
+        return metadata.firstStage().replenishTicks();
+    }
+
+    public List<BlockDrop> drops() {
+        return metadata.firstStage().drops();
+    }
+
+    public SkillType skillType() {
+        return metadata.firstStage().skillType();
+    }
+
+    public double skillXp() {
+        return metadata.firstStage().skillXp();
+    }
+
+    public boolean isInstantBreak() {
+        return metadata.firstStage().isInstantBreak();
     }
 
     public boolean matches(IslandId island, String activeSubAreaId, BlockState state) {
@@ -52,10 +102,6 @@ public record BreakableBlockRule(
             return false;
         }
         return matcher.test(state);
-    }
-
-    public boolean isInstantBreak() {
-        return breakTicks <= 0;
     }
 
     public static int computeEffectiveBreakTicks(int baseBreakTicks, float toolDestroySpeed) {

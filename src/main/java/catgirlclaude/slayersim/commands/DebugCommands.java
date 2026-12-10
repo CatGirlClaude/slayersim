@@ -21,6 +21,10 @@ import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ActionBarManager;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.world.BlockReplenishMetadata;
+import catgirlclaude.slayersim.world.BreakableBlockManager;
+import catgirlclaude.slayersim.world.BreakableBlockRule;
+import catgirlclaude.slayersim.world.IslandId;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -31,14 +35,24 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -93,6 +107,15 @@ public final class DebugCommands {
         }
         return SharedSuggestionProvider.suggest(ids, builder);
     };
+
+    private static final SuggestionProvider<CommandSourceStack> BREAKABLE_RULE_IDS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(
+                    BreakableBlockManager.getRules().stream().map(BreakableBlockRule::id),
+                    builder
+            );
+
+    private static final SuggestionProvider<CommandSourceStack> BLOCK_IDS = (ctx, builder) ->
+            SharedSuggestionProvider.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder);
 
     private DebugCommands() {
     }
@@ -239,6 +262,55 @@ public final class DebugCommands {
                                                 ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "category")
                                         )))))
+                .then(Commands.literal("block")
+                        .then(Commands.literal("list")
+                                .executes(ctx -> listBreakableRules(ctx.getSource())))
+                        .then(Commands.literal("inspect")
+                                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                        .executes(ctx -> inspectBlockReplenish(
+                                                ctx.getSource(),
+                                                BlockPosArgument.getBlockPos(ctx, "pos")
+                                        ))))
+                        .then(Commands.literal("setrule")
+                                .then(Commands.argument("ruleId", StringArgumentType.word())
+                                        .suggests(BREAKABLE_RULE_IDS)
+                                        .then(Commands.argument("stage", IntegerArgumentType.integer(0))
+                                                .then(Commands.argument("replenishSeconds", DoubleArgumentType.doubleArg(0.0))
+                                                        .executes(ctx -> updateRuleReplenish(
+                                                                ctx.getSource(),
+                                                                StringArgumentType.getString(ctx, "ruleId"),
+                                                                IntegerArgumentType.getInteger(ctx, "stage"),
+                                                                DoubleArgumentType.getDouble(ctx, "replenishSeconds"),
+                                                                null
+                                                        ))
+                                                        .then(Commands.argument("interimBlockId", IdentifierArgument.id())
+                                                                .suggests(BLOCK_IDS)
+                                                                .executes(ctx -> updateRuleReplenish(
+                                                                        ctx.getSource(),
+                                                                        StringArgumentType.getString(ctx, "ruleId"),
+                                                                        IntegerArgumentType.getInteger(ctx, "stage"),
+                                                                        DoubleArgumentType.getDouble(ctx, "replenishSeconds"),
+                                                                        IdentifierArgument.getId(ctx, "interimBlockId")
+                                                                )))))))
+                        .then(Commands.literal("tag")
+                                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                        .then(Commands.argument("replenishSeconds", DoubleArgumentType.doubleArg(0.0))
+                                                .then(Commands.argument("interimBlockId", IdentifierArgument.id())
+                                                        .suggests(BLOCK_IDS)
+                                                        .executes(ctx -> tagBlockReplenish(
+                                                                ctx.getSource(),
+                                                                BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                DoubleArgumentType.getDouble(ctx, "replenishSeconds"),
+                                                                IdentifierArgument.getId(ctx, "interimBlockId")
+                                                        ))))))
+                        .then(Commands.literal("untag")
+                                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                        .executes(ctx -> untagBlockReplenish(
+                                                ctx.getSource(),
+                                                BlockPosArgument.getBlockPos(ctx, "pos")
+                                        ))))
+                        .then(Commands.literal("reset")
+                                .executes(ctx -> resetBlockReplenish(ctx.getSource()))))
         );
     }
 
@@ -606,6 +678,194 @@ public final class DebugCommands {
                 "Set Bonus SkyBlock XP to %,d (Level %d, Total: %,d XP)",
                 profile.getBonusSkyblockXp(), newTotal / SkyblockLevelRewards.XP_PER_LEVEL, newTotal
         )).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int listBreakableRules(CommandSourceStack source) {
+        List<BreakableBlockRule> rules = BreakableBlockManager.getRules();
+        source.sendSuccess(() -> Component.literal("--- Breakable Block Rules (" + rules.size() + ") ---")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+        for (BreakableBlockRule rule : rules) {
+            String area = rule.subAreaId() != null ? rule.subAreaId() : "entire island";
+            source.sendSuccess(() -> Component.literal(
+                    rule.id() + " [" + rule.island().getId() + " / " + area + "]"
+            ).withStyle(ChatFormatting.YELLOW), false);
+            List<BlockReplenishMetadata.Stage> stages = rule.metadata().stages();
+            for (int i = 0; i < stages.size(); i++) {
+                BlockReplenishMetadata.Stage stage = stages.get(i);
+                Identifier interimId = BuiltInRegistries.BLOCK.getKey(stage.interimState().get().getBlock());
+                double seconds = stage.replenishTicks() / 20.0;
+                int stageIndex = i;
+                source.sendSuccess(() -> Component.literal(String.format(
+                        Locale.ROOT,
+                        "  stage %d: -> %s, replenish %.2fs (%dt, target=%s), breakTicks=%d",
+                        stageIndex, interimId, seconds, stage.replenishTicks(),
+                        stage.replenishTarget().name(), stage.breakTicks()
+                )).withStyle(ChatFormatting.GRAY), false);
+            }
+        }
+        return rules.size();
+    }
+
+    private static int inspectBlockReplenish(CommandSourceStack source, BlockPos pos) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = player.level();
+        IslandId island = IslandId.fromDimension(level.dimension());
+        if (island == null) {
+            source.sendFailure(Component.literal("Not on a SkyBlock island dimension."));
+            return 0;
+        }
+        BlockState state = level.getBlockState(pos);
+        Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Block at (%d, %d, %d) on %s: %s",
+                pos.getX(), pos.getY(), pos.getZ(), island.getId(), blockId
+        )).withStyle(ChatFormatting.GOLD), false);
+
+        BlockReplenishMetadata override = BreakableBlockManager.getBlockMetadata(island, pos);
+        if (override != null) {
+            source.sendSuccess(() -> Component.literal("  Per-block override: " + override.stageCount() + " stage(s)")
+                    .withStyle(ChatFormatting.AQUA), false);
+        }
+
+        BreakableBlockManager.ActiveReplenishState active = BreakableBlockManager.getActiveReplenishState(island, pos);
+        if (active != null) {
+            long now = source.getServer().getTickCount();
+            long remainingTicks = Math.max(0L, active.replenishAtTick() - now);
+            Identifier origId = BuiltInRegistries.BLOCK.getKey(active.originalState().getBlock());
+            source.sendSuccess(() -> Component.literal(String.format(
+                    Locale.ROOT,
+                    "  Active replenish: original=%s, stage=%d/%d, remaining=%.2fs (%dt)",
+                    origId, active.currentStage(), active.metadata().stageCount(), remainingTicks / 20.0, remainingTicks
+            )).withStyle(ChatFormatting.GREEN), false);
+        }
+
+        BreakableBlockManager.ResolvedBreakTarget target = BreakableBlockManager.resolveBreakTarget(island, pos, state);
+        if (target == null) {
+            source.sendSuccess(() -> Component.literal("  Break target: none (protected/terminal)")
+                    .withStyle(ChatFormatting.RED), false);
+        } else {
+            Identifier nextId = BuiltInRegistries.BLOCK.getKey(target.stage().interimState().get().getBlock());
+            String sourceLabel = target.sourceRuleId() != null ? target.sourceRuleId() : "active_chain";
+            source.sendSuccess(() -> Component.literal(String.format(
+                    Locale.ROOT,
+                    "  Next break (%s stage %d): -> %s, replenish=%.2fs (%dt, target=%s)",
+                    sourceLabel, target.stageIndex(), nextId,
+                    target.stage().replenishTicks() / 20.0, target.stage().replenishTicks(),
+                    target.stage().replenishTarget().name()
+            )).withStyle(ChatFormatting.YELLOW), false);
+        }
+        return 1;
+    }
+
+    private static int updateRuleReplenish(
+            CommandSourceStack source,
+            String ruleId,
+            int stageIndex,
+            double replenishSeconds,
+            Identifier interimBlockId
+    ) {
+        BreakableBlockRule rule = BreakableBlockManager.getRule(ruleId);
+        if (rule == null) {
+            source.sendFailure(Component.literal("Unknown breakable block rule: " + ruleId));
+            return 0;
+        }
+        BlockReplenishMetadata metadata = rule.metadata();
+        if (!metadata.hasStage(stageIndex)) {
+            source.sendFailure(Component.literal("Invalid stage " + stageIndex + " for rule '" + rule.id() + "' (0.." + (metadata.stageCount() - 1) + ")"));
+            return 0;
+        }
+        int ticks = (int) Math.max(0L, Math.round(replenishSeconds * 20.0));
+        BlockReplenishMetadata updated = metadata.withStageReplenishTicks(stageIndex, ticks);
+        if (interimBlockId != null) {
+            Optional<Block> blockOpt = BuiltInRegistries.BLOCK.getOptional(interimBlockId);
+            if (blockOpt.isEmpty()) {
+                source.sendFailure(Component.literal("Unknown block ID: " + interimBlockId));
+                return 0;
+            }
+            Block block = blockOpt.get();
+            updated = updated.withStageInterimState(stageIndex, block::defaultBlockState);
+        }
+        BreakableBlockManager.updateRuleMetadata(rule.id(), updated);
+        BlockReplenishMetadata.Stage updatedStage = updated.stage(stageIndex);
+        Identifier resolvedInterim = BuiltInRegistries.BLOCK.getKey(updatedStage.interimState().get().getBlock());
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Updated %s stage %d: interim=%s, replenish=%.2fs (%dt)",
+                rule.id(), stageIndex, resolvedInterim, ticks / 20.0, ticks
+        )).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int tagBlockReplenish(
+            CommandSourceStack source,
+            BlockPos pos,
+            double replenishSeconds,
+            Identifier interimBlockId
+    ) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = player.level();
+        IslandId island = IslandId.fromDimension(level.dimension());
+        if (island == null) {
+            source.sendFailure(Component.literal("Not on a SkyBlock island dimension."));
+            return 0;
+        }
+        Optional<Block> blockOpt = BuiltInRegistries.BLOCK.getOptional(interimBlockId);
+        if (blockOpt.isEmpty()) {
+            source.sendFailure(Component.literal("Unknown block ID: " + interimBlockId));
+            return 0;
+        }
+        Block interimBlock = blockOpt.get();
+        BlockState currentState = level.getBlockState(pos);
+        int breakTicks = currentState.getDestroySpeed(level, pos) == 0.0f ? 0 : 40;
+        int ticks = (int) Math.max(0L, Math.round(replenishSeconds * 20.0));
+        BlockReplenishMetadata metadata = BlockReplenishMetadata.singleStage(
+                breakTicks,
+                interimBlock::defaultBlockState,
+                ticks,
+                List.of(),
+                null,
+                0.0
+        );
+        BreakableBlockManager.setBlockMetadata(island, pos, metadata);
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Tagged (%d, %d, %d) on %s: -> %s, replenish=%.2fs (%dt)",
+                pos.getX(), pos.getY(), pos.getZ(), island.getId(), interimBlockId, ticks / 20.0, ticks
+        )).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int untagBlockReplenish(CommandSourceStack source, BlockPos pos) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        IslandId island = IslandId.fromDimension(player.level().dimension());
+        if (island == null) {
+            source.sendFailure(Component.literal("Not on a SkyBlock island dimension."));
+            return 0;
+        }
+        boolean removed = BreakableBlockManager.removeBlockMetadata(island, pos);
+        if (!removed) {
+            source.sendFailure(Component.literal(String.format(
+                    Locale.ROOT,
+                    "No per-block replenish metadata at (%d, %d, %d) on %s.",
+                    pos.getX(), pos.getY(), pos.getZ(), island.getId()
+            )));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.ROOT,
+                "Removed per-block replenish metadata at (%d, %d, %d) on %s.",
+                pos.getX(), pos.getY(), pos.getZ(), island.getId()
+        )).withStyle(ChatFormatting.YELLOW), false);
+        return 1;
+    }
+
+    private static int resetBlockReplenish(CommandSourceStack source) {
+        BreakableBlockManager.restoreAllAndClear(source.getServer());
+        BreakableBlockManager.resetDefaults();
+        source.sendSuccess(() -> Component.literal("Restored all depleted blocks and reset breakable block metadata to defaults.")
+                .withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
 }

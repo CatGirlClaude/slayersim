@@ -47,6 +47,8 @@ class IslandRegistryTest {
         assertEquals("Void Sepulture", IslandRegistry.getDisplayLocation(IslandId.THE_END, -571.5, 7.0, -317.5));
         assertEquals("Smoldering Tomb", IslandRegistry.getDisplayLocation(IslandId.CRIMSON_ISLE, -355.5, 59.0, -1013.5));
         assertEquals("Your Island", IslandRegistry.getDisplayLocation(IslandId.PRIVATE_ISLAND, 0.5, 13.5, -3.5));
+        assertEquals("Village", IslandRegistry.getDisplayLocation(IslandId.HUB, 0.5, 77.0, -2.5));
+        assertEquals("Coal Mine", IslandRegistry.getDisplayLocation(IslandId.HUB, -10.5, 70.0, -160.5));
         assertEquals("The End", IslandRegistry.getDisplayLocation(IslandId.THE_END, 500.0, 70.0, 500.0));
     }
 

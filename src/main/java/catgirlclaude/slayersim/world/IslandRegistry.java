@@ -65,6 +65,7 @@ public final class IslandRegistry {
 
         // Sub-area bounding boxes matching the 4 island maps
         registerSubArea(new SubArea("village", "Village", IslandId.HUB, -110, 0, -130, 80, 255, 40, 10, false));
+        registerSubArea(new SubArea("coal_mine", "Coal Mine", IslandId.HUB, -68, 50, -205, 32, 86, -131, 15, false));
         registerSubArea(new SubArea("your_island", "Your Island", IslandId.PRIVATE_ISLAND, -96, 0, -96, 95, 255, 95, 10, false));
         registerSubArea(new SubArea("dragons_nest", "Dragon's Nest", IslandId.THE_END, -760, 0, -350, -610, 60, -200, 10, false));
         registerSubArea(new SubArea("void_sepulture", "Void Sepulture", IslandId.THE_END, -630, 0, -390, -515, 55, -240, 10, false));
