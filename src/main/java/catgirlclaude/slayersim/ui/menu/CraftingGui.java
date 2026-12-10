@@ -27,6 +27,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
@@ -61,8 +62,10 @@ public final class CraftingGui {
     private static final int OUTPUT_SLOT = 23;
     private static final int[] QUICK_CRAFT_SLOTS = {16, 25, 34};
     private static final int MORE_QUICK_CRAFT_SLOT = 26;
+    private static final int PREV_PAGE_SLOT = 45;
     private static final int BACK_SLOT = 48;
     private static final int CLOSE_SLOT = 49;
+    private static final int NEXT_PAGE_SLOT = 53;
     private static final int[] STATUS_BAR_SLOTS = {45, 46, 47, 50, 51, 52, 53};
 
     private static final int[] QUICK_MENU_GRID_SLOTS = {
@@ -85,78 +88,10 @@ public final class CraftingGui {
 
     public static void openQuickCraftingMenu(ServerPlayer player, int page) {
         RecipeRegistry.loadDefaults();
-        SkyblockProfile profile = ProfileManager.getProfile(player);
-        Map<String, Integer> invCounts = RecipeMatcher.countInventoryItems(player.getInventory());
-        List<SkyblockRecipe> quickList = CarpentryManager.isQuickCraftingUnlocked(profile)
-                ? RecipeMatcher.findQuickCraftable(invCounts, profile)
-                : List.of();
-
-        int perPage = QUICK_MENU_GRID_SLOTS.length;
-        int totalPages = Math.max(1, (quickList.size() + perPage - 1) / perPage);
-        int clampedPage = Math.clamp(page, 0, totalPages - 1);
-
-        ServerGui gui = new ServerGui(6, Component.literal("Quick Crafting"));
-
-        if (!CarpentryManager.isQuickCraftingUnlocked(profile)) {
-            gui.setSlot(22, MenuIcons.button(
-                    Items.STAINED_GLASS_PANE.red(),
-                    "Quick Crafting Locked",
-                    ChatFormatting.RED,
-                    List.of(
-                            MenuIcons.plain("Reach Carpentry Level III to", ChatFormatting.GRAY),
-                            MenuIcons.plain("unlock Quick Crafting!", ChatFormatting.GRAY)
-                    )
-            ));
-        } else if (quickList.isEmpty()) {
-            gui.setSlot(22, MenuIcons.button(
-                    Items.BARRIER,
-                    "No Quick Crafts Available",
-                    ChatFormatting.RED,
-                    List.of(
-                            MenuIcons.plain("Gather materials in your inventory", ChatFormatting.GRAY),
-                            MenuIcons.plain("to see Quick Crafting options!", ChatFormatting.GRAY)
-                    )
-            ));
-        } else {
-            int start = clampedPage * perPage;
-            int end = Math.min(quickList.size(), start + perPage);
-            for (int i = start; i < end; i++) {
-                SkyblockRecipe recipe = quickList.get(i);
-                int slot = QUICK_MENU_GRID_SLOTS[i - start];
-                int maxCrafts = recipe.maxCraftsFromCounts(invCounts);
-                ItemStack icon = buildQuickCraftIcon(recipe, maxCrafts);
-                gui.setSlot(slot, icon, (p, s, action) -> {
-                    boolean shift = action == ServerGui.ClickAction.SHIFT_LEFT || action == ServerGui.ClickAction.SHIFT_RIGHT;
-                    int amount = shift ? maxCrafts : 1;
-                    if (executeQuickCraft(p, recipe, amount)) {
-                        openQuickCraftingMenu(p, clampedPage);
-                    }
-                });
-            }
-        }
-
-        if (clampedPage > 0) {
-            gui.setSlot(45, MenuIcons.button(
-                    Items.ARROW,
-                    "Previous Page",
-                    ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page " + clampedPage, ChatFormatting.YELLOW))
-            ), (p, s, a) -> openQuickCraftingMenu(p, clampedPage - 1));
-        }
-
-        MenuIcons.addNavigationRow(gui, 5, "Craft Item", CraftingGui::open);
-
-        if (clampedPage + 1 < totalPages) {
-            gui.setSlot(53, MenuIcons.button(
-                    Items.ARROW,
-                    "Next Page",
-                    ChatFormatting.GREEN,
-                    List.of(MenuIcons.plain("Page " + (clampedPage + 2), ChatFormatting.YELLOW))
-            ), (p, s, a) -> openQuickCraftingMenu(p, clampedPage + 1));
-        }
-
-        gui.fillEmpty(ServerGui.glassPaneFiller());
-        gui.open(player);
+        player.openMenu(new SimpleMenuProvider(
+                (containerId, playerInventory, p) -> new QuickCraftingMenu(containerId, playerInventory, player, page),
+                Component.literal("Quick Crafting")
+        ));
     }
 
     private static ItemStack buildQuickCraftIcon(SkyblockRecipe recipe, int maxCrafts) {
@@ -176,7 +111,69 @@ public final class CraftingGui {
         return RecipeBookGui.buildRecipePreviewStack(recipe, extra);
     }
 
-    private static boolean executeQuickCraft(ServerPlayer player, SkyblockRecipe recipe, int requestedCrafts) {
+    public static boolean canTakeOntoCursor(ItemStack carried, ItemStack produced) {
+        if (produced == null || produced.isEmpty()) {
+            return false;
+        }
+        if (carried == null || carried.isEmpty()) {
+            return true;
+        }
+        return ItemStack.isSameItemSameComponents(carried, produced)
+                && carried.getCount() + produced.getCount() <= carried.getMaxStackSize();
+    }
+
+    public static ItemStack mergeOntoCursor(ItemStack carried, ItemStack produced) {
+        if (carried == null || carried.isEmpty()) {
+            return produced.copy();
+        }
+        ItemStack merged = carried.copy();
+        merged.grow(produced.getCount());
+        return merged;
+    }
+
+    public static boolean isValidOutputSwapSlot(int button) {
+        return (Inventory.isHotbarSlot(button) && button != SkyblockMenuItem.HOTBAR_SLOT)
+                || button == Inventory.SLOT_OFFHAND;
+    }
+
+    public static boolean isOutputCraftInput(ContainerInput input) {
+        return input == ContainerInput.PICKUP
+                || input == ContainerInput.QUICK_MOVE
+                || input == ContainerInput.SWAP
+                || input == ContainerInput.THROW;
+    }
+
+    public static boolean isNavigationButtonInput(ContainerInput input) {
+        return input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE;
+    }
+
+    public static int clampQuickCraftCount(SkyblockRecipe recipe, int requestedCrafts, int maxPossible) {
+        if (recipe == null || maxPossible <= 0) {
+            return 0;
+        }
+        int crafts = Math.clamp(requestedCrafts, 1, maxPossible);
+        SkyblockItem outItem = recipe.resolveOutputItem();
+        if (outItem != null && !outItem.isStackable()) {
+            return 1;
+        }
+        if (outItem != null) {
+            int maxStack = outItem.createItemStack().getMaxStackSize();
+            int perCraftOut = Math.max(1, recipe.outputCount());
+            crafts = Math.min(crafts, Math.max(1, maxStack / perCraftOut));
+        }
+        return crafts;
+    }
+
+    private static boolean executeQuickCraft(
+            AbstractContainerMenu menu,
+            ServerPlayer player,
+            SkyblockRecipe recipe,
+            int button,
+            ContainerInput input
+    ) {
+        if (!isOutputCraftInput(input)) {
+            return false;
+        }
         SkyblockProfile profile = ProfileManager.getProfile(player);
         if (recipe == null || !CarpentryManager.isQuickCraftingUnlocked(profile) || !recipe.canCraftWith(profile)) {
             return false;
@@ -186,14 +183,27 @@ public final class CraftingGui {
         if (maxPossible <= 0) {
             return false;
         }
-        int crafts = Math.clamp(requestedCrafts, 1, maxPossible);
-        SkyblockItem outItem = recipe.resolveOutputItem();
-        if (outItem != null && !outItem.isStackable()) {
-            crafts = 1;
-        } else if (outItem != null) {
-            int maxStack = outItem.createItemStack().getMaxStackSize();
-            int perCraftOut = Math.max(1, recipe.outputCount());
-            crafts = Math.min(crafts, Math.max(1, maxStack / perCraftOut));
+        int requested = input == ContainerInput.QUICK_MOVE ? maxPossible : 1;
+        int crafts = clampQuickCraftCount(recipe, requested, maxPossible);
+        if (crafts <= 0) {
+            return false;
+        }
+
+        ItemStack out = RecipeMatcher.buildOutputStack(recipe, crafts, null);
+        if (out.isEmpty()) {
+            return false;
+        }
+        ItemLoreBuilder.syncRequirementLore(out, profile);
+
+        if (input == ContainerInput.PICKUP && !canTakeOntoCursor(menu.getCarried(), out)) {
+            return false;
+        }
+        if (input == ContainerInput.SWAP
+                && (!isValidOutputSwapSlot(button) || !player.getInventory().getItem(button).isEmpty())) {
+            return false;
+        }
+        if (input == ContainerInput.THROW && !menu.getCarried().isEmpty()) {
+            return false;
         }
 
         Map<String, Integer> required = new java.util.LinkedHashMap<>();
@@ -202,10 +212,20 @@ public final class CraftingGui {
         }
         RecipeMatcher.consumeFromInventory(player.getInventory(), required);
 
-        ItemStack out = RecipeMatcher.buildOutputStack(recipe, crafts, null);
-        if (!player.getInventory().add(out)) {
-            player.drop(out, false);
+        switch (input) {
+            case PICKUP -> menu.setCarried(mergeOntoCursor(menu.getCarried(), out));
+            case QUICK_MOVE -> {
+                if (!player.getInventory().add(out)) {
+                    player.drop(out, false);
+                }
+            }
+            case SWAP -> player.getInventory().setItem(button, out);
+            case THROW -> player.drop(out, true);
+            default -> {
+                return false;
+            }
         }
+
         CarpentryManager.awardCraftXp(player, recipe, crafts);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5f, 1.25f);
@@ -273,6 +293,7 @@ public final class CraftingGui {
         private final SimpleContainer gridContainer;
         private final List<SkyblockRecipe> quickCraftOptions = new ArrayList<>();
         private RecipeMatcher.MatchResult currentSkyblockMatch;
+        private ItemStack currentSkyblockPreview = ItemStack.EMPTY;
         private CraftingRecipe currentVanillaMatch;
         private CraftingInput currentVanillaInput;
         private ItemStack currentVanillaResult = ItemStack.EMPTY;
@@ -318,6 +339,14 @@ public final class CraftingGui {
         }
 
         @Override
+        public boolean canDragTo(Slot slot) {
+            if (slot.index >= 54) {
+                return slot.getContainerSlot() != SkyblockMenuItem.HOTBAR_SLOT;
+            }
+            return isGridSlot(slot.index);
+        }
+
+        @Override
         public void clicked(int slotId, int button, ContainerInput input, Player player) {
             if (suppressRefresh) {
                 return;
@@ -330,8 +359,16 @@ public final class CraftingGui {
             }
 
             if (slotId >= 0 && slotId < 54 && !isGridSlot(slotId)) {
-                handleUiSlotClick(slotId, input);
-                broadcastChanges();
+                if (input == ContainerInput.QUICK_CRAFT || input == ContainerInput.PICKUP_ALL) {
+                    if (owner.containerMenu == this) {
+                        broadcastChanges();
+                    }
+                    return;
+                }
+                handleUiSlotClick(slotId, button, input);
+                if (owner.containerMenu == this) {
+                    broadcastChanges();
+                }
                 return;
             }
 
@@ -398,32 +435,37 @@ public final class CraftingGui {
             super.removed(player);
         }
 
-        private void handleUiSlotClick(int slotId, ContainerInput input) {
+        private void handleUiSlotClick(int slotId, int button, ContainerInput input) {
             if (slotId == CLOSE_SLOT) {
-                owner.closeContainer();
+                if (isNavigationButtonInput(input)) {
+                    owner.closeContainer();
+                }
                 return;
             }
             if (slotId == BACK_SLOT) {
-                SkyblockMenuGui.open(owner);
+                if (isNavigationButtonInput(input)) {
+                    SkyblockMenuGui.open(owner);
+                }
                 return;
             }
             if (slotId == OUTPUT_SLOT) {
-                handleOutputClick(input == ContainerInput.QUICK_MOVE);
-                refreshUi();
+                if (isOutputCraftInput(input)) {
+                    handleOutputClick(button, input);
+                    refreshUi();
+                }
                 return;
             }
             if (slotId == MORE_QUICK_CRAFT_SLOT && quickCraftOptions.size() > 3
                     && CarpentryManager.isQuickCraftingUnlocked(ProfileManager.getProfile(owner))) {
-                openQuickCraftingMenu(owner, 0);
+                if (isNavigationButtonInput(input)) {
+                    openQuickCraftingMenu(owner, 0);
+                }
                 return;
             }
             for (int q = 0; q < QUICK_CRAFT_SLOTS.length; q++) {
                 if (slotId == QUICK_CRAFT_SLOTS[q] && q < quickCraftOptions.size()) {
                     SkyblockRecipe recipe = quickCraftOptions.get(q);
-                    int amount = input == ContainerInput.QUICK_MOVE
-                            ? recipe.maxCraftsFromCounts(RecipeMatcher.countInventoryItems(owner.getInventory()))
-                            : 1;
-                    if (executeQuickCraft(owner, recipe, amount)) {
+                    if (executeQuickCraft(this, owner, recipe, button, input)) {
                         refreshUi();
                     }
                     return;
@@ -431,7 +473,8 @@ public final class CraftingGui {
             }
         }
 
-        private void handleOutputClick(boolean shiftClick) {
+        private void handleOutputClick(int button, ContainerInput input) {
+            boolean shiftClick = input == ContainerInput.QUICK_MOVE;
             if (currentSkyblockMatch != null) {
                 SkyblockRecipe recipe = currentSkyblockMatch.recipe();
                 int crafts = shiftClick ? Math.max(1, currentSkyblockMatch.maxCraftsFromGrid()) : 1;
@@ -446,12 +489,19 @@ public final class CraftingGui {
                         crafts = Math.min(crafts, Math.max(1, maxStack / Math.max(1, recipe.outputCount())));
                     }
                 }
-                ItemStack produced = RecipeMatcher.buildOutputStack(recipe, crafts, currentSkyblockMatch.transferredData());
+                ItemStack produced;
+                if (crafts == 1 && !currentSkyblockPreview.isEmpty()) {
+                    produced = currentSkyblockPreview.copy();
+                } else {
+                    produced = RecipeMatcher.buildOutputStack(recipe, crafts, currentSkyblockMatch.transferredData());
+                    if (!produced.isEmpty()) {
+                        ItemLoreBuilder.syncRequirementLore(produced, ProfileManager.getProfile(owner));
+                    }
+                }
                 if (produced.isEmpty()) {
                     return;
                 }
-                ItemLoreBuilder.syncRequirementLore(produced, ProfileManager.getProfile(owner));
-                if (!deliverCraftedResult(produced, shiftClick)) {
+                if (!deliverOutput(produced, button, input)) {
                     return;
                 }
                 int[] consume = currentSkyblockMatch.slotConsumeCounts();
@@ -479,7 +529,7 @@ public final class CraftingGui {
                 int totalCount = Math.min(sample.getMaxStackSize(), sample.getCount() * maxVanillaCrafts);
                 int crafts = Math.max(1, totalCount / Math.max(1, sample.getCount()));
                 sample.setCount(sample.getCount() * crafts);
-                if (!deliverCraftedResult(sample, shiftClick)) {
+                if (!deliverOutput(sample, button, input)) {
                     return;
                 }
                 NonNullList<ItemStack> remaining = currentVanillaMatch.getRemainingItems(currentVanillaInput);
@@ -501,29 +551,42 @@ public final class CraftingGui {
             }
         }
 
-        private boolean deliverCraftedResult(ItemStack produced, boolean toInventory) {
-            if (toInventory) {
-                ItemStack remaining = produced.copy();
-                if (!owner.getInventory().add(remaining)) {
-                    if (remaining.getCount() == produced.getCount()) {
-                        return false;
+        private boolean deliverOutput(ItemStack produced, int button, ContainerInput input) {
+            return switch (input) {
+                case PICKUP -> {
+                    ItemStack carried = getCarried();
+                    if (!canTakeOntoCursor(carried, produced)) {
+                        yield false;
                     }
-                    owner.drop(remaining, false);
+                    setCarried(mergeOntoCursor(carried, produced));
+                    yield true;
                 }
-                return true;
-            }
-            ItemStack carried = getCarried();
-            if (carried.isEmpty()) {
-                setCarried(produced);
-                return true;
-            }
-            if (ItemStack.isSameItemSameComponents(carried, produced)
-                    && carried.getCount() + produced.getCount() <= carried.getMaxStackSize()) {
-                carried.grow(produced.getCount());
-                setCarried(carried);
-                return true;
-            }
-            return false;
+                case QUICK_MOVE -> {
+                    ItemStack remaining = produced.copy();
+                    if (!owner.getInventory().add(remaining)) {
+                        if (remaining.getCount() == produced.getCount()) {
+                            yield false;
+                        }
+                        owner.drop(remaining, false);
+                    }
+                    yield true;
+                }
+                case SWAP -> {
+                    if (!isValidOutputSwapSlot(button) || !owner.getInventory().getItem(button).isEmpty()) {
+                        yield false;
+                    }
+                    owner.getInventory().setItem(button, produced);
+                    yield true;
+                }
+                case THROW -> {
+                    if (!getCarried().isEmpty()) {
+                        yield false;
+                    }
+                    owner.drop(produced, true);
+                    yield true;
+                }
+                default -> false;
+            };
         }
 
         private int computeMaxVanillaCrafts() {
@@ -552,6 +615,7 @@ public final class CraftingGui {
                 }
 
                 currentSkyblockMatch = RecipeMatcher.matchGrid(grid9, profile);
+                currentSkyblockPreview = ItemStack.EMPTY;
                 currentVanillaMatch = null;
                 currentVanillaInput = null;
                 currentVanillaResult = ItemStack.EMPTY;
@@ -589,8 +653,13 @@ public final class CraftingGui {
 
                 boolean hasValidOutput = currentSkyblockMatch != null || !currentVanillaResult.isEmpty();
                 if (currentSkyblockMatch != null) {
-                    gridContainer.setItem(OUTPUT_SLOT, RecipeMatcher.buildOutputStack(
-                            currentSkyblockMatch.recipe(), 1, currentSkyblockMatch.transferredData()));
+                    ItemStack preview = RecipeMatcher.buildOutputStack(
+                            currentSkyblockMatch.recipe(), 1, currentSkyblockMatch.transferredData());
+                    if (!preview.isEmpty()) {
+                        ItemLoreBuilder.syncRequirementLore(preview, profile);
+                    }
+                    currentSkyblockPreview = preview.copy();
+                    gridContainer.setItem(OUTPUT_SLOT, preview);
                 } else if (!currentVanillaResult.isEmpty()) {
                     gridContainer.setItem(OUTPUT_SLOT, currentVanillaResult.copy());
                 } else {
@@ -758,6 +827,226 @@ public final class CraftingGui {
                 }
             }
             return false;
+        }
+    }
+
+    /**
+     * Custom 6x9 {@link ChestMenu} for the Quick Crafting sub-menu supporting picking up
+     * crafted outputs onto the player's cursor as well as Shift-Click, hotbar swap, and drop.
+     */
+    private static final class QuickCraftingMenu extends ChestMenu {
+
+        private final ServerPlayer owner;
+        private final SimpleContainer menuContainer;
+        private final List<SkyblockRecipe> quickCraftOptions = new ArrayList<>();
+        private int page;
+        private int totalPages = 1;
+        private boolean suppressRefresh;
+
+        private QuickCraftingMenu(int containerId, Inventory playerInventory, ServerPlayer owner, int initialPage) {
+            super(MenuType.GENERIC_9x6, containerId, playerInventory, new SimpleContainer(54), 6);
+            this.owner = owner;
+            this.menuContainer = (SimpleContainer) getContainer();
+            this.page = Math.max(0, initialPage);
+
+            for (int i = 0; i < 54; i++) {
+                Slot orig = this.slots.get(i);
+                Slot locked = new LockedSlot(orig.container, orig.getContainerSlot(), orig.x, orig.y);
+                locked.index = i;
+                this.slots.set(i, locked);
+            }
+            for (int i = 54; i < this.slots.size(); i++) {
+                Slot orig = this.slots.get(i);
+                if (orig.container == playerInventory && orig.getContainerSlot() == SkyblockMenuItem.HOTBAR_SLOT) {
+                    Slot locked = new LockedSlot(orig.container, orig.getContainerSlot(), orig.x, orig.y);
+                    locked.index = i;
+                    this.slots.set(i, locked);
+                }
+            }
+
+            refreshUi();
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return player.isAlive();
+        }
+
+        @Override
+        public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+            return slot.index >= 54 && slot.getContainerSlot() != SkyblockMenuItem.HOTBAR_SLOT;
+        }
+
+        @Override
+        public boolean canDragTo(Slot slot) {
+            return slot.index >= 54 && slot.getContainerSlot() != SkyblockMenuItem.HOTBAR_SLOT;
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public void clicked(int slotId, int button, ContainerInput input, Player player) {
+            if (suppressRefresh) {
+                return;
+            }
+            if (input == ContainerInput.CLONE) {
+                return;
+            }
+            if (input == ContainerInput.SWAP && button == SkyblockMenuItem.HOTBAR_SLOT) {
+                return;
+            }
+
+            if (slotId >= 0 && slotId < 54) {
+                if (input == ContainerInput.QUICK_CRAFT || input == ContainerInput.PICKUP_ALL) {
+                    if (owner.containerMenu == this) {
+                        broadcastChanges();
+                    }
+                    return;
+                }
+                handleUiSlotClick(slotId, button, input);
+                if (owner.containerMenu == this) {
+                    broadcastChanges();
+                }
+                return;
+            }
+
+            if (slotId >= 54 && slotId < this.slots.size()) {
+                Slot pSlot = this.slots.get(slotId);
+                if (pSlot.container == player.getInventory() && pSlot.getContainerSlot() == SkyblockMenuItem.HOTBAR_SLOT) {
+                    return;
+                }
+            }
+
+            super.clicked(slotId, button, input, player);
+            refreshUi();
+            broadcastChanges();
+        }
+
+        private void handleUiSlotClick(int slotId, int button, ContainerInput input) {
+            if (slotId == CLOSE_SLOT) {
+                if (isNavigationButtonInput(input)) {
+                    MenuIcons.playClickSound(owner);
+                    owner.closeContainer();
+                }
+                return;
+            }
+            if (slotId == BACK_SLOT) {
+                if (isNavigationButtonInput(input)) {
+                    MenuIcons.playClickSound(owner);
+                    CraftingGui.open(owner);
+                }
+                return;
+            }
+            if (slotId == PREV_PAGE_SLOT && page > 0) {
+                if (isNavigationButtonInput(input)) {
+                    MenuIcons.playClickSound(owner);
+                    page--;
+                    refreshUi();
+                }
+                return;
+            }
+            if (slotId == NEXT_PAGE_SLOT && page + 1 < totalPages) {
+                if (isNavigationButtonInput(input)) {
+                    MenuIcons.playClickSound(owner);
+                    page++;
+                    refreshUi();
+                }
+                return;
+            }
+            if (!isOutputCraftInput(input)) {
+                return;
+            }
+            int perPage = QUICK_MENU_GRID_SLOTS.length;
+            int start = page * perPage;
+            for (int i = 0; i < perPage; i++) {
+                if (slotId == QUICK_MENU_GRID_SLOTS[i]) {
+                    int recipeIndex = start + i;
+                    if (recipeIndex < quickCraftOptions.size()
+                            && executeQuickCraft(this, owner, quickCraftOptions.get(recipeIndex), button, input)) {
+                        refreshUi();
+                    }
+                    return;
+                }
+            }
+        }
+
+        private void refreshUi() {
+            suppressRefresh = true;
+            try {
+                SkyblockProfile profile = ProfileManager.getProfile(owner);
+                Map<String, Integer> invCounts = RecipeMatcher.countInventoryItems(owner.getInventory());
+                quickCraftOptions.clear();
+                boolean unlocked = CarpentryManager.isQuickCraftingUnlocked(profile);
+                if (unlocked) {
+                    quickCraftOptions.addAll(RecipeMatcher.findQuickCraftable(invCounts, profile));
+                }
+
+                int perPage = QUICK_MENU_GRID_SLOTS.length;
+                totalPages = Math.max(1, (quickCraftOptions.size() + perPage - 1) / perPage);
+                page = Math.clamp(page, 0, totalPages - 1);
+
+                ItemStack filler = ServerGui.glassPaneFiller();
+                for (int i = 0; i < 54; i++) {
+                    menuContainer.setItem(i, filler.copy());
+                }
+
+                if (!unlocked) {
+                    menuContainer.setItem(22, MenuIcons.button(
+                            Items.STAINED_GLASS_PANE.red(),
+                            "Quick Crafting Locked",
+                            ChatFormatting.RED,
+                            List.of(
+                                    MenuIcons.plain("Reach Carpentry Level III to", ChatFormatting.GRAY),
+                                    MenuIcons.plain("unlock Quick Crafting!", ChatFormatting.GRAY)
+                            )
+                    ));
+                } else if (quickCraftOptions.isEmpty()) {
+                    menuContainer.setItem(22, MenuIcons.button(
+                            Items.BARRIER,
+                            "No Quick Crafts Available",
+                            ChatFormatting.RED,
+                            List.of(
+                                    MenuIcons.plain("Gather materials in your inventory", ChatFormatting.GRAY),
+                                    MenuIcons.plain("to see Quick Crafting options!", ChatFormatting.GRAY)
+                            )
+                    ));
+                } else {
+                    int start = page * perPage;
+                    int end = Math.min(quickCraftOptions.size(), start + perPage);
+                    for (int i = start; i < end; i++) {
+                        SkyblockRecipe recipe = quickCraftOptions.get(i);
+                        int slot = QUICK_MENU_GRID_SLOTS[i - start];
+                        int maxCrafts = recipe.maxCraftsFromCounts(invCounts);
+                        menuContainer.setItem(slot, buildQuickCraftIcon(recipe, maxCrafts));
+                    }
+                }
+
+                if (page > 0) {
+                    menuContainer.setItem(PREV_PAGE_SLOT, MenuIcons.button(
+                            Items.ARROW,
+                            "Previous Page",
+                            ChatFormatting.GREEN,
+                            List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))
+                    ));
+                }
+
+                menuContainer.setItem(BACK_SLOT, MenuIcons.backButton("Craft Item"));
+                menuContainer.setItem(CLOSE_SLOT, MenuIcons.closeButton());
+
+                if (page + 1 < totalPages) {
+                    menuContainer.setItem(NEXT_PAGE_SLOT, MenuIcons.button(
+                            Items.ARROW,
+                            "Next Page",
+                            ChatFormatting.GREEN,
+                            List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))
+                    ));
+                }
+            } finally {
+                suppressRefresh = false;
+            }
         }
     }
 }
