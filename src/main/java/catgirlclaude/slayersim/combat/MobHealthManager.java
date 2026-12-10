@@ -52,7 +52,13 @@ public final class MobHealthManager {
      * @return {@code true} if the mob's SkyBlock HP dropped to 0 or below
      */
     public static boolean applyDamage(LivingEntity entity, double damage) {
+        if (entity == null || entity.isDeadOrDying() || !entity.isAlive()) {
+            return false;
+        }
         SkyblockMobState state = getOrCreateDefault(entity);
+        if (state.getCurrentHealth() <= 0.0) {
+            return false;
+        }
         state.setCurrentHealth(Math.max(0.0, state.getCurrentHealth() - Math.max(0.0, damage)));
         syncVisuals(entity, state);
         return state.getCurrentHealth() <= 0.0;
@@ -62,7 +68,7 @@ public final class MobHealthManager {
         double ratio = state.getMaxHealth() > 0.0
                 ? Math.clamp(state.getCurrentHealth() / state.getMaxHealth(), 0.0, 1.0)
                 : 0.0;
-        if (state.getCurrentHealth() > 0.0) {
+        if (state.getCurrentHealth() > 0.0 && !entity.isDeadOrDying() && entity.isAlive()) {
             float vanillaMax = entity.getMaxHealth();
             float visualHp = Math.max(1.0f, (float) (ratio * vanillaMax));
             entity.setHealth(Math.min(vanillaMax, visualHp));

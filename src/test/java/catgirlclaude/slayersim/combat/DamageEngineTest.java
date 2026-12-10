@@ -3,7 +3,11 @@ package catgirlclaude.slayersim.combat;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -114,5 +118,28 @@ class DamageEngineTest {
 
         // 1.8 attack speed constant eliminates 1.9+ swing cooldown
         assertTrue(PlayerVitals.COMBAT_1_8_ATTACK_SPEED >= 1024.0);
+    }
+
+    @Test
+    void deadTargetChecksRejectDeadDyingAndZeroHpMobs() {
+        assertTrue(DamageEngine.isTargetDead(null));
+        assertTrue(DamageEngine.isDeadTargetState(true, true, false, 0.0));
+        assertTrue(DamageEngine.isDeadTargetState(false, false, false, 0.0));
+        assertTrue(DamageEngine.isDeadTargetState(false, true, true, 0.0));
+        assertTrue(DamageEngine.isDeadTargetState(false, true, true, -5.0));
+
+        assertFalse(DamageEngine.isDeadTargetState(false, true, false, 0.0));
+        assertFalse(DamageEngine.isDeadTargetState(false, true, true, 1.0));
+    }
+
+    @Test
+    void playerCombatMixinTargetMethodsExistInMinecraft() throws NoSuchMethodException {
+        Method isSweepAttack = Player.class.getDeclaredMethod(
+                "isSweepAttack", boolean.class, boolean.class, boolean.class
+        );
+        assertEquals(boolean.class, isSweepAttack.getReturnType());
+
+        Method cannotAttack = Player.class.getDeclaredMethod("cannotAttack", Entity.class);
+        assertEquals(boolean.class, cannotAttack.getReturnType());
     }
 }

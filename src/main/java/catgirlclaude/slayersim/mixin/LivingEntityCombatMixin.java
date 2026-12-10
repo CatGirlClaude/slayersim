@@ -35,6 +35,10 @@ public abstract class LivingEntityCombatMixin {
         }
 
         LivingEntity self = (LivingEntity) (Object) this;
+        if (self.isDeadOrDying() || !self.isAlive()) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (NpcManager.isNpc(self)) {
             cir.setReturnValue(false);
             return;

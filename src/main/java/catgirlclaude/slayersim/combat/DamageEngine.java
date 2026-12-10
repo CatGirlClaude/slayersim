@@ -261,6 +261,28 @@ public final class DamageEngine {
     // Live Server Combat Gate
     // -------------------------------------------------------------------------
 
+    public static boolean isTargetDead(LivingEntity target) {
+        if (target == null) {
+            return true;
+        }
+        MobHealthManager.SkyblockMobState state = MobHealthManager.getState(target.getUUID());
+        return isDeadTargetState(
+                target.isDeadOrDying(),
+                target.isAlive(),
+                state != null,
+                state != null ? state.getCurrentHealth() : 0.0
+        );
+    }
+
+    static boolean isDeadTargetState(
+            boolean deadOrDying,
+            boolean alive,
+            boolean hasSkyblockState,
+            double skyblockCurrentHealth
+    ) {
+        return deadOrDying || !alive || (hasSkyblockState && skyblockCurrentHealth <= 0.0);
+    }
+
     /**
      * Handles a player melee hit intercepted from vanilla {@code LivingEntity.hurtServer}.
      */
@@ -272,7 +294,7 @@ public final class DamageEngine {
         if (ShortbowManager.isShortbow(attacker.getItemInHand(InteractionHand.MAIN_HAND))) {
             return false;
         }
-        if (!(target.level() instanceof ServerLevel level)) {
+        if (!(target.level() instanceof ServerLevel level) || isTargetDead(target)) {
             return false;
         }
         MobHealthManager.SkyblockMobState mobState = MobHealthManager.getOrCreateDefault(target);
@@ -317,6 +339,9 @@ public final class DamageEngine {
 
         mobState.setInvulnerableUntilTick(now + computeInvulnerabilityTicks(stats.get(Stat.BONUS_ATTACK_SPEED)));
         DamageResult result = applyPlayerHitToMob(attacker, target, level, stats, profile, mobState, ctx);
+        if (result == null) {
+            return false;
+        }
         if (heldDef != null && heldUsable) {
             ItemData data = heldDef.data();
             if (heldDef.item() instanceof WeaponItem weaponItem) {
@@ -350,7 +375,7 @@ public final class DamageEngine {
             double distanceBlocks,
             double damageScale
     ) {
-        if (!(target.level() instanceof ServerLevel level)) {
+        if (!(target.level() instanceof ServerLevel level) || isTargetDead(target)) {
             return null;
         }
         MobHealthManager.SkyblockMobState mobState = MobHealthManager.getOrCreateDefault(target);
@@ -397,6 +422,9 @@ public final class DamageEngine {
         );
 
         DamageResult result = applyPlayerHitToMob(shooter, target, level, effectiveStats, profile, mobState, ctx);
+        if (result == null) {
+            return null;
+        }
         level.playSound(
                 null,
                 shooter.getX(), shooter.getY(), shooter.getZ(),
@@ -451,6 +479,9 @@ public final class DamageEngine {
             MobHealthManager.SkyblockMobState mobState,
             DamageContext ctx
     ) {
+        if (isTargetDead(target)) {
+            return null;
+        }
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         DamageResult result = evaluate(stats, ctx, rng::nextDouble, rng::nextDouble);
 
@@ -582,7 +613,7 @@ public final class DamageEngine {
 
             ServerPlayer attacker = server.getPlayerList().getPlayer(hit.attackerId());
             Entity targetEntity = hit.level().getEntity(hit.targetId());
-            if (attacker == null || !(targetEntity instanceof LivingEntity target) || !target.isAlive()) {
+            if (attacker == null || !(targetEntity instanceof LivingEntity target) || isTargetDead(target)) {
                 continue;
             }
             MobHealthManager.SkyblockMobState mobState = MobHealthManager.getState(target.getUUID());

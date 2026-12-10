@@ -312,7 +312,8 @@ public final class ShortbowManager {
         }
         if (!(hitResult.getEntity() instanceof LivingEntity target)
                 || NpcManager.isNpc(target)
-                || target.getUUID().equals(meta.shooterId())) {
+                || target.getUUID().equals(meta.shooterId())
+                || DamageEngine.isTargetDead(target)) {
             return true;
         }
 
@@ -322,7 +323,10 @@ public final class ShortbowManager {
         }
 
         double distance = meta.spawnPos().distanceTo(target.position());
-        DamageEngine.handleBowHit(shooter, target, meta.bowDef(), meta.arrowType(), distance, meta.damageScale());
+        DamageResult primaryResult = DamageEngine.handleBowHit(shooter, target, meta.bowDef(), meta.arrowType(), distance, meta.damageScale());
+        if (primaryResult == null) {
+            return true;
+        }
         applyArrowPassive(shooter, target, level, meta, distance);
 
         // Juju Shortbow hits up to 3 mobs on impact (primary target + 2 nearby within 3 blocks)
@@ -357,7 +361,11 @@ public final class ShortbowManager {
             double distance
     ) {
         switch (meta.arrowType()) {
-            case ICY -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 0));
+            case ICY -> {
+                if (!DamageEngine.isTargetDead(target)) {
+                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 0));
+                }
+            }
             case EXPLOSIVE -> {
                 level.sendParticles(
                         ParticleTypes.EXPLOSION,
@@ -396,7 +404,7 @@ public final class ShortbowManager {
                         && e != shooter
                         && !(e instanceof Player)
                         && !NpcManager.isNpc(e)
-                        && e.isAlive()
+                        && !DamageEngine.isTargetDead(e)
                         && e.isAttackable()
         );
         candidates.sort(Comparator.comparingDouble(e -> e.distanceToSqr(primary)));

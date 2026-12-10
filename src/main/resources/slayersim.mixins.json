@@ -9,6 +9,7 @@
 		"IslandTickMixin",
 		"LivingEntityCombatMixin",
 		"MannequinAccessor",
+		"PlayerCombatMixin",
 		"PlayerInteractionPacketMixin",
 		"ResolvableProfileAccessor",
 		"ServerPlayerGameModeMixin",
