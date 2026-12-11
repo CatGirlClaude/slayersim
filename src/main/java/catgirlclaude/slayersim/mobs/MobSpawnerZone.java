@@ -100,6 +100,13 @@ public record MobSpawnerZone(
     }
 
     /**
+     * Returns the home restriction radius (in blocks) used to keep idle mobs near their spawner.
+     */
+    public int homeRadius() {
+        return Math.max(10, Math.max(halfExtentX, halfExtentZ) + 6);
+    }
+
+    /**
      * Computes the smallest server tick strictly greater than {@code now} that satisfies
      * {@code (t - phaseOffsetTicks) % intervalTicks == 0}.
      */

@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -211,6 +212,12 @@ public final class MobSpawnerManager {
                         spawnPos.getZ() + 0.5
                 );
                 if (spawned != null) {
+                    if (spawned instanceof Mob mob) {
+                        mob.setHomeTo(
+                                BlockPos.containing(zone.centerX(), zone.centerY(), zone.centerZ()),
+                                zone.homeRadius()
+                        );
+                    }
                     alive.add(spawned.getUUID());
                 }
             }
@@ -233,6 +240,12 @@ public final class MobSpawnerManager {
                 it.remove();
                 continue;
             }
+            if (e.getY() < zone.yMin() - 12.0 && !hasPlayerNearEntity(level, e)) {
+                MobHealthManager.remove(e.getUUID());
+                e.discard();
+                it.remove();
+                continue;
+            }
             double dx = e.getX() - zone.centerX();
             double dy = e.getY() - zone.centerY();
             double dz = e.getZ() - zone.centerZ();
@@ -240,6 +253,10 @@ public final class MobSpawnerManager {
                 MobHealthManager.remove(e.getUUID());
                 e.discard();
                 it.remove();
+                continue;
+            }
+            if (e instanceof Mob mob && mob.getTarget() == null && !mob.isWithinHome()) {
+                mob.getNavigation().moveTo(zone.centerX(), zone.centerY(), zone.centerZ(), 1.0);
             }
         }
     }

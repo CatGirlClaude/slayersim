@@ -100,6 +100,13 @@ class SkyblockMobTypeTest {
         assertEquals(100, bruiserNode.phaseOffsetTicks());
         assertEquals(100L, bruiserNode.nextAlignedWaveTick(80L));
         assertEquals(320L, bruiserNode.nextAlignedWaveTick(100L));
+
+        assertEquals(10, nestNode.homeRadius());
+        MobSpawnerZone sepultureShelf = MobSpawnerManager.getZonesByGroup("void_sepulture").getFirst();
+        assertEquals(
+                Math.max(sepultureShelf.halfExtentX(), sepultureShelf.halfExtentZ()) + 6,
+                sepultureShelf.homeRadius()
+        );
     }
 
     @Test
