@@ -45,6 +45,7 @@ class IslandRegistryTest {
     void resolvesSubAreasAndFallbackDisplayName() {
         assertEquals("Dragon's Nest", IslandRegistry.getDisplayLocation(IslandId.THE_END, -671.5, 9.0, -275.5));
         assertEquals("Void Sepulture", IslandRegistry.getDisplayLocation(IslandId.THE_END, -571.5, 7.0, -317.5));
+        assertEquals("Zealot Bruiser Hideout", IslandRegistry.getDisplayLocation(IslandId.THE_END, -570.5, 51.0, -239.5));
         assertEquals("Smoldering Tomb", IslandRegistry.getDisplayLocation(IslandId.CRIMSON_ISLE, -355.5, 59.0, -1013.5));
         assertEquals("Your Island", IslandRegistry.getDisplayLocation(IslandId.PRIVATE_ISLAND, 0.5, 13.5, -3.5));
         assertEquals("Village", IslandRegistry.getDisplayLocation(IslandId.HUB, 0.5, 77.0, -2.5));

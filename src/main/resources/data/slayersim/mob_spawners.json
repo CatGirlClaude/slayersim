@@ -1,0 +1,3082 @@
+{
+  "zones": [
+    {
+      "id": "nest_zealot_01",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -664.5,
+      "centerY": 10.0,
+      "centerZ": -311.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 7,
+      "yMax": 12,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_02",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -639.5,
+      "centerY": 7.0,
+      "centerZ": -304.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 6,
+      "yMax": 9,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_03",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -631.5,
+      "centerY": 7.0,
+      "centerZ": -230.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 5,
+      "yMax": 10,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_04",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -731.5,
+      "centerY": 6.0,
+      "centerZ": -295.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_05",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -713.5,
+      "centerY": 6.0,
+      "centerZ": -289.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_06",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -698.5,
+      "centerY": 6.0,
+      "centerZ": -320.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_07",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -646.5,
+      "centerY": 6.0,
+      "centerZ": -221.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_08",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -633.5,
+      "centerY": 6.0,
+      "centerZ": -259.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_09",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -630.5,
+      "centerY": 6.0,
+      "centerZ": -326.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_10",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -618.5,
+      "centerY": 6.0,
+      "centerZ": -312.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 9,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_11",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -730.5,
+      "centerY": 5.0,
+      "centerZ": -274.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_12",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -698.5,
+      "centerY": 5.0,
+      "centerZ": -263.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_13",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -684.5,
+      "centerY": 5.0,
+      "centerZ": -261.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_14",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -682.5,
+      "centerY": 5.0,
+      "centerZ": -291.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_15",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -647.5,
+      "centerY": 5.0,
+      "centerZ": -273.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_zealot_16",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "zealot",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -632.5,
+      "centerY": 5.0,
+      "centerZ": -276.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_seer_01",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "seer",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -715.5,
+      "centerY": 10.0,
+      "centerZ": -271.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 8,
+      "yMax": 13,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_seer_02",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "seer",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -731.5,
+      "centerY": 5.0,
+      "centerZ": -252.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_seer_03",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "seer",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -710.5,
+      "centerY": 5.0,
+      "centerZ": -249.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_seer_04",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "seer",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -691.5,
+      "centerY": 5.0,
+      "centerZ": -277.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_seer_05",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "seer",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -668.5,
+      "centerY": 5.0,
+      "centerZ": -247.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_seer_06",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "seer",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -652.5,
+      "centerY": 5.0,
+      "centerZ": -260.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_obs_defender_01",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "obsidian_defender",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -692.5,
+      "centerY": 8.0,
+      "centerZ": -220.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 6,
+      "yMax": 12,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_obs_defender_02",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "obsidian_defender",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -619.5,
+      "centerY": 8.0,
+      "centerZ": -246.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 6,
+      "yMax": 11,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_obs_defender_03",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "obsidian_defender",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -703.5,
+      "centerY": 6.0,
+      "centerZ": -231.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_obs_defender_04",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "obsidian_defender",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -649.5,
+      "centerY": 6.0,
+      "centerZ": -321.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_obs_defender_05",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "obsidian_defender",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -675.5,
+      "centerY": 5.0,
+      "centerZ": -330.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "nest_obs_defender_06",
+      "island": "the_end",
+      "group": "dragons_nest",
+      "mobPool": [
+        {
+          "mob": "obsidian_defender",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -667.5,
+      "centerY": 5.0,
+      "centerZ": -224.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_01",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -595.5,
+      "centerY": 79.0,
+      "centerZ": -191.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 76,
+      "yMax": 82,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_02",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -574.5,
+      "centerY": 72.0,
+      "centerZ": -200.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 69,
+      "yMax": 74,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_03",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -559.5,
+      "centerY": 63.0,
+      "centerZ": -219.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 60,
+      "yMax": 66,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_04",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -595.5,
+      "centerY": 56.0,
+      "centerZ": -216.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 53,
+      "yMax": 58,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_05",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -553.5,
+      "centerY": 56.0,
+      "centerZ": -237.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 54,
+      "yMax": 59,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_06",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -597.5,
+      "centerY": 55.0,
+      "centerZ": -200.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 54,
+      "yMax": 57,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_07",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -578.5,
+      "centerY": 54.0,
+      "centerZ": -214.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 51,
+      "yMax": 56,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_08",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -586.5,
+      "centerY": 52.0,
+      "centerZ": -232.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 50,
+      "yMax": 55,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_09",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -570.5,
+      "centerY": 51.0,
+      "centerZ": -239.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 50,
+      "yMax": 53,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_10",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -535.5,
+      "centerY": 50.0,
+      "centerZ": -248.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 45,
+      "yMax": 52,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_11",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -522.5,
+      "centerY": 42.0,
+      "centerZ": -267.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 39,
+      "yMax": 45,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_12",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -514.5,
+      "centerY": 40.0,
+      "centerZ": -249.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 38,
+      "yMax": 42,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_13",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -531.5,
+      "centerY": 39.0,
+      "centerZ": -222.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 41,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_14",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -525.5,
+      "centerY": 39.0,
+      "centerZ": -317.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 6,
+      "yMin": 37,
+      "yMax": 41,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_15",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -519.5,
+      "centerY": 39.0,
+      "centerZ": -234.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 40,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_16",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -515.5,
+      "centerY": 39.0,
+      "centerZ": -304.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 41,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_17",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -514.5,
+      "centerY": 39.0,
+      "centerZ": -263.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 41,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_18",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -529.5,
+      "centerY": 38.0,
+      "centerZ": -245.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 40,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_19",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -527.5,
+      "centerY": 38.0,
+      "centerZ": -293.5,
+      "halfExtentX": 6,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 41,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "bruiser_hideout_20",
+      "island": "the_end",
+      "group": "bruiser_hideout",
+      "mobPool": [
+        {
+          "mob": "zealot_bruiser",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -510.5,
+      "centerY": 38.0,
+      "centerZ": -278.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 37,
+      "yMax": 40,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_01",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -545.5,
+      "centerY": 102.0,
+      "centerZ": -283.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 100,
+      "yMax": 104,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_02",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -527.5,
+      "centerY": 102.0,
+      "centerZ": -256.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 100,
+      "yMax": 104,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_03",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -566.5,
+      "centerY": 101.0,
+      "centerZ": -261.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 98,
+      "yMax": 104,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_04",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -563.5,
+      "centerY": 101.0,
+      "centerZ": -280.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 98,
+      "yMax": 103,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_05",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -555.5,
+      "centerY": 100.0,
+      "centerZ": -291.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 98,
+      "yMax": 102,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_06",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -566.5,
+      "centerY": 99.0,
+      "centerZ": -245.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 97,
+      "yMax": 101,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_07",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -533.5,
+      "centerY": 99.0,
+      "centerZ": -243.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 97,
+      "yMax": 102,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_08",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -549.5,
+      "centerY": 97.0,
+      "centerZ": -246.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 94,
+      "yMax": 99,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_09",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -555.5,
+      "centerY": 96.0,
+      "centerZ": -313.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 94,
+      "yMax": 98,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_10",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -570.5,
+      "centerY": 95.0,
+      "centerZ": -292.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 92,
+      "yMax": 98,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_11",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -584.5,
+      "centerY": 94.0,
+      "centerZ": -249.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 91,
+      "yMax": 96,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_12",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -543.5,
+      "centerY": 92.0,
+      "centerZ": -314.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 90,
+      "yMax": 96,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_13",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -579.5,
+      "centerY": 88.0,
+      "centerZ": -303.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 85,
+      "yMax": 91,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_14",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -531.5,
+      "centerY": 87.0,
+      "centerZ": -305.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 83,
+      "yMax": 89,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_upper_15",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -576.5,
+      "centerY": 84.0,
+      "centerZ": -263.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 82,
+      "yMax": 86,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_01",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -571.5,
+      "centerY": 83.0,
+      "centerZ": -270.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 81,
+      "yMax": 84,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_02",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -572.5,
+      "centerY": 82.0,
+      "centerZ": -231.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 79,
+      "yMax": 83,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_03",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -575.5,
+      "centerY": 81.0,
+      "centerZ": -317.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 77,
+      "yMax": 83,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_04",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -520.5,
+      "centerY": 81.0,
+      "centerZ": -312.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 80,
+      "yMax": 83,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_05",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -572.5,
+      "centerY": 79.0,
+      "centerZ": -243.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 77,
+      "yMax": 81,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_06",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -571.5,
+      "centerY": 79.0,
+      "centerZ": -249.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 77,
+      "yMax": 81,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_07",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -551.5,
+      "centerY": 78.0,
+      "centerZ": -240.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 75,
+      "yMax": 80,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_08",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -586.5,
+      "centerY": 76.0,
+      "centerZ": -286.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 73,
+      "yMax": 78,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_09",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -513.5,
+      "centerY": 76.0,
+      "centerZ": -297.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 73,
+      "yMax": 79,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_10",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -572.5,
+      "centerY": 75.0,
+      "centerZ": -300.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 73,
+      "yMax": 77,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_11",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -555.5,
+      "centerY": 75.0,
+      "centerZ": -255.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 73,
+      "yMax": 77,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_12",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -535.5,
+      "centerY": 75.0,
+      "centerZ": -326.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 73,
+      "yMax": 77,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_13",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -539.5,
+      "centerY": 74.0,
+      "centerZ": -273.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 72,
+      "yMax": 76,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_14",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -567.5,
+      "centerY": 72.0,
+      "centerZ": -327.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 69,
+      "yMax": 75,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_15",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -559.5,
+      "centerY": 71.0,
+      "centerZ": -275.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 70,
+      "yMax": 73,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_16",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -543.5,
+      "centerY": 71.0,
+      "centerZ": -316.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 69,
+      "yMax": 73,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_17",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -533.5,
+      "centerY": 71.0,
+      "centerZ": -300.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 69,
+      "yMax": 73,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_18",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -526.5,
+      "centerY": 71.0,
+      "centerZ": -259.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 69,
+      "yMax": 73,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_19",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -513.5,
+      "centerY": 70.0,
+      "centerZ": -274.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 67,
+      "yMax": 72,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_20",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -537.5,
+      "centerY": 68.0,
+      "centerZ": -244.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 64,
+      "yMax": 70,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_mid_21",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_mid",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -522.5,
+      "centerY": 68.0,
+      "centerZ": -287.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 66,
+      "yMax": 70,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_01",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -536.5,
+      "centerY": 59.0,
+      "centerZ": -223.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 56,
+      "yMax": 62,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_02",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -543.5,
+      "centerY": 55.0,
+      "centerZ": -213.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 52,
+      "yMax": 57,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_03",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -555.5,
+      "centerY": 48.0,
+      "centerZ": -205.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 45,
+      "yMax": 51,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_04",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -566.5,
+      "centerY": 40.0,
+      "centerZ": -210.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 38,
+      "yMax": 42,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_05",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -571.5,
+      "centerY": 39.0,
+      "centerZ": -201.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 35,
+      "yMax": 41,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_06",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -581.5,
+      "centerY": 34.0,
+      "centerZ": -221.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 30,
+      "yMax": 36,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_07",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -592.5,
+      "centerY": 28.0,
+      "centerZ": -237.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 26,
+      "yMax": 30,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_08",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -583.5,
+      "centerY": 24.0,
+      "centerZ": -245.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 22,
+      "yMax": 27,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_09",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -564.5,
+      "centerY": 24.0,
+      "centerZ": -231.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 22,
+      "yMax": 28,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_10",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -553.5,
+      "centerY": 24.0,
+      "centerZ": -219.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 22,
+      "yMax": 26,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_11",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -529.5,
+      "centerY": 24.0,
+      "centerZ": -269.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 21,
+      "yMax": 26,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_12",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -563.5,
+      "centerY": 19.0,
+      "centerZ": -257.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 17,
+      "yMax": 21,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_13",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -558.5,
+      "centerY": 19.0,
+      "centerZ": -245.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 16,
+      "yMax": 21,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_14",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -553.5,
+      "centerY": 19.0,
+      "centerZ": -257.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 17,
+      "yMax": 20,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_15",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -546.5,
+      "centerY": 19.0,
+      "centerZ": -260.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 16,
+      "yMax": 22,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_16",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -565.5,
+      "centerY": 17.0,
+      "centerZ": -274.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 14,
+      "yMax": 20,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_17",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -527.5,
+      "centerY": 17.0,
+      "centerZ": -286.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 15,
+      "yMax": 20,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_18",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -519.5,
+      "centerY": 17.0,
+      "centerZ": -303.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 14,
+      "yMax": 19,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_19",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -541.5,
+      "centerY": 16.0,
+      "centerZ": -249.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 14,
+      "yMax": 18,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_20",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -529.5,
+      "centerY": 13.0,
+      "centerZ": -304.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 11,
+      "yMax": 14,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_21",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -521.5,
+      "centerY": 13.0,
+      "centerZ": -316.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 12,
+      "yMax": 16,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_22",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -552.5,
+      "centerY": 10.0,
+      "centerZ": -267.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 8,
+      "yMax": 11,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_23",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -560.5,
+      "centerY": 9.0,
+      "centerZ": -301.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 6,
+      "yMax": 11,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_24",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -551.5,
+      "centerY": 9.0,
+      "centerZ": -287.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 6,
+      "yMax": 12,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_25",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -539.5,
+      "centerY": 9.0,
+      "centerZ": -271.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 6,
+      "yMax": 11,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_26",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -547.5,
+      "centerY": 6.0,
+      "centerZ": -309.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 4,
+      "yMax": 7,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_27",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -533.5,
+      "centerY": 6.0,
+      "centerZ": -276.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 5,
+      "yMax": 8,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "end_lower_28",
+      "island": "the_end",
+      "group": "outer_end",
+      "mobPool": [
+        {
+          "mob": "enderman_lower",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -533.5,
+      "centerY": 5.0,
+      "centerZ": -259.5,
+      "halfExtentX": 4,
+      "halfExtentZ": 4,
+      "yMin": 3,
+      "yMax": 6,
+      "maxAlive": 1,
+      "maxPerWave": 1,
+      "intervalTicks": 220,
+      "phaseOffsetTicks": 100,
+      "activationRange": 96.0,
+      "leashRange": 48.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_bottom_west",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -594.5,
+      "centerY": 11.0,
+      "centerZ": -345.5,
+      "halfExtentX": 24,
+      "halfExtentZ": 19,
+      "yMin": 9,
+      "yMax": 15,
+      "maxAlive": 8,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_bottom_south",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -584.5,
+      "centerY": 10.0,
+      "centerZ": -304.5,
+      "halfExtentX": 10,
+      "halfExtentZ": 10,
+      "yMin": 9,
+      "yMax": 13,
+      "maxAlive": 4,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_mid_east",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -545.5,
+      "centerY": 21.0,
+      "centerZ": -317.5,
+      "halfExtentX": 12,
+      "halfExtentZ": 19,
+      "yMin": 18,
+      "yMax": 24,
+      "maxAlive": 4,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_mid_west",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -588.5,
+      "centerY": 27.0,
+      "centerZ": -331.5,
+      "halfExtentX": 11,
+      "halfExtentZ": 10,
+      "yMin": 25,
+      "yMax": 29,
+      "maxAlive": 4,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_mid_north",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -556.5,
+      "centerY": 31.0,
+      "centerZ": -349.5,
+      "halfExtentX": 10,
+      "halfExtentZ": 9,
+      "yMin": 30,
+      "yMax": 33,
+      "maxAlive": 3,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_upper_south",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -567.5,
+      "centerY": 42.0,
+      "centerZ": -309.5,
+      "halfExtentX": 21,
+      "halfExtentZ": 11,
+      "yMin": 40,
+      "yMax": 44,
+      "maxAlive": 6,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "sepulture_top_floor",
+      "island": "the_end",
+      "group": "void_sepulture",
+      "mobPool": [
+        {
+          "mob": "voidling_fanatic",
+          "weight": 87.5
+        },
+        {
+          "mob": "voidling_extremist",
+          "weight": 12.5
+        }
+      ],
+      "centerX": -575.5,
+      "centerY": 52.0,
+      "centerZ": -348.5,
+      "halfExtentX": 22,
+      "halfExtentZ": 17,
+      "yMin": 50,
+      "yMax": 54,
+      "maxAlive": 8,
+      "maxPerWave": 2,
+      "intervalTicks": 80,
+      "phaseOffsetTicks": 0,
+      "activationRange": 96.0,
+      "leashRange": 64.0,
+      "placeholder": false
+    },
+    {
+      "id": "crimson_blazes",
+      "island": "crimson_isle",
+      "group": "crimson_isle",
+      "mobPool": [
+        {
+          "mob": "blaze",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -360.5,
+      "centerY": 80.0,
+      "centerZ": -520.5,
+      "halfExtentX": 16,
+      "halfExtentZ": 16,
+      "yMin": 76,
+      "yMax": 84,
+      "maxAlive": 5,
+      "maxPerWave": 1,
+      "intervalTicks": 120,
+      "phaseOffsetTicks": 0,
+      "activationRange": 64.0,
+      "leashRange": 56.0,
+      "placeholder": false
+    },
+    {
+      "id": "tomb_smoldering",
+      "island": "crimson_isle",
+      "group": "crimson_isle",
+      "mobPool": [
+        {
+          "mob": "smoldering_blaze",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -355.5,
+      "centerY": 59.0,
+      "centerZ": -1013.5,
+      "halfExtentX": 16,
+      "halfExtentZ": 16,
+      "yMin": 55,
+      "yMax": 63,
+      "maxAlive": 5,
+      "maxPerWave": 1,
+      "intervalTicks": 120,
+      "phaseOffsetTicks": 0,
+      "activationRange": 64.0,
+      "leashRange": 56.0,
+      "placeholder": false
+    },
+    {
+      "id": "tomb_millenia",
+      "island": "crimson_isle",
+      "group": "crimson_isle",
+      "mobPool": [
+        {
+          "mob": "millenia_aged_blaze",
+          "weight": 1.0
+        }
+      ],
+      "centerX": -340.5,
+      "centerY": 59.0,
+      "centerZ": -1030.5,
+      "halfExtentX": 12,
+      "halfExtentZ": 12,
+      "yMin": 55,
+      "yMax": 63,
+      "maxAlive": 2,
+      "maxPerWave": 1,
+      "intervalTicks": 200,
+      "phaseOffsetTicks": 0,
+      "activationRange": 64.0,
+      "leashRange": 56.0,
+      "placeholder": false
+    }
+  ]
+}

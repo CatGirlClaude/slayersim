@@ -1,12 +1,15 @@
 package catgirlclaude.slayersim.mobs;
 
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.world.IslandId;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,8 +42,64 @@ class SkyblockMobTypeTest {
 
     @Test
     void registersFinalizedIslandSpawnerZones() {
-        assertFalse(MobSpawnerManager.getZones().isEmpty());
-        assertTrue(MobSpawnerManager.getZones().stream().noneMatch(MobSpawnerZone::placeholder));
+        var zones = MobSpawnerManager.getZones();
+        assertEquals(122, zones.size());
+        assertTrue(zones.stream().noneMatch(MobSpawnerZone::placeholder));
+
+        List<MobSpawnerZone> endZones = zones.stream()
+                .filter(z -> z.island() == IslandId.THE_END)
+                .toList();
+        assertEquals(119, endZones.size());
+        assertEquals(149, endZones.stream().mapToInt(MobSpawnerZone::maxAlive).sum());
+
+        List<MobSpawnerZone> crimsonZones = zones.stream()
+                .filter(z -> z.island() == IslandId.CRIMSON_ISLE)
+                .toList();
+        assertEquals(3, crimsonZones.size());
+        assertEquals(12, crimsonZones.stream().mapToInt(MobSpawnerZone::maxAlive).sum());
+
+        List<MobSpawnerZone> nestZones = MobSpawnerManager.getZonesByGroup("dragons_nest");
+        assertEquals(28, nestZones.size());
+        Map<SkyblockMobType, Long> nestByMob = nestZones.stream()
+                .collect(Collectors.groupingBy(MobSpawnerZone::mobType, Collectors.counting()));
+        assertEquals(16L, nestByMob.get(SkyblockMobType.ZEALOT));
+        assertEquals(6L, nestByMob.get(SkyblockMobType.SEER));
+        assertEquals(6L, nestByMob.get(SkyblockMobType.OBSIDIAN_DEFENDER));
+
+        List<MobSpawnerZone> bruiserZones = MobSpawnerManager.getZonesByGroup("bruiser_hideout");
+        assertEquals(20, bruiserZones.size());
+        assertTrue(bruiserZones.stream().allMatch(z -> z.mobType() == SkyblockMobType.ZEALOT_BRUISER));
+
+        List<MobSpawnerZone> outerZones = MobSpawnerManager.getZonesByGroup("outer_end");
+        assertEquals(64, outerZones.size());
+        Map<SkyblockMobType, Long> outerByMob = outerZones.stream()
+                .collect(Collectors.groupingBy(MobSpawnerZone::mobType, Collectors.counting()));
+        assertEquals(15L, outerByMob.get(SkyblockMobType.ENDERMAN));
+        assertEquals(21L, outerByMob.get(SkyblockMobType.ENDERMAN_MID));
+        assertEquals(28L, outerByMob.get(SkyblockMobType.ENDERMAN_LOWER));
+
+        List<MobSpawnerZone> sepultureZones = MobSpawnerManager.getZonesByGroup("void_sepulture");
+        assertEquals(7, sepultureZones.size());
+        assertEquals(37, sepultureZones.stream().mapToInt(MobSpawnerZone::maxAlive).sum());
+        for (MobSpawnerZone shelf : sepultureZones) {
+            assertEquals(SkyblockMobType.VOIDLING_FANATIC, shelf.pickMobType(() -> 0.0));
+            assertEquals(SkyblockMobType.VOIDLING_EXTREMIST, shelf.pickMobType(() -> 0.95));
+        }
+    }
+
+    @Test
+    void alignsWaveTimersWithPhaseOffsets() {
+        MobSpawnerZone nestNode = MobSpawnerManager.getZonesByGroup("dragons_nest").getFirst();
+        assertEquals(220, nestNode.intervalTicks());
+        assertEquals(0, nestNode.phaseOffsetTicks());
+        assertEquals(220L, nestNode.nextAlignedWaveTick(100L));
+        assertEquals(440L, nestNode.nextAlignedWaveTick(220L));
+
+        MobSpawnerZone bruiserNode = MobSpawnerManager.getZonesByGroup("bruiser_hideout").getFirst();
+        assertEquals(220, bruiserNode.intervalTicks());
+        assertEquals(100, bruiserNode.phaseOffsetTicks());
+        assertEquals(100L, bruiserNode.nextAlignedWaveTick(80L));
+        assertEquals(320L, bruiserNode.nextAlignedWaveTick(100L));
     }
 
     @Test

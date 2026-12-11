@@ -68,7 +68,10 @@ public final class IslandRegistry {
         registerSubArea(new SubArea("coal_mine", "Coal Mine", IslandId.HUB, -68, 50, -205, 32, 86, -131, 15, false));
         registerSubArea(new SubArea("your_island", "Your Island", IslandId.PRIVATE_ISLAND, -96, 0, -96, 95, 255, 95, 10, false));
         registerSubArea(new SubArea("dragons_nest", "Dragon's Nest", IslandId.THE_END, -760, 0, -350, -610, 60, -200, 10, false));
-        registerSubArea(new SubArea("void_sepulture", "Void Sepulture", IslandId.THE_END, -630, 0, -390, -515, 55, -240, 10, false));
+        registerSubArea(new SubArea("void_sepulture", "Void Sepulture", IslandId.THE_END, -625, 0, -375, -530, 58, -292, 15, false));
+        registerSubArea(new SubArea("bruiser_hideout_main", "Zealot Bruiser Hideout", IslandId.THE_END, -605, 35, -291, -502, 60, -190, 12, false));
+        registerSubArea(new SubArea("bruiser_hideout_north", "Zealot Bruiser Hideout", IslandId.THE_END, -534, 35, -326, -502, 44, -290, 16, false));
+        registerSubArea(new SubArea("bruiser_hideout_upper", "Zealot Bruiser Hideout", IslandId.THE_END, -605, 60, -226, -552, 84, -184, 12, false));
         registerSubArea(new SubArea("stronghold", "Stronghold", IslandId.CRIMSON_ISLE, -460, 60, -680, -260, 160, -470, 5, false));
         registerSubArea(new SubArea("smoldering_tomb", "Smoldering Tomb", IslandId.CRIMSON_ISLE, -460, 30, -1120, -260, 120, -910, 10, false));
         registerSubArea(new SubArea("scarleton", "Scarleton", IslandId.CRIMSON_ISLE, -170, 50, -920, 40, 180, -650, 10, false));

@@ -5,11 +5,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -17,25 +25,42 @@ import java.util.function.DoubleSupplier;
  * Defense, Damage, Combat XP rewards, and drop tables.
  */
 public enum SkyblockMobType {
-    ENDERMAN("enderman", "Enderman", 42, 4_500.0, 0.0, 500.0, 28.0, List.of(
+    ENDERMAN("enderman", "Enderman", 45, 4_500.0, 0.0, 500.0, 28.0, List.of(
             new MobDrop("ENDER_PEARL", 1, 2, 1.0, false, false),
             new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.01, true, false)
     )),
-    ZEALOT("zealot", "Zealot", 55, 13_000.0, 0.0, 1_250.0, 40.0, List.of(
+    ENDERMAN_MID("enderman_mid", "Enderman", 51, 6_000.0, 0.0, 600.0, 32.0, List.of(
+            new MobDrop("ENDER_PEARL", 1, 2, 1.0, false, false),
+            new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.01, true, false)
+    )),
+    ENDERMAN_LOWER("enderman_lower", "Enderman", 59, 9_000.0, 0.0, 700.0, 36.0, List.of(
+            new MobDrop("ENDER_PEARL", 1, 3, 1.0, false, false),
+            new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.015, true, false)
+    )),
+    SEER("seer", "Seer", 55, 9_500.0, 0.0, 500.0, 40.0, List.of(
+            new MobDrop("BONE", 1, 2, 1.0, false, false),
+            new MobDrop("ARROW", 1, 3, 1.0, false, false),
+            new MobDrop("ENCHANTED_BONE", 1, 1, 0.01, true, false)
+    )),
+    OBSIDIAN_DEFENDER("obsidian_defender", "Obsidian Defender", 44, 10_000.0, 0.0, 200.0, 40.0, List.of(
+            new MobDrop("OBSIDIAN", 1, 3, 1.0, false, false),
+            new MobDrop("ENCHANTED_OBSIDIAN", 1, 1, 0.01, true, false)
+    )),
+    ZEALOT("zealot", "Zealot", 73, 13_000.0, 0.0, 1_250.0, 40.0, List.of(
             new MobDrop("ENDER_PEARL", 2, 3, 1.0, false, false),
             new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.02, true, false),
             new MobDrop("SUMMONING_EYE", 1, 1, 1.0 / 420.0, true, true)
     )),
-    ZEALOT_BRUISER("zealot_bruiser", "Zealot Bruiser", 100, 65_000.0, 0.0, 2_200.0, 65.0, List.of(
+    ZEALOT_BRUISER("zealot_bruiser", "Zealot Bruiser", 115, 65_000.0, 0.0, 2_200.0, 78.0, List.of(
             new MobDrop("ENDER_PEARL", 3, 5, 1.0, false, false),
             new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.04, true, false),
             new MobDrop("SUMMONING_EYE", 1, 1, 1.0 / 380.0, true, true)
     )),
-    VOIDLING_FANATIC("voidling_fanatic", "Voidling Fanatic", 85, 750_000.0, 0.0, 3_500.0, 110.0, List.of(
+    VOIDLING_FANATIC("voidling_fanatic", "Voidling Fanatic", 183, 750_000.0, 0.0, 3_500.0, 110.0, List.of(
             new MobDrop("ENDER_PEARL", 4, 5, 1.0, false, false),
             new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.01, true, false)
     )),
-    VOIDLING_EXTREMIST("voidling_extremist", "Voidling Extremist", 100, 8_000_000.0, 0.0, 7_500.0, 220.0, List.of(
+    VOIDLING_EXTREMIST("voidling_extremist", "Voidling Extremist", 305, 8_000_000.0, 0.0, 7_500.0, 750.0, List.of(
             new MobDrop("ENDER_PEARL", 32, 32, 1.0, false, false),
             new MobDrop("ENCHANTED_ENDER_PEARL", 1, 1, 0.16, false, false),
             new MobDrop("SUMMONING_EYE", 1, 1, 0.0004, true, true)
@@ -168,9 +193,22 @@ public enum SkyblockMobType {
      */
     public EntityType<? extends LivingEntity> getEntityType() {
         return switch (this) {
-            case ENDERMAN, ZEALOT, ZEALOT_BRUISER, VOIDLING_FANATIC, VOIDLING_EXTREMIST -> EntityTypes.ENDERMAN;
+            case ENDERMAN, ENDERMAN_MID, ENDERMAN_LOWER, ZEALOT, ZEALOT_BRUISER, VOIDLING_FANATIC, VOIDLING_EXTREMIST ->
+                    EntityTypes.ENDERMAN;
+            case SEER -> EntityTypes.SKELETON;
             case BLAZE, SMOLDERING_BLAZE, MILLENIA_AGED_BLAZE -> EntityTypes.BLAZE;
-            case WITHER_SPECTRE -> EntityTypes.WITHER_SKELETON;
+            case OBSIDIAN_DEFENDER, WITHER_SPECTRE -> EntityTypes.WITHER_SKELETON;
+        };
+    }
+
+    /**
+     * Vertical air-block clearance required above the spawn foot block to avoid ceiling suffocation.
+     */
+    public int getRequiredHeadroomBlocks() {
+        return switch (this) {
+            case ENDERMAN, ENDERMAN_MID, ENDERMAN_LOWER, ZEALOT, ZEALOT_BRUISER,
+                    VOIDLING_FANATIC, VOIDLING_EXTREMIST, OBSIDIAN_DEFENDER, WITHER_SPECTRE -> 3;
+            case SEER, BLAZE, SMOLDERING_BLAZE, MILLENIA_AGED_BLAZE -> 2;
         };
     }
 
@@ -183,6 +221,7 @@ public enum SkyblockMobType {
         if (entity instanceof Mob mob) {
             mob.setPersistenceRequired();
         }
+        applySpawnLoadout(entity);
         MobHealthManager.SkyblockMobState state = new MobHealthManager.SkyblockMobState(
                 displayName,
                 levelValue(),
@@ -200,6 +239,40 @@ public enum SkyblockMobType {
             return null;
         }
         return entity;
+    }
+
+    private void applySpawnLoadout(LivingEntity entity) {
+        switch (this) {
+            case SEER -> {
+                entity.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+                if (entity instanceof Mob mob) {
+                    mob.setDropChance(EquipmentSlot.MAINHAND, 0.0f);
+                }
+            }
+            case OBSIDIAN_DEFENDER -> {
+                entity.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.OBSIDIAN));
+                entity.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+                if (entity instanceof Mob mob) {
+                    mob.setDropChance(EquipmentSlot.HEAD, 0.0f);
+                    mob.setDropChance(EquipmentSlot.CHEST, 0.0f);
+                }
+                AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (speed != null) {
+                    speed.setBaseValue(0.34);
+                }
+                AttributeInstance kbResist = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+                if (kbResist != null) {
+                    kbResist.setBaseValue(1.0);
+                }
+            }
+            case ZEALOT, ZEALOT_BRUISER -> {
+                if (entity instanceof EnderMan enderman && ThreadLocalRandom.current().nextDouble() < 0.03) {
+                    enderman.setCarriedBlock(Blocks.ENDER_CHEST.defaultBlockState());
+                }
+            }
+            default -> {
+            }
+        }
     }
 
     private int levelValue() {
