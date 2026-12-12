@@ -1,0 +1,235 @@
+package catgirlclaude.slayersim.pets;
+
+import catgirlclaude.slayersim.data.PetStorage;
+import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.ItemData;
+import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.items.Upgrade;
+import catgirlclaude.slayersim.stats.Stat;
+import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.stats.StatModifier;
+import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.world.IslandId;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Pure pet stat, rarity, and {@link StatPipeline} contribution calculator.
+ */
+public final class PetStatCalculator {
+
+    private static final Set<Stat> COMBAT_STATS = EnumSet.of(
+            Stat.HEALTH, Stat.DEFENSE, Stat.TRUE_DEFENSE, Stat.STRENGTH,
+            Stat.CRIT_CHANCE, Stat.CRIT_DAMAGE, Stat.BONUS_ATTACK_SPEED,
+            Stat.FEROCITY, Stat.INTELLIGENCE, Stat.ABILITY_DAMAGE,
+            Stat.SPEED, Stat.MAGIC_FIND, Stat.DAMAGE
+    );
+
+    private PetStatCalculator() {
+    }
+
+    public static Rarity computeEffectiveRarity(PetStorage.PetRecord record) {
+        if (record == null) {
+            return Rarity.COMMON;
+        }
+        Rarity base = Rarity.fromName(record.rarity());
+        if (base == null) {
+            base = Rarity.COMMON;
+        }
+        PetItemType held = record.heldItemId().map(PetItemRegistry::get).orElse(null);
+        if (held != null && held.isTierBoost() && base.ordinal() < Rarity.LEGENDARY.ordinal()) {
+            return base.next();
+        }
+        return base;
+    }
+
+    public static int computeGoldCollectionDigits(long goldCollection) {
+        if (goldCollection <= 0L) {
+            return 0;
+        }
+        long capped = Math.min(goldCollection, 100_000_000L);
+        return Long.toString(capped).length();
+    }
+
+    public static StatBlock computePetStats(PetStorage.PetRecord record, SkyblockProfile profile) {
+        if (record == null) {
+            return StatBlock.empty();
+        }
+        PetType type = PetRegistry.get(record.petTypeId());
+        if (type == null) {
+            return StatBlock.empty();
+        }
+        Rarity baseRarity = Optional.ofNullable(Rarity.fromName(record.rarity())).orElse(type.lowestRarity());
+        Rarity effectiveRarity = computeEffectiveRarity(record);
+        int level = PetLeveling.getLevelForXp(type, baseRarity, record.xp());
+
+        StatBlock.Builder builder = StatBlock.builder();
+        builder.addAll(type.baseStatsAt(effectiveRarity, level));
+
+        // Golden Dragon Shining Scales adds +15 Strength to the pet per Gold Collection digit (max 100M = 9 digits)
+        if ("GOLDEN_DRAGON".equals(type.id()) && level >= 101 && profile != null) {
+            int digits = computeGoldCollectionDigits(profile.getCollectionAmount("GOLD_INGOT"));
+            if (digits > 0) {
+                builder.add(Stat.STRENGTH, 15.0 * digits);
+            }
+        }
+
+        StatBlock preItem = builder.build();
+        PetItemType held = record.heldItemId().map(PetItemRegistry::get).orElse(null);
+        if (held == null) {
+            return preItem;
+        }
+
+        StatBlock.Builder after = StatBlock.builder();
+        double allMult = 1.0 + held.allStatsPercent() / 100.0;
+        for (Stat stat : Stat.values()) {
+            double val = preItem.get(stat);
+            if (val != 0.0) {
+                double statMult = allMult;
+                if (stat == Stat.STRENGTH && held.strengthPercent() > 0.0) {
+                    statMult *= (1.0 + held.strengthPercent() / 100.0);
+                } else if (stat == Stat.INTELLIGENCE && held.intelligencePercent() > 0.0) {
+                    statMult *= (1.0 + held.intelligencePercent() / 100.0);
+                } else if ((stat == Stat.CRIT_CHANCE || stat == Stat.CRIT_DAMAGE) && held.critPercent() > 0.0) {
+                    statMult *= (1.0 + held.critPercent() / 100.0);
+                }
+                after.set(stat, val * statMult);
+            }
+        }
+
+        after.addAll(held.flatStats());
+        if (held.quickClawPerTwoLevels() > 0.0) {
+            double quickBonus = Math.floor(level / 2.0) * held.quickClawPerTwoLevels();
+            after.add(Stat.MINING_SPEED, quickBonus);
+            after.add(Stat.MINING_FORTUNE, quickBonus);
+        }
+        return after.build();
+    }
+
+    public static void contributeActivePetToPipeline(
+            ServerPlayer player,
+            SkyblockProfile profile,
+            StatPipeline.Accumulator acc
+    ) {
+        if (profile == null || acc == null || profile.getPetStorage() == null) {
+            return;
+        }
+        PetStorage storage = profile.getPetStorage();
+
+        // Pet Score Magic Find applies regardless of whether a pet is summoned
+        int petScore = PetScore.compute(storage);
+        int petScoreMf = PetScore.computeMagicFind(petScore);
+        if (petScoreMf > 0) {
+            acc.addFlat(Stat.MAGIC_FIND, petScoreMf, "Pet Score");
+        }
+
+        Optional<PetStorage.PetRecord> activeOpt = storage.getActivePet();
+        if (activeOpt.isEmpty()) {
+            return;
+        }
+        PetStorage.PetRecord record = activeOpt.get();
+        PetType type = PetRegistry.get(record.petTypeId());
+        if (type == null) {
+            return;
+        }
+
+        Rarity baseRarity = Optional.ofNullable(Rarity.fromName(record.rarity())).orElse(type.lowestRarity());
+        Rarity effectiveRarity = computeEffectiveRarity(record);
+        int level = PetLeveling.getLevelForXp(type, baseRarity, record.xp());
+
+        StatBlock petStats = computePetStats(record, profile);
+        acc.addBlock(petStats, "Pet:" + type.id());
+
+        switch (type.id()) {
+            case "BLACK_CAT" -> acc.addSpeedCapBonus(level);
+            case "ENDER_DRAGON" -> {
+                if (player != null) {
+                    ItemDef heldDef = ItemRegistry.resolve(player.getItemInHand(InteractionHand.MAIN_HAND));
+                    if (heldDef != null && "ASPECT_OF_THE_DRAGONS".equalsIgnoreCase(heldDef.item().getSkyblockId())) {
+                        acc.addFlat(Stat.DAMAGE, 0.5 * level, "Pet:One With The Dragon");
+                        acc.addFlat(Stat.STRENGTH, 0.3 * level, "Pet:One With The Dragon");
+                    }
+                }
+                if (effectiveRarity.ordinal() >= Rarity.LEGENDARY.ordinal()) {
+                    double superiorFactor = 1.0 + (0.001 * level);
+                    for (Stat stat : COMBAT_STATS) {
+                        acc.addMultiplicative(stat, superiorFactor, "Pet:Superior");
+                    }
+                }
+            }
+            case "BLAZE" -> {
+                if (player != null && IslandId.fromDimension(player.level().dimension()) == IslandId.CRIMSON_ISLE) {
+                    double perLvl = switch (effectiveRarity) {
+                        case COMMON -> 0.05;
+                        case UNCOMMON, RARE -> 0.07;
+                        default -> 0.1;
+                    };
+                    double factor = 1.0 + (perLvl * level / 100.0);
+                    for (Stat stat : COMBAT_STATS) {
+                        acc.addMultiplicative(stat, factor, "Pet:Nether Embodiment");
+                    }
+                }
+                if (player != null && effectiveRarity.ordinal() >= Rarity.LEGENDARY.ordinal()) {
+                    contributeDoublePotatoBooks(player, profile, acc);
+                }
+            }
+            case "GOLDEN_DRAGON" -> {
+                if (level >= 101) {
+                    int t = level - 100;
+                    double perFive = 0.25 + 0.0025 * t;
+                    double capPct = 2.5 + 0.025 * t;
+                    double flatMf = estimateFlatMagicFind(acc);
+                    int fiveBlocks = (int) Math.floor(Math.max(0.0, flatMf) / 5.0);
+                    double pct = Math.min(capPct, fiveBlocks * perFive);
+                    if (pct > 0.0) {
+                        acc.addAdditivePercent(Stat.STRENGTH, pct, "Pet:Dragon's Greed");
+                    }
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static double estimateFlatMagicFind(StatPipeline.Accumulator acc) {
+        double flat = 0.0;
+        for (StatModifier mod : acc.getModifiers()) {
+            if (mod.stat() == Stat.MAGIC_FIND && mod.type() == StatModifier.ModifierType.FLAT) {
+                flat += mod.value();
+            }
+        }
+        return flat;
+    }
+
+    private static void contributeDoublePotatoBooks(
+            ServerPlayer player,
+            SkyblockProfile profile,
+            StatPipeline.Accumulator acc
+    ) {
+        ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+        ItemDef heldDef = ItemRegistry.resolve(held);
+        if (heldDef != null && !heldDef.item().getCategory().isArmor() && heldDef.meetsRequirements(profile)) {
+            int books = heldDef.data().potatoBooks();
+            if (books > 0) {
+                acc.addBlock(Upgrade.computePotatoBookStats(heldDef.item().getCategory(), books), "Pet:Fusion-Style Potato");
+            }
+        }
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemDef armorDef = ItemRegistry.resolve(player.getItemBySlot(slot));
+            if (armorDef != null && armorDef.item().getCategory().isArmor() && armorDef.meetsRequirements(profile)) {
+                int books = armorDef.data().potatoBooks();
+                if (books > 0) {
+                    acc.addBlock(Upgrade.computePotatoBookStats(armorDef.item().getCategory(), books), "Pet:Fusion-Style Potato");
+                }
+            }
+        }
+    }
+}

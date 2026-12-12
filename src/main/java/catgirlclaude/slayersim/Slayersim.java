@@ -26,6 +26,9 @@ import catgirlclaude.slayersim.items.SkyblockItemUseGuard;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mobs.MobSpawnerManager;
 import catgirlclaude.slayersim.npc.NpcManager;
+import catgirlclaude.slayersim.pets.PetCombatHooks;
+import catgirlclaude.slayersim.pets.PetEntityManager;
+import catgirlclaude.slayersim.pets.PetInteractionHandler;
 import catgirlclaude.slayersim.slayer.SlayerQuestManager;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
@@ -76,6 +79,7 @@ public class Slayersim implements ModInitializer {
         ShortbowManager.register();
         NpcManager.registerDefaults();
         NpcManager.registerEvents();
+        PetInteractionHandler.register();
         SkyblockItemUseGuard.register();
         ScoreboardManager.setSlayerStatusProvider(SlayerQuestManager::getSidebarStatus);
         PlayerDeathHandler.registerListener(SlayerQuestManager::onPlayerDeath);
@@ -85,6 +89,7 @@ public class Slayersim implements ModInitializer {
                 return;
             }
             SlayerQuestManager.onIslandChanged(player, island);
+            PetEntityManager.clearPlayer(player);
             ProfileManager.getProfile(player).setLastIslandId(island.getId());
             BreakableBlockManager.clearPlayer(player);
             IslandProtectionManager.syncPlayer(player);
@@ -189,6 +194,8 @@ public class Slayersim implements ModInitializer {
             ItemRequirement.clearPlayer(player.getUUID());
             ItemLoreBuilder.clearPlayer(player.getUUID());
             NpcManager.clearPlayer(player.getUUID());
+            PetEntityManager.clearPlayer(player);
+            PetCombatHooks.clearPlayer(player.getUUID());
             SlayerQuestManager.onPlayerDisconnect(player);
             ActionBarManager.clearPlayer(player.getUUID());
             ScoreboardManager.removePlayer(player);
@@ -238,13 +245,16 @@ public class Slayersim implements ModInitializer {
             SlayerQuestManager.tick(server);
             BreakableBlockManager.tick(server);
             NpcManager.tick(server);
+            PetEntityManager.tick(server);
+            PetCombatHooks.tickBurnEffects(server);
             DamageEngine.tickFerocityQueue(server);
             DamageNumbers.tick(server);
         });
 
-        ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
-                NpcManager.onEntityLoad(entity)
-        );
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            NpcManager.onEntityLoad(entity);
+            PetEntityManager.onEntityLoad(entity);
+        });
 
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             MobHealthManager.remove(entity.getUUID());
@@ -273,6 +283,8 @@ public class Slayersim implements ModInitializer {
             SlayerQuestManager.clearAll(server);
             BreakableBlockManager.restoreAllAndClear(server);
             NpcManager.clearRuntime(server);
+            PetEntityManager.clearAll(server);
+            PetCombatHooks.clearAll();
             DamageNumbers.clearAll();
             DamageEngine.clearFerocityQueue();
             SkyblockWorldScope.reset();

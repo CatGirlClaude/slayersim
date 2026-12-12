@@ -38,7 +38,8 @@ public final class SkyblockIcons {
     public static final String DAMAGE = String.valueOf(Pua.STAT_DAMAGE);
     public static final String SOULFLOW = Unicode.SOULFLOW;
     public static final String SWING_RANGE = String.valueOf(Pua.STAT_SWING_RANGE);
-    public static final String PET_LUCK = String.valueOf(Pua.STAT_PET_LUCK);
+    public static final String PET_GROWTH = String.valueOf(Pua.STAT_PET_GROWTH);
+    public static final String PET_LUCK = PET_GROWTH;
     public static final String HEAT_RESISTANCE = String.valueOf(Pua.STAT_HEAT_RESISTANCE);
     public static final String COLD_RESISTANCE = String.valueOf(Pua.STAT_COLD_RESISTANCE);
     public static final String RESPIRATION = String.valueOf(Pua.STAT_RESPIRATION);
@@ -132,7 +133,8 @@ public final class SkyblockIcons {
         public static final String SOULFLOW = "\u2E0E";             // ⸎
         public static final String OVERFLOW_MANA = "\u02AC";        // ʬ
         public static final String SWING_RANGE = "\u24C8";          // Ⓢ
-        public static final String PET_LUCK = "\u2663";             // ♣
+        public static final String PET_GROWTH = "\u2663";           // ♣
+        public static final String PET_LUCK = PET_GROWTH;             // ♣
         public static final String HEAT_RESISTANCE = "\u2668";      // ♨
         public static final String COLD_RESISTANCE = "\u2744";      // ❄
         public static final String RESPIRATION = "\u26B6";          // ⚶
@@ -171,7 +173,8 @@ public final class SkyblockIcons {
         public static final char STAT_HEALTH = '\uE010';
         public static final char STAT_HEALTH_REGEN = '\uE011';
         public static final char STAT_HEAT_RESISTANCE = '\uE012';
-        public static final char STAT_PET_LUCK = '\uE013';
+        public static final char STAT_PET_GROWTH = '\uE013';
+        public static final char STAT_PET_LUCK = STAT_PET_GROWTH;
         public static final char STAT_MENDING = '\uE014';
         public static final char STAT_MINING_SPEED = '\uE015';
         public static final char STAT_MINING_SPREAD = '\uE016';

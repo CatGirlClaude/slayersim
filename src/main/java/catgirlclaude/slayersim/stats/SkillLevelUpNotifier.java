@@ -422,11 +422,11 @@ public final class SkillLevelUpNotifier {
                 out.add(shareLine);
                 count++;
 
-                int petLuck = newLevel - oldLevel;
+                int petGrowth = newLevel - oldLevel;
                 out.add(MenuIcons.line(
                         MenuIcons.text(indent + "+", ChatFormatting.DARK_GRAY),
-                        MenuIcons.text(String.valueOf(petLuck), ChatFormatting.LIGHT_PURPLE),
-                        MenuIcons.text(SkyblockIcons.PET_LUCK + " Pet Luck", ChatFormatting.LIGHT_PURPLE)
+                        MenuIcons.text(String.valueOf(petGrowth), ChatFormatting.LIGHT_PURPLE),
+                        MenuIcons.text(SkyblockIcons.PET_GROWTH + " Pet Growth", ChatFormatting.LIGHT_PURPLE)
                 ));
                 count++;
             }

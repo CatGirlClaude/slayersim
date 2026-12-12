@@ -22,6 +22,7 @@ public enum ItemCategory {
     DEPLOYABLE("DEPLOYABLE"),
     ACCESSORY("ACCESSORY"),
     POWER_STONE("POWER STONE"),
+    PET_ITEM("PET ITEM"),
     MATERIAL("MATERIAL"),
     MISC("ITEM");
 

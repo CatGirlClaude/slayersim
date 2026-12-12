@@ -240,7 +240,7 @@ public final class SkillRewards {
             }
             case ALCHEMY -> builder.add(Stat.INTELLIGENCE, sumSingleOrDoubleStat(0, clamped, SkillType.ALCHEMY.getMaxLevel()));
             case CARPENTRY -> builder.add(Stat.HEALTH, sumHealthBonus(SkillType.CARPENTRY, 0, clamped));
-            case TAMING -> builder.add(Stat.PET_LUCK, clamped);
+            case TAMING -> builder.add(Stat.PET_GROWTH, clamped);
             case HUNTING -> {
                 builder.add(Stat.CHARM_CHANCE, roundTwoDecimals(clamped * 0.04));
                 builder.add(Stat.HUNTING_FORTUNE, clamped);

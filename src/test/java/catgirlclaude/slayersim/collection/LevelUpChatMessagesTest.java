@@ -273,7 +273,7 @@ class LevelUpChatMessagesTest {
         assertTrue(taming.contains("    Zoologist XXXVI"));
         assertTrue(taming.contains("      Gain 35" + SkyblockIcons.ARROW_RIGHT + "36% extra pet exp."));
         assertTrue(taming.contains("    +Gain 7" + SkyblockIcons.ARROW_RIGHT + "7.2% Exp Share rate."));
-        assertTrue(taming.contains("    +1" + SkyblockIcons.PET_LUCK + " Pet Luck"));
+        assertTrue(taming.contains("    +1" + SkyblockIcons.PET_GROWTH + " Pet Growth"));
 
         List<String> hunting = plainLines(SkillLevelUpNotifier.buildLevelUpMessages(SkillType.HUNTING, 24, 25));
         assertTrue(hunting.contains("    Charming XXV"));

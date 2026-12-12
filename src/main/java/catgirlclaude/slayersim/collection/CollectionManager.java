@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Enchant;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.pets.PetXpManager;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.SkyblockLevelNotifier;
@@ -47,7 +48,7 @@ public final class CollectionManager {
             Map.entry("Rabbit Potion", ChatFormatting.GREEN),
             Map.entry("Adrenaline Potion", ChatFormatting.RED),
             Map.entry("Archery Potion", ChatFormatting.AQUA),
-            Map.entry("Pet Luck Potion", ChatFormatting.AQUA),
+            Map.entry("Pet Growth Potion", ChatFormatting.AQUA),
             Map.entry("Cold Resistance Potion", ChatFormatting.AQUA),
             Map.entry("Spelunker Potion", ChatFormatting.AQUA),
             Map.entry("Venomous Potion", ChatFormatting.DARK_PURPLE),
@@ -201,6 +202,7 @@ public final class CollectionManager {
                 if (newSkillLevel > oldSkillLevel) {
                     SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldSkillLevel, newSkillLevel);
                 }
+                PetXpManager.awardPetXp(player, skill, xp);
             }
         }
     }

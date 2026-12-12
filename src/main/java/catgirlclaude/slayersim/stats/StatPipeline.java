@@ -6,6 +6,7 @@ import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.pets.PetStatCalculator;
 import catgirlclaude.slayersim.slayer.SlayerRewards;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -69,6 +70,7 @@ public final class StatPipeline {
 
             long tick = player.level().getServer().getTickCount();
             PlayerBuffManager.contributeToStats(player.getUUID(), tick, acc);
+            PetStatCalculator.contributeActivePetToPipeline(player, profile, acc);
         });
     }
 
@@ -209,7 +211,7 @@ public final class StatPipeline {
         for (StatSource source : SOURCES) {
             source.contribute(player, profile, acc);
         }
-        StatBlock computed = compute(StatBlock.basePlayerStats(), acc.getModifiers());
+        StatBlock computed = compute(StatBlock.basePlayerStats(), acc.getModifiers(), acc.getSpeedCapBonus());
         CACHE.put(player.getUUID(), new CachedStats(computed, tick));
         return computed;
     }
@@ -226,6 +228,13 @@ public final class StatPipeline {
      * Pure deterministic stat computation suitable for unit testing without a server.
      */
     public static StatBlock compute(StatBlock base, Collection<StatModifier> modifiers) {
+        return compute(base, modifiers, 0.0);
+    }
+
+    /**
+     * Pure deterministic stat computation with optional dynamic Speed cap bonus.
+     */
+    public static StatBlock compute(StatBlock base, Collection<StatModifier> modifiers, double speedCapBonus) {
         int count = Stat.values().length;
         double[] flat = new double[count];
         double[] additivePct = new double[count];
@@ -243,19 +252,34 @@ public final class StatPipeline {
             }
         }
 
+        double effectiveSpeedMax = Stat.SPEED.getMaxValue() + Math.max(0.0, speedCapBonus);
         StatBlock.Builder builder = StatBlock.builder();
         for (Stat stat : Stat.values()) {
             int idx = stat.ordinal();
             double raw = (base.get(stat) + flat[idx])
                     * (1.0 + additivePct[idx] / 100.0)
                     * mult[idx];
-            builder.set(stat, stat.clamp(raw));
+            double clamped = stat == Stat.SPEED
+                    ? Math.clamp(raw, stat.getMinValue(), effectiveSpeedMax)
+                    : stat.clamp(raw);
+            builder.set(stat, clamped);
         }
         return builder.build();
     }
 
     public static final class Accumulator {
         private final List<StatModifier> modifiers = new ArrayList<>();
+        private double speedCapBonus;
+
+        public void addSpeedCapBonus(double delta) {
+            if (delta > 0.0) {
+                this.speedCapBonus += delta;
+            }
+        }
+
+        public double getSpeedCapBonus() {
+            return speedCapBonus;
+        }
 
         public void addFlat(Stat stat, double value, String source) {
             if (value != 0.0) {

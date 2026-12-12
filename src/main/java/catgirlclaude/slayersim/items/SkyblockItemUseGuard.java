@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.combat.ShortbowManager;
 import catgirlclaude.slayersim.npc.NpcManager;
+import catgirlclaude.slayersim.pets.PetItemStackHelper;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
@@ -263,6 +264,12 @@ public final class SkyblockItemUseGuard {
             if (stack.isEmpty() || SkyblockMenuItem.isMenuStar(stack)) {
                 return InteractionResult.PASS;
             }
+            if (PetItemStackHelper.isPetItemStack(stack)) {
+                if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                    IslandProtectionManager.resyncProtectedPlace(sp, level, hitResult.getBlockPos(), hitResult.getDirection());
+                }
+                return InteractionResult.FAIL;
+            }
             ItemDef def = ItemRegistry.resolve(stack);
             if (def == null) {
                 return InteractionResult.PASS;
@@ -314,6 +321,12 @@ public final class SkyblockItemUseGuard {
             ItemStack stack = player.getItemInHand(hand);
             if (stack.isEmpty() || SkyblockMenuItem.isMenuStar(stack)) {
                 return InteractionResult.PASS;
+            }
+            if (PetItemStackHelper.isPetItemStack(stack)) {
+                if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                    sp.inventoryMenu.sendAllDataToRemote();
+                }
+                return InteractionResult.FAIL;
             }
             ItemDef def = ItemRegistry.resolve(stack);
             if (def == null) {

@@ -13,6 +13,7 @@ import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.items.WeaponItem;
 import catgirlclaude.slayersim.logging.SlayerSimLogger;
 import catgirlclaude.slayersim.mobs.SkyblockMobType;
+import catgirlclaude.slayersim.pets.PetCombatHooks;
 import catgirlclaude.slayersim.slayer.SlayerBossController;
 import catgirlclaude.slayersim.slayer.SlayerQuestManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
@@ -388,7 +389,8 @@ public final class DamageEngine {
                 ? 0.0
                 : (stats.get(Stat.DAMAGE) > 0.0 ? stats.get(Stat.DAMAGE) : Math.max(0.0, vanillaAmount));
 
-        double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
+        double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel)
+                + PetCombatHooks.getAdditiveDamageBonus(attacker, target, profile);
         if (heldDef != null && heldUsable) {
             ItemData data = heldDef.data();
             if (heldDef.item() instanceof WeaponItem weaponItem) {
@@ -412,6 +414,7 @@ public final class DamageEngine {
         if (result == null) {
             return false;
         }
+        PetCombatHooks.onPlayerMeleeHit(attacker, target, profile, stats, now);
         if (heldDef != null && heldUsable) {
             ItemData data = heldDef.data();
             if (heldDef.item() instanceof WeaponItem weaponItem) {
@@ -461,7 +464,8 @@ public final class DamageEngine {
                 ? stats.with(Stat.CRIT_CHANCE, stats.get(Stat.CRIT_CHANCE) + extraCritChance)
                 : stats;
 
-        double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel);
+        double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel)
+                + PetCombatHooks.getAdditiveDamageBonus(shooter, target, profile);
         double multiplicative = Math.max(0.0, damageScale);
         if (bowDef != null && bowUsable) {
             ItemData data = bowDef.data();
@@ -599,6 +603,7 @@ public final class DamageEngine {
             );
             if (mobState.getMobType() != null) {
                 double magicFind = effectiveStats.get(Stat.MAGIC_FIND);
+                double collectionDropMult = PetCombatHooks.getCollectionDropMultiplier(profile);
                 List<SkyblockMobType.RolledMobDrop> rolledDrops =
                         mobState.getMobType().rollDrops(magicFind, rng::nextDouble);
                 for (SkyblockMobType.RolledMobDrop rolled : rolledDrops) {
@@ -606,7 +611,14 @@ public final class DamageEngine {
                     if (dropItem == null) {
                         continue;
                     }
-                    DropDelivery.deliverMobDrop(level, deathOrigin, attacker, dropItem, rolled.amount(), true);
+                    int amount = rolled.amount();
+                    if (collectionDropMult > 1.0 && !rolled.drop().announceRare()) {
+                        double bonusChance = collectionDropMult - 1.0;
+                        if (rng.nextDouble() < bonusChance) {
+                            amount += 1;
+                        }
+                    }
+                    DropDelivery.deliverMobDrop(level, deathOrigin, attacker, dropItem, amount, true);
                     if (rolled.drop().announceRare()) {
                         String mfStr = String.format(Locale.ROOT, "(+%.0f%% %s Magic Find)",
                                 magicFind, SkyblockIcons.MAGIC_FIND);
@@ -618,7 +630,9 @@ public final class DamageEngine {
                     }
                 }
             }
-            double gainedXp = CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp());
+            double extraPetWisdom = PetCombatHooks.getBonusCombatWisdomForMob(profile, target);
+            double gainedXp = CombatXpManager.awardCombatXp(attacker, mobState.getCombatXp(), extraPetWisdom);
+            PetCombatHooks.onMobKilled(attacker, target, profile);
             SlayerQuestManager.onMobKilled(attacker, target, mobState, gainedXp);
             SlayerSimLogger.verbose(SlayerSimLogger.Category.COMBAT,
                     attacker.getName().getString() + " defeated " + mobState.getDisplayName()
@@ -705,7 +719,9 @@ public final class DamageEngine {
             return false;
         }
         StatBlock stats = StatPipeline.getStats(target);
-        double clampedRaw = Math.max(0.0, rawDamage);
+        SkyblockProfile targetProfile = ProfileManager.getProfile(target);
+        double clampedRaw = Math.max(0.0, rawDamage)
+                * PetCombatHooks.getIncomingDamageMultiplier(target, attacker, targetProfile);
         double defenseStat = isTrueDamage ? stats.get(Stat.TRUE_DEFENSE) : stats.get(Stat.DEFENSE);
         double reduction = computeDefenseReduction(defenseStat);
         double mitigated = isTrueDamage
@@ -749,7 +765,9 @@ public final class DamageEngine {
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 1.0f);
 
         if (lethal) {
-            PlayerDeathHandler.handleDeath(target, attacker);
+            if (!PetCombatHooks.tryTriggerPhoenixRekindle(target, targetProfile, stats, vitals, now)) {
+                PlayerDeathHandler.handleDeath(target, attacker);
+            }
         }
         return true;
     }

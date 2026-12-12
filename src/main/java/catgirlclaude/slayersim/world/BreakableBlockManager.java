@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.pets.PetXpManager;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
@@ -843,6 +844,7 @@ public final class BreakableBlockManager {
         if (newLevel > oldLevel) {
             SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldLevel, newLevel);
         }
+        PetXpManager.awardPetXp(player, skill, xp);
     }
 
     public static Component formatSkillXpNotice(SkillType skill, double gainedXp, double totalSkillXp) {

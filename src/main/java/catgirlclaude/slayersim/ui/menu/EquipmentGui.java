@@ -355,10 +355,10 @@ public final class EquipmentGui {
                 lore.add(MenuIcons.plain("when mining.", ChatFormatting.GRAY));
                 lore.add(Component.empty());
                 lore.add(rawStatLine(SkyblockIcons.BREAKING_POWER, "Breaking Power", "0", ChatFormatting.DARK_GREEN));
-                lore.add(rawStatLine(SkyblockIcons.MINING_SPEED, "Mining Speed", "0", ChatFormatting.GOLD));
+                lore.add(MenuIcons.statLine(Stat.MINING_SPEED, stats.get(Stat.MINING_SPEED)));
                 lore.add(rawStatLine(SkyblockIcons.MINING_SPREAD, "Mining Spread", "0", ChatFormatting.DARK_AQUA));
                 lore.add(rawStatLine(SkyblockIcons.GEMSTONE_SPREAD, "Gemstone Spread", "0", ChatFormatting.DARK_AQUA));
-                lore.add(rawStatLine(SkyblockIcons.PRISTINE, "Pristine", "0", ChatFormatting.DARK_PURPLE));
+                lore.add(MenuIcons.statLine(Stat.PRISTINE, stats.get(Stat.PRISTINE)));
                 lore.add(MenuIcons.statLine(Stat.MINING_FORTUNE, stats.get(Stat.MINING_FORTUNE)));
             }
             case FARMING -> {
@@ -384,7 +384,7 @@ public final class EquipmentGui {
                 lore.add(MenuIcons.plain("fishing.", ChatFormatting.GRAY));
                 lore.add(Component.empty());
                 lore.add(rawStatLine(SkyblockIcons.FISHING_SPEED, "Fishing Speed", "0", ChatFormatting.AQUA));
-                lore.add(rawStatLine(SkyblockIcons.SEA_CREATURE_CHANCE, "Sea Creature Chance", "20%", ChatFormatting.DARK_AQUA));
+                lore.add(MenuIcons.statLine(Stat.SEA_CREATURE_CHANCE, stats.get(Stat.SEA_CREATURE_CHANCE)));
                 lore.add(rawStatLine(SkyblockIcons.DOUBLE_HOOK_CHANCE, "Double Hook Chance", "0%", ChatFormatting.BLUE));
                 lore.add(rawStatLine(SkyblockIcons.TROPHY_CHANCE, "Trophy Chance", "0%", ChatFormatting.GOLD));
                 lore.add(MenuIcons.statLine(Stat.TREASURE_CHANCE, stats.get(Stat.TREASURE_CHANCE)));
@@ -395,7 +395,7 @@ public final class EquipmentGui {
                 lore.add(Component.empty());
                 lore.add(MenuIcons.statLine(Stat.SPEED, stats.get(Stat.SPEED)));
                 lore.add(MenuIcons.statLine(Stat.MAGIC_FIND, stats.get(Stat.MAGIC_FIND)));
-                lore.add(MenuIcons.statLine(Stat.PET_LUCK, stats.get(Stat.PET_LUCK)));
+                lore.add(MenuIcons.statLine(Stat.PET_GROWTH, stats.get(Stat.PET_GROWTH)));
                 lore.add(MenuIcons.statLine(Stat.HEAT_RESISTANCE, stats.get(Stat.HEAT_RESISTANCE)));
                 lore.add(MenuIcons.statLine(Stat.COLD_RESISTANCE, stats.get(Stat.COLD_RESISTANCE)));
                 lore.add(MenuIcons.statLine(Stat.RESPIRATION, stats.get(Stat.RESPIRATION)));
@@ -639,7 +639,7 @@ public final class EquipmentGui {
             return List.of(
                     simpleStatCard(Items.SUGAR, Stat.SPEED, stats.get(Stat.SPEED), "Increases movement speed."),
                     simpleStatCard(Items.NETHER_STAR, Stat.MAGIC_FIND, stats.get(Stat.MAGIC_FIND), "Increases rare drop chances."),
-                    simpleStatCard(Items.BONE, Stat.PET_LUCK, stats.get(Stat.PET_LUCK), "Increases Pet crafting luck."),
+                    simpleStatCard(Items.BONE, Stat.PET_GROWTH, stats.get(Stat.PET_GROWTH), "Increases Pet XP gained from all sources by +1% per Pet Growth."),
                     simpleStatCard(Items.MAGMA_CREAM, Stat.HEAT_RESISTANCE, stats.get(Stat.HEAT_RESISTANCE), "Reduces heat gain."),
                     simpleStatCard(Items.PACKED_ICE, Stat.COLD_RESISTANCE, stats.get(Stat.COLD_RESISTANCE), "Reduces cold gain."),
                     simpleStatCard(Items.PRISMARINE_CRYSTALS, Stat.RESPIRATION, stats.get(Stat.RESPIRATION), "Underwater breath capacity."),
@@ -655,7 +655,9 @@ public final class EquipmentGui {
         }
         if (category == StatsCategory.MINING) {
             return List.of(
-                    simpleStatCard(Items.STONE_PICKAXE, Stat.MINING_FORTUNE, stats.get(Stat.MINING_FORTUNE), "Increases chance for multiple ore drops.")
+                    simpleStatCard(Items.GOLDEN_PICKAXE, Stat.MINING_SPEED, stats.get(Stat.MINING_SPEED), "Increases how quickly you break blocks."),
+                    simpleStatCard(Items.STONE_PICKAXE, Stat.MINING_FORTUNE, stats.get(Stat.MINING_FORTUNE), "Increases chance for multiple ore drops."),
+                    simpleStatCard(Items.AMETHYST_SHARD, Stat.PRISTINE, stats.get(Stat.PRISTINE), "Increases chance to mine flawed gemstones.")
             );
         }
         if (category == StatsCategory.FARMING) {
@@ -670,6 +672,7 @@ public final class EquipmentGui {
         }
         if (category == StatsCategory.FISHING) {
             return List.of(
+                    simpleStatCard(Items.PRISMARINE_CRYSTALS, Stat.SEA_CREATURE_CHANCE, stats.get(Stat.SEA_CREATURE_CHANCE), "Increases chance to catch sea creatures."),
                     simpleStatCard(Items.FISHING_ROD, Stat.TREASURE_CHANCE, stats.get(Stat.TREASURE_CHANCE), "Increases chance to catch treasure while fishing.")
             );
         }

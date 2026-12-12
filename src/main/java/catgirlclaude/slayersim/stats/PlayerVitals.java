@@ -1,6 +1,9 @@
 package catgirlclaude.slayersim.stats;
 
+import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.pets.PetCombatHooks;
+import catgirlclaude.slayersim.world.IslandId;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -138,8 +141,10 @@ public final class PlayerVitals {
         state.tickCounter++;
 
         // Mana regenerates every 20 ticks (1s)
+        SkyblockProfile profile = ProfileManager.getProfile(player);
         if (state.tickCounter % 20 == 0) {
-            state.currentMana = Math.min(maxMana, state.currentMana + computeNaturalManaRegen(maxMana));
+            double manaMult = PetCombatHooks.getManaRegenMultiplier(profile);
+            state.currentMana = Math.min(maxMana, state.currentMana + computeNaturalManaRegen(maxMana) * manaMult);
         }
 
         // Health regenerates every 40 ticks (2s)
@@ -190,6 +195,26 @@ public final class PlayerVitals {
         AttributeInstance attackSpeedAttr = player.getAttribute(Attributes.ATTACK_SPEED);
         if (attackSpeedAttr != null && Math.abs(attackSpeedAttr.getBaseValue() - COMBAT_1_8_ATTACK_SPEED) > 0.01) {
             attackSpeedAttr.setBaseValue(COMBAT_1_8_ATTACK_SPEED);
+        }
+
+        // Sync pet knockback immunity (Dwarf Turtle Shelmet / Hephaestus Shelmet)
+        AttributeInstance kbAttr = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        double targetKb = PetCombatHooks.hasKnockbackImmunity(profile) ? 1.0 : 0.0;
+        if (kbAttr != null && Math.abs(kbAttr.getBaseValue() - targetKb) > 0.01) {
+            kbAttr.setBaseValue(targetKb);
+        }
+
+        // Sync Phoenix Magic Bird flight on Private Island for survival/adventure players
+        if (!player.isCreative() && !player.isSpectator()) {
+            boolean allowFlight = IslandId.fromDimension(player.level().dimension()) == IslandId.PRIVATE_ISLAND
+                    && PetCombatHooks.hasPrivateIslandFlight(profile);
+            if (player.getAbilities().mayfly != allowFlight) {
+                player.getAbilities().mayfly = allowFlight;
+                if (!allowFlight && player.getAbilities().flying) {
+                    player.getAbilities().flying = false;
+                }
+                player.onUpdateAbilities();
+            }
         }
     }
 

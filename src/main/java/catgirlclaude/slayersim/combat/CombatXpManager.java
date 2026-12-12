@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.combat;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.pets.PetXpManager;
 import catgirlclaude.slayersim.stats.SkillLevelUpNotifier;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
@@ -91,11 +92,15 @@ public final class CombatXpManager {
     }
 
     public static double awardCombatXp(ServerPlayer player, double baseXp) {
+        return awardCombatXp(player, baseXp, 0.0);
+    }
+
+    public static double awardCombatXp(ServerPlayer player, double baseXp, double extraCombatWisdom) {
         if (player == null || baseXp <= 0.0) {
             return 0.0;
         }
         SkyblockProfile profile = ProfileManager.getProfile(player);
-        double wisdom = StatPipeline.getStats(player).get(Stat.COMBAT_WISDOM);
+        double wisdom = StatPipeline.getStats(player).get(Stat.COMBAT_WISDOM) + Math.max(0.0, extraCombatWisdom);
         double gained = computeScaledXp(baseXp, wisdom);
 
         int oldLevel = getLevelForXp(profile.getCombatXp());
@@ -114,6 +119,7 @@ public final class CombatXpManager {
         if (newLevel > oldLevel) {
             SkillLevelUpNotifier.onSkillLevelUp(player, profile, SkillType.COMBAT, oldLevel, newLevel);
         }
+        PetXpManager.awardPetXp(player, SkillType.COMBAT, gained);
         return gained;
     }
 }

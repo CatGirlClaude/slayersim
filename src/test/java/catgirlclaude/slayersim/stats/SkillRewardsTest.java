@@ -62,7 +62,7 @@ class SkillRewardsTest {
         assertEquals(50.0, carpentry.get(Stat.HEALTH), 1e-6);
 
         StatBlock taming = SkillRewards.computeSkillStats(SkillType.TAMING, 60);
-        assertEquals(60.0, taming.get(Stat.PET_LUCK), 1e-6);
+        assertEquals(60.0, taming.get(Stat.PET_GROWTH), 1e-6);
 
         StatBlock hunting = SkillRewards.computeSkillStats(SkillType.HUNTING, 50);
         assertEquals(50.0, hunting.get(Stat.HUNTING_FORTUNE), 1e-6);
@@ -100,7 +100,7 @@ class SkillRewardsTest {
         // Intelligence: 106 Enchanting + 86 Alchemy = 192
         assertEquals(192.0, total.get(Stat.INTELLIGENCE), 1e-6);
         assertEquals(30.0, total.get(Stat.ABILITY_DAMAGE), 1e-6);
-        assertEquals(60.0, total.get(Stat.PET_LUCK), 1e-6);
+        assertEquals(60.0, total.get(Stat.PET_GROWTH), 1e-6);
         assertEquals(240.0, total.get(Stat.FARMING_FORTUNE), 1e-6);
         assertEquals(240.0, total.get(Stat.MINING_FORTUNE), 1e-6);
         assertEquals(200.0, total.get(Stat.FORAGING_FORTUNE), 1e-6);

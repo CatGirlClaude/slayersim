@@ -7,6 +7,7 @@ import catgirlclaude.slayersim.items.utility.WandOfAtonementItem;
 import catgirlclaude.slayersim.items.weapons.AspectOfTheVoidItem;
 import catgirlclaude.slayersim.items.weapons.AtomsplitKatanaItem;
 import catgirlclaude.slayersim.items.weapons.JujuShortbowItem;
+import catgirlclaude.slayersim.pets.PetItems;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -82,6 +83,7 @@ public final class ItemRegistry {
         MentionedItems.registerAll();
         CollectionItems.registerAll();
         ReforgeStoneItems.registerMissing();
+        PetItems.registerAll();
     }
 
     /**
