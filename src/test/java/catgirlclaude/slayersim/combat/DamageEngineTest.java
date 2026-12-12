@@ -152,6 +152,9 @@ class DamageEngineTest {
 
     @Test
     void playerCombatMixinTargetMethodsExistInMinecraft() throws NoSuchMethodException {
+        Method canCriticalAttack = Player.class.getDeclaredMethod("canCriticalAttack", Entity.class);
+        assertEquals(boolean.class, canCriticalAttack.getReturnType());
+
         Method isSweepAttack = Player.class.getDeclaredMethod(
                 "isSweepAttack", boolean.class, boolean.class, boolean.class
         );

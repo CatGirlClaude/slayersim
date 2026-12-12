@@ -16,12 +16,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Disables vanilla sword sweep attacks, suppresses duplicate vanilla extra melee
- * knockback so {@link DamageEngine} is the single authority, and prevents players
- * from attacking dead or dying entities in active SkyBlock worlds.
+ * Disables vanilla sword sweep attacks, disables vanilla jump-critical attacks so
+ * SkyBlock's {@code Stat.CRIT_CHANCE} / {@code Stat.CRIT_DAMAGE} in {@link DamageEngine}
+ * is the sole authority for melee crits, suppresses duplicate vanilla extra melee
+ * knockback, and prevents players from attacking dead or dying entities in active
+ * SkyBlock worlds.
  */
 @Mixin(Player.class)
 public abstract class PlayerCombatMixin {
+
+    @Inject(method = "canCriticalAttack(Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
+    private void slayersim$disableVanillaJumpCrit(
+            Entity target,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        if (SkyblockWorldScope.isActive()) {
+            cir.setReturnValue(false);
+        }
+    }
 
     @Inject(method = "isSweepAttack(ZZZ)Z", at = @At("HEAD"), cancellable = true)
     private void slayersim$disableVanillaSweep(
