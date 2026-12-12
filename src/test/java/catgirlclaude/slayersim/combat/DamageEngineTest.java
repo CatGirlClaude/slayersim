@@ -3,8 +3,10 @@ package catgirlclaude.slayersim.combat;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -98,8 +100,8 @@ class DamageEngineTest {
         double[] base = DamageEngine.computeClassicKnockbackVelocity(
                 0.0, 0.0, 0.0, 3.0, 0.0, false, 0, 0.0, true
         );
-        assertEquals(0.40, base[0], 1e-6);
-        assertEquals(0.36, base[1], 1e-6);
+        assertEquals(0.26, base[0], 1e-6);
+        assertEquals(0.28, base[1], 1e-6);
         assertEquals(0.0, base[2], 1e-6);
 
         // Sprint increases horizontal knockback; airborne reduces vertical lift
@@ -107,8 +109,24 @@ class DamageEngineTest {
                 0.0, 0.0, 0.0, 0.0, 5.0, true, 0, 0.0, false
         );
         assertEquals(0.0, sprintAir[0], 1e-6);
-        assertEquals(0.26, sprintAir[1], 1e-6);
-        assertEquals(0.75, sprintAir[2], 1e-6);
+        assertEquals(0.16, sprintAir[1], 1e-6);
+        assertEquals(0.42, sprintAir[2], 1e-6);
+
+        // Consecutive-hit velocity retention (0.40) and vertical cap (0.34)
+        double[] combo = DamageEngine.computeClassicKnockbackVelocity(
+                0.50, 0.40, 0.0, 1.0, 0.0, false, 0, 0.0, true
+        );
+        assertEquals(0.46, combo[0], 1e-6);
+        assertEquals(0.34, combo[1], 1e-6);
+        assertEquals(0.0, combo[2], 1e-6);
+
+        // Knockback enchant (+0.18 per level) and partial resistance (0.5)
+        double[] enchantedHalfResist = DamageEngine.computeClassicKnockbackVelocity(
+                0.0, 0.0, 0.0, 1.0, 0.0, false, 1, 0.5, true
+        );
+        assertEquals(0.22, enchantedHalfResist[0], 1e-6);
+        assertEquals(0.14, enchantedHalfResist[1], 1e-6);
+        assertEquals(0.0, enchantedHalfResist[2], 1e-6);
 
         // Full knockback resistance preserves existing velocity
         double[] immune = DamageEngine.computeClassicKnockbackVelocity(
@@ -141,6 +159,12 @@ class DamageEngineTest {
 
         Method cannotAttack = Player.class.getDeclaredMethod("cannotAttack", Entity.class);
         assertEquals(boolean.class, cannotAttack.getReturnType());
+
+        Method causeExtraKnockback = Player.class.getDeclaredMethod(
+                "causeExtraKnockback",
+                Entity.class, float.class, Vec3.class, DamageSource.class, float.class, boolean.class
+        );
+        assertEquals(void.class, causeExtraKnockback.getReturnType());
     }
 
     @Test

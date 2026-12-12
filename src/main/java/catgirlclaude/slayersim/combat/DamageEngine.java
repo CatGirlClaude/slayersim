@@ -62,6 +62,15 @@ import java.util.function.DoubleSupplier;
  */
 public final class DamageEngine {
 
+    public static final double KNOCKBACK_HORIZONTAL_RETENTION = 0.40;
+    public static final double KNOCKBACK_VERTICAL_RETENTION = 0.40;
+    public static final double KNOCKBACK_BASE_HORIZONTAL = 0.26;
+    public static final double KNOCKBACK_SPRINT_HORIZONTAL = 0.16;
+    public static final double KNOCKBACK_ENCHANT_HORIZONTAL = 0.18;
+    public static final double KNOCKBACK_GROUND_VERTICAL = 0.28;
+    public static final double KNOCKBACK_AIR_VERTICAL = 0.16;
+    public static final double KNOCKBACK_MAX_VERTICAL = 0.34;
+
     private static final ThreadLocal<Boolean> BYPASS_MIXIN = ThreadLocal.withInitial(() -> false);
     private static final List<QueuedFerocityHit> FEROCITY_QUEUE = new LinkedList<>();
 
@@ -195,11 +204,13 @@ public final class DamageEngine {
         double nx = dirX / len;
         double nz = dirZ / len;
 
-        double horiz = (0.40 + (sprinting ? 0.35 : 0.0) + Math.max(0, knockbackEnchantLevel) * 0.25) * (1.0 - resist);
-        double vx = currentVx * 0.5 + nx * horiz;
-        double vz = currentVz * 0.5 + nz * horiz;
-        double baseUp = targetOnGround ? 0.36 : 0.26;
-        double vy = Math.min(0.42, currentVy * 0.5 + baseUp * (1.0 - resist));
+        double horiz = (KNOCKBACK_BASE_HORIZONTAL
+                + (sprinting ? KNOCKBACK_SPRINT_HORIZONTAL : 0.0)
+                + Math.max(0, knockbackEnchantLevel) * KNOCKBACK_ENCHANT_HORIZONTAL) * (1.0 - resist);
+        double vx = currentVx * KNOCKBACK_HORIZONTAL_RETENTION + nx * horiz;
+        double vz = currentVz * KNOCKBACK_HORIZONTAL_RETENTION + nz * horiz;
+        double baseUp = targetOnGround ? KNOCKBACK_GROUND_VERTICAL : KNOCKBACK_AIR_VERTICAL;
+        double vy = Math.min(KNOCKBACK_MAX_VERTICAL, currentVy * KNOCKBACK_VERTICAL_RETENTION + baseUp * (1.0 - resist));
         return new double[]{vx, vy, vz};
     }
 
@@ -825,6 +836,7 @@ public final class DamageEngine {
         );
         target.setDeltaMovement(next[0], next[1], next[2]);
         target.hurtMarked = true;
+        target.needsSync = true;
     }
 
     private static void broadcastHurtAnimation(ServerLevel level, LivingEntity entity) {
