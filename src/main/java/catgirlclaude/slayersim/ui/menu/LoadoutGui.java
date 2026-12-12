@@ -185,7 +185,7 @@ public final class LoadoutGui {
                         PetsGui.textureHash(pet.petTypeId()),
                         1,
                         MenuIcons.line(
-                                MenuIcons.text("[Lvl " + PetsGui.maxLevel(pet.petTypeId()) + "] ", ChatFormatting.GRAY),
+                                MenuIcons.text("[Lvl " + PetsGui.currentLevel(pet) + "] ", ChatFormatting.GRAY),
                                 MenuIcons.text(PetsGui.displayName(pet.petTypeId()), PetsGui.rarityColor(pet.rarity()))
                         ),
                         List.of(MenuIcons.plain("Click to open Pets!", ChatFormatting.YELLOW)),
@@ -447,15 +447,21 @@ public final class LoadoutGui {
             return MenuIcons.kv("Pet", "None", ChatFormatting.DARK_GRAY);
         }
         String petId = activePetId.get();
-        ChatFormatting rarityColor = profile.getPetStorage().getOwnedPets().stream()
-                .filter(p -> p.petTypeId().equalsIgnoreCase(petId))
-                .findFirst()
+        Optional<PetStorage.PetRecord> matched = profile.getPetStorage().findPet(petId);
+        if (matched.isEmpty()) {
+            matched = profile.getPetStorage().getOwnedPets().stream()
+                    .filter(p -> p.petTypeId().equalsIgnoreCase(petId))
+                    .findFirst();
+        }
+        String typeId = matched.map(PetStorage.PetRecord::petTypeId).orElse(petId);
+        int lvl = matched.map(PetsGui::currentLevel).orElse(PetsGui.maxLevel(typeId));
+        ChatFormatting rarityColor = matched
                 .map(p -> PetsGui.rarityColor(p.rarity()))
                 .orElse(ChatFormatting.GOLD);
         return MenuIcons.line(
                 MenuIcons.text("Pet: ", ChatFormatting.GRAY),
-                MenuIcons.text("[Lvl " + PetsGui.maxLevel(petId) + "] ", ChatFormatting.GRAY),
-                MenuIcons.text(PetsGui.displayName(petId), rarityColor)
+                MenuIcons.text("[Lvl " + lvl + "] ", ChatFormatting.GRAY),
+                MenuIcons.text(PetsGui.displayName(typeId), rarityColor)
         );
     }
 

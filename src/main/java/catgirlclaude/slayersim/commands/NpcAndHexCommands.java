@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.npc.SkyblockNpc;
 import catgirlclaude.slayersim.ui.menu.CentauriGui;
 import catgirlclaude.slayersim.ui.menu.HexGui;
 import catgirlclaude.slayersim.ui.menu.JaxShopGui;
+import catgirlclaude.slayersim.ui.menu.KatGui;
 import catgirlclaude.slayersim.ui.menu.QuiverGui;
 import catgirlclaude.slayersim.world.WarpManager;
 import com.mojang.brigadier.CommandDispatcher;
@@ -49,6 +50,12 @@ public final class NpcAndHexCommands {
         dispatcher.register(Commands.literal("jax")
                 .executes(ctx -> {
                     JaxShopGui.open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }));
+
+        dispatcher.register(Commands.literal("kat")
+                .executes(ctx -> {
+                    KatGui.open(ctx.getSource().getPlayerOrException());
                     return 1;
                 }));
 

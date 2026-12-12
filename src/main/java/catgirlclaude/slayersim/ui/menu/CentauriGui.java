@@ -162,6 +162,23 @@ public final class CentauriGui {
             openGearTools(p);
         });
 
+        gui.setSlot(31, MenuIcons.button(
+                Items.BONE,
+                "Pets",
+                ChatFormatting.AQUA,
+                List.of(
+                        MenuIcons.plain("Spawn any pet at any rarity & level,", ChatFormatting.GRAY),
+                        MenuIcons.plain("grant Pet XP, and get Kat Flowers.", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.kv("Owned Pets", Integer.toString(profile.getPetStorage().getOwnedPets().size()), ChatFormatting.GREEN),
+                        Component.empty(),
+                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
+                )
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            CentauriPetsGui.open(p);
+        });
+
         MenuIcons.addNavigationRow(gui, 5, false);
         gui.fillEmpty(ServerGui.glassPaneFiller());
         gui.open(player);

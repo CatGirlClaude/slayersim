@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.CentauriGui;
 import catgirlclaude.slayersim.ui.menu.HexGui;
 import catgirlclaude.slayersim.ui.menu.JaxShopGui;
+import catgirlclaude.slayersim.ui.menu.KatGui;
 import catgirlclaude.slayersim.ui.menu.MaddoxGui;
 import catgirlclaude.slayersim.world.IslandId;
 import net.minecraft.ChatFormatting;
@@ -43,6 +44,10 @@ final class HubNpcCatalog {
                 "jax", null, "Jax", ChatFormatting.WHITE, true,
                 NpcManager.SKIN_JAX, PlayerModelType.WIDE,
                 IslandId.HUB, -40.5, 69.0, -92.5, 33.8f, JaxShopGui::open));
+        registrar.accept(new SkyblockNpc(
+                "kat", null, "Kat", ChatFormatting.AQUA, true,
+                Slayersim.id("entity/npc/kat"), PlayerModelType.WIDE,
+                IslandId.HUB, 10.5, 72.0, -53.5, 45.0f, KatGui::onInteractNpc));
 
         // Captured Hub NPCs (71 placeholders)
         registerPlaceholder(registrar, "amelia", "Amelia", ChatFormatting.WHITE, "amelia", PlayerModelType.SLIM, -15.5, 74.0, -68.5, -90.0f);
@@ -84,7 +89,6 @@ final class HubNpcCatalog {
         registerPlaceholder(registrar, "hub_selector", "Hub Selector", ChatFormatting.WHITE, "hub_selector", PlayerModelType.WIDE, -5.5, 69.0, -22.5, -35.2f);
         registerPlaceholder(registrar, "jacob", "Jacob", ChatFormatting.WHITE, "jacob", PlayerModelType.WIDE, 46.5, 73.0, -128.5, -35.2f);
         registerPlaceholder(registrar, "jacobus", "Jacobus", ChatFormatting.WHITE, "jacobus", PlayerModelType.WIDE, -49.5, 70.0, -60.5, 90.0f);
-        registerPlaceholder(registrar, "kat", "Kat", ChatFormatting.AQUA, "kat", PlayerModelType.WIDE, 10.5, 72.0, -53.5, 45.0f);
         registerPlaceholder(registrar, "librarian", "Librarian", ChatFormatting.WHITE, "villager", PlayerModelType.WIDE, -68.5, 70.0, -79.5, -56.2f);
         registerPlaceholder(registrar, "liz", "Liz", ChatFormatting.WHITE, "liz", PlayerModelType.SLIM, -35.5, 70.0, -77.5, -180.0f);
         registerPlaceholder(registrar, "lumber_jack", "Lumber Jack", ChatFormatting.DARK_GREEN, "lumber_jack", PlayerModelType.WIDE, -123.5, 73.0, -29.5, -90.0f);

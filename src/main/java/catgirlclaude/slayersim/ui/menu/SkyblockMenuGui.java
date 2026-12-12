@@ -7,6 +7,11 @@ import catgirlclaude.slayersim.crafting.SkyblockRecipe;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.pets.PetLeveling;
+import catgirlclaude.slayersim.pets.PetRegistry;
+import catgirlclaude.slayersim.pets.PetStatCalculator;
+import catgirlclaude.slayersim.pets.PetType;
 import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -313,11 +318,20 @@ public final class SkyblockMenuGui {
         petLore.add(Component.empty());
         if (activePet.isPresent()) {
             PetStorage.PetRecord pet = activePet.get();
+            PetType petType = PetRegistry.getOrDefault(pet.petTypeId());
+            Rarity baseRarity = java.util.Optional.ofNullable(Rarity.fromName(pet.rarity())).orElse(petType.lowestRarity());
+            Rarity effRarity = PetStatCalculator.computeEffectiveRarity(pet);
+            int level = PetLeveling.getLevelForXp(petType, baseRarity, pet.xp());
             petLore.add(MenuIcons.kv("Selected pet",
-                    PetsGui.displayName(pet.petTypeId()),
-                    PetsGui.rarityColor(pet.rarity())));
+                    "[Lvl " + level + "] " + petType.displayName(),
+                    effRarity.getColor()));
             petLore.add(Component.empty());
-            petLore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
+            if (PetLeveling.isMaxLevel(petType, baseRarity, pet.xp())) {
+                petLore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
+            } else {
+                double pct = PetLeveling.getProgressPercent(petType, baseRarity, pet.xp());
+                petLore.add(MenuIcons.kv("Progress", String.format(java.util.Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW));
+            }
         } else {
             petLore.add(MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
         }

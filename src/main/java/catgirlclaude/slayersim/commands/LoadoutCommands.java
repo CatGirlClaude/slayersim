@@ -2,8 +2,19 @@ package catgirlclaude.slayersim.commands;
 
 import catgirlclaude.slayersim.data.LoadoutPreset;
 import catgirlclaude.slayersim.data.LoadoutStorage;
+import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.pets.PetEntityManager;
+import catgirlclaude.slayersim.pets.PetItemRegistry;
+import catgirlclaude.slayersim.pets.PetItemStackHelper;
+import catgirlclaude.slayersim.pets.PetItemType;
+import catgirlclaude.slayersim.pets.PetLeveling;
+import catgirlclaude.slayersim.pets.PetRegistry;
+import catgirlclaude.slayersim.pets.PetType;
+import catgirlclaude.slayersim.stats.StatPipeline;
+import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.BagsGui;
 import catgirlclaude.slayersim.ui.menu.BoosterCookieGui;
@@ -19,6 +30,8 @@ import catgirlclaude.slayersim.ui.menu.StatsTuningGui;
 import catgirlclaude.slayersim.ui.menu.WardrobeGui;
 import catgirlclaude.slayersim.ui.menu.WarpGui;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -30,6 +43,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * SkyBlock menu shortcut commands ({@code /wardrobe}, {@code /eq}, {@code /maxwell},
@@ -46,6 +62,15 @@ public final class LoadoutCommands {
         }
         return builder.buildFuture();
     };
+
+    private static final SuggestionProvider<CommandSourceStack> PET_TYPE_IDS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(PetRegistry.all().stream().map(PetType::id), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> PET_RARITIES = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "SPECIAL", "VERY_SPECIAL"), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> PET_ITEM_IDS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(PetItemRegistry.all().stream().map(PetItemType::id), builder);
 
     private LoadoutCommands() {
     }
@@ -77,6 +102,36 @@ public final class LoadoutCommands {
 
         dispatcher.register(Commands.literal("pets")
                 .executes(ctx -> openPets(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("pet")
+                .executes(ctx -> openPets(ctx.getSource()))
+                .then(Commands.literal("give")
+                        .then(Commands.argument("type", StringArgumentType.word())
+                                .suggests(PET_TYPE_IDS)
+                                .executes(ctx -> givePet(ctx.getSource(), StringArgumentType.getString(ctx, "type"), null, -1))
+                                .then(Commands.argument("rarity", StringArgumentType.word())
+                                        .suggests(PET_RARITIES)
+                                        .executes(ctx -> givePet(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "type"),
+                                                StringArgumentType.getString(ctx, "rarity"), -1))
+                                        .then(Commands.argument("level", IntegerArgumentType.integer(1, 200))
+                                                .executes(ctx -> givePet(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "type"),
+                                                        StringArgumentType.getString(ctx, "rarity"),
+                                                        IntegerArgumentType.getInteger(ctx, "level")))))))
+                .then(Commands.literal("xp")
+                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0.0))
+                                .executes(ctx -> addActivePetXp(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "amount")))))
+                .then(Commands.literal("level")
+                        .then(Commands.argument("level", IntegerArgumentType.integer(1, 200))
+                                .executes(ctx -> setActivePetLevel(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "level")))))
+                .then(Commands.literal("item")
+                        .then(Commands.argument("petItemId", StringArgumentType.word())
+                                .suggests(PET_ITEM_IDS)
+                                .executes(ctx -> equipPetItem(ctx.getSource(), StringArgumentType.getString(ctx, "petItemId")))))
+                .then(Commands.literal("clear")
+                        .executes(ctx -> clearPets(ctx.getSource())))
+        );
 
         dispatcher.register(Commands.literal("skills")
                 .executes(ctx -> openSkills(ctx.getSource())));
@@ -263,6 +318,124 @@ public final class LoadoutCommands {
         }
         profile.markDirty();
         source.sendSuccess(() -> Component.literal("Deleted loadout '" + name + "'.").withStyle(ChatFormatting.YELLOW), false);
+        return 1;
+    }
+
+    private static int givePet(CommandSourceStack source, String typeRaw, String rarityRaw, int requestedLevel) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PetType type = PetRegistry.get(typeRaw);
+        if (type == null) {
+            source.sendFailure(Component.literal("Unknown pet type '" + typeRaw + "'."));
+            return 0;
+        }
+        Rarity rarity = rarityRaw == null ? type.highestRarity() : Rarity.fromName(rarityRaw);
+        if (rarity == null || !type.supportsRarity(rarity)) {
+            source.sendFailure(Component.literal("Invalid rarity '" + rarityRaw + "' for " + type.displayName() + "."));
+            return 0;
+        }
+        int level = requestedLevel < 1 ? 1 : Math.clamp(requestedLevel, 1, type.maxLevel());
+        double xp = PetLeveling.getTotalXpForLevel(type, rarity, level);
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        PetStorage storage = profile.getPetStorage();
+        PetStorage.PetRecord rec = new PetStorage.PetRecord(
+                UUID.randomUUID().toString(), type.id(), rarity.name(), xp, Optional.empty()
+        );
+        if (!storage.addPet(rec)) {
+            DropDelivery.giveOrDrop(player, PetItemStackHelper.toItemStack(rec, profile));
+            source.sendSuccess(() -> Component.literal("Pets menu full; gave [Lvl " + level + "] "
+                    + type.displayName() + " as an item!").withStyle(ChatFormatting.YELLOW), false);
+            return 1;
+        }
+        profile.markDirty();
+        source.sendSuccess(() -> Component.literal("Added [Lvl " + level + "] " + type.displayName()
+                + " (" + rarity.getDisplayName() + ") to your Pets menu!").withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int addActivePetXp(CommandSourceStack source, double amount) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        PetStorage storage = profile.getPetStorage();
+        Optional<PetStorage.PetRecord> activeOpt = storage.getActivePet();
+        if (activeOpt.isEmpty()) {
+            source.sendFailure(Component.literal("No active pet summoned!"));
+            return 0;
+        }
+        PetStorage.PetRecord active = activeOpt.get();
+        PetType type = PetRegistry.getOrDefault(active.petTypeId());
+        Rarity rarity = Optional.ofNullable(Rarity.fromName(active.rarity())).orElse(type.lowestRarity());
+        PetStorage.PetRecord updated = active.withXp(active.xp() + amount);
+        storage.addOrReplacePet(updated);
+        profile.markDirty();
+        StatPipeline.invalidate(player.getUUID());
+        PetEntityManager.syncPlayer(player);
+        int newLvl = PetLeveling.getLevelForXp(type, rarity, updated.xp());
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Added %,.0f XP to %s (now [Lvl %d])!", amount, type.displayName(), newLvl))
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int setActivePetLevel(CommandSourceStack source, int requestedLevel) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        PetStorage storage = profile.getPetStorage();
+        Optional<PetStorage.PetRecord> activeOpt = storage.getActivePet();
+        if (activeOpt.isEmpty()) {
+            source.sendFailure(Component.literal("No active pet summoned!"));
+            return 0;
+        }
+        PetStorage.PetRecord active = activeOpt.get();
+        PetType type = PetRegistry.getOrDefault(active.petTypeId());
+        Rarity rarity = Optional.ofNullable(Rarity.fromName(active.rarity())).orElse(type.lowestRarity());
+        int level = Math.clamp(requestedLevel, 1, type.maxLevel());
+        double xp = PetLeveling.getTotalXpForLevel(type, rarity, level);
+        storage.addOrReplacePet(active.withXp(xp));
+        profile.markDirty();
+        StatPipeline.invalidate(player.getUUID());
+        PetEntityManager.syncPlayer(player);
+        source.sendSuccess(() -> Component.literal("Set " + type.displayName() + " to [Lvl " + level + "]!")
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int equipPetItem(CommandSourceStack source, String petItemId) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PetItemType petItem = PetItemRegistry.get(petItemId);
+        if (petItem == null) {
+            source.sendFailure(Component.literal("Unknown Pet Item '" + petItemId + "'."));
+            return 0;
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        PetStorage storage = profile.getPetStorage();
+        Optional<PetStorage.PetRecord> activeOpt = storage.getActivePet();
+        if (activeOpt.isEmpty()) {
+            source.sendFailure(Component.literal("No active pet summoned!"));
+            return 0;
+        }
+        PetStorage.PetRecord active = activeOpt.get();
+        storage.addOrReplacePet(active.withHeldItem(Optional.of(petItem.id())));
+        profile.markDirty();
+        StatPipeline.invalidate(player.getUUID());
+        PetEntityManager.syncPlayer(player);
+        source.sendSuccess(() -> Component.literal("Equipped " + petItem.displayName() + " on "
+                + PetRegistry.getOrDefault(active.petTypeId()).displayName() + "!").withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int clearPets(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        PetStorage storage = profile.getPetStorage();
+        storage.setActivePetId(null);
+        for (PetStorage.PetRecord rec : List.copyOf(storage.getOwnedPets())) {
+            storage.removePet(rec.id());
+        }
+        storage.clearKatUpgrade();
+        profile.markDirty();
+        StatPipeline.invalidate(player.getUUID());
+        PetEntityManager.clearPlayer(player);
+        source.sendSuccess(() -> Component.literal("Cleared all pets and Kat upgrades.").withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
 }
