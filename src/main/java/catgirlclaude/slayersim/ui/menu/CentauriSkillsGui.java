@@ -70,14 +70,10 @@ public final class CentauriSkillsGui {
 
             gui.setSlot(SKILL_SLOTS[i], iconForSkill(skill, skill.getDisplayName() + " " + level, lore, maxed), (p, s, action) -> {
                 if (action == ServerGui.ClickAction.RIGHT) {
-                    profile.setSkillXp(skill, skill.getXpForLevel(skill.getMaxLevel()));
-                    StatPipeline.invalidate(p.getUUID());
-                    playFeedback(p, 1.3f);
+                    applyTargetSkillLevel(p, profile, skill, skill.getMaxLevel());
                     open(p);
                 } else if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
-                    profile.setSkillXp(skill, 0.0);
-                    StatPipeline.invalidate(p.getUUID());
-                    playFeedback(p, 0.8f);
+                    applyTargetSkillLevel(p, profile, skill, 0);
                     open(p);
                 } else {
                     MenuIcons.playClickSound(p);
@@ -98,10 +94,8 @@ public final class CentauriSkillsGui {
                 )
         ), (p, s, a) -> {
             for (SkillType skill : SkillType.values()) {
-                profile.setSkillXp(skill, skill.getXpForLevel(skill.getMaxLevel()));
+                applyTargetSkillLevel(p, profile, skill, skill.getMaxLevel());
             }
-            StatPipeline.invalidate(p.getUUID());
-            playFeedback(p, 1.4f);
             open(p);
         });
 
@@ -310,9 +304,7 @@ public final class CentauriSkillsGui {
                         MenuIcons.plain("Click to set!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
-            profile.setSkillXp(skill, skill.getXpForLevel(target));
-            StatPipeline.invalidate(p.getUUID());
-            playFeedback(p, delta > 0 ? 1.2f : 0.9f);
+            applyTargetSkillLevel(p, profile, skill, target);
             openSkillDetail(p, skill);
         });
     }
@@ -339,11 +331,35 @@ public final class CentauriSkillsGui {
                         MenuIcons.plain("Click to apply!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
-            profile.setSkillXp(skill, reqXp);
-            StatPipeline.invalidate(p.getUUID());
-            playFeedback(p, 1.3f);
+            applyTargetSkillLevel(p, profile, skill, clamped);
             openSkillDetail(p, skill);
         });
+    }
+
+    private static void applyTargetSkillLevel(
+            ServerPlayer player,
+            SkyblockProfile profile,
+            SkillType skill,
+            int targetLevel
+    ) {
+        int clamped = Math.clamp(targetLevel, 0, skill.getMaxLevel());
+        int oldLevel = profile.getSkillLevel(skill);
+        double targetXp = skill.getXpForLevel(clamped);
+        double currentXp = profile.getSkillXp(skill);
+        if (targetXp > currentXp) {
+            profile.addSkillXp(skill, targetXp - currentXp);
+            int newLevel = profile.getSkillLevel(skill);
+            if (newLevel > oldLevel) {
+                SkillLevelUpNotifier.onSkillLevelUp(player, profile, skill, oldLevel, newLevel);
+                return;
+            }
+            StatPipeline.invalidate(player.getUUID());
+            playFeedback(player, 1.3f);
+            return;
+        }
+        profile.setSkillXp(skill, targetXp);
+        StatPipeline.invalidate(player.getUUID());
+        playFeedback(player, 0.85f);
     }
 
     private static void setXpAddButton(

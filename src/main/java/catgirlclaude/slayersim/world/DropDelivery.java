@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.collection.CollectionManager;
 import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.data.StashManager;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
@@ -292,7 +293,14 @@ public final class DropDelivery {
                         return;
                     }
                     stack.setCount(chunk);
-                    spawnGroundDrop(level, originSupplier.get(), stack, collectionItemId);
+                    if (mode == DeliveryMode.AUTO_PICKUP) {
+                        StashManager.stashItem(player, stack, true);
+                        if (collectionItemId != null && !collectionItemId.isBlank()) {
+                            CollectionManager.onItemCollected(player, collectionItemId, chunk);
+                        }
+                    } else {
+                        spawnGroundDrop(level, originSupplier.get(), stack, collectionItemId);
+                    }
                 }
         );
     }

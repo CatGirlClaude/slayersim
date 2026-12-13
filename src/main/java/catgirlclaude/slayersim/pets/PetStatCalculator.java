@@ -194,9 +194,44 @@ public final class PetStatCalculator {
                     }
                 }
             }
+            case "PARROT" -> {
+                if (effectiveRarity.ordinal() >= Rarity.LEGENDARY.ordinal()) {
+                    acc.addFlat(Stat.STRENGTH, 5.0 + 0.25 * level, "Pet:Bird Discourse");
+                }
+            }
             default -> {
             }
         }
+    }
+
+    /**
+     * Returns the God Potion duration multiplier from the player's highest-level Legendary Parrot pet
+     * ({@code 1.0 + 0.002 * level}, whether currently summoned or stored in the Pets menu).
+     */
+    public static double getGodPotionParrotMultiplier(SkyblockProfile profile) {
+        if (profile == null) {
+            return 1.0;
+        }
+        PetType parrotType = PetRegistry.get("PARROT");
+        if (parrotType == null) {
+            return 1.0;
+        }
+        int highestLevel = 0;
+        for (PetStorage.PetRecord pet : profile.getPetStorage().getOwnedPets()) {
+            if (!"PARROT".equalsIgnoreCase(pet.petTypeId())) {
+                continue;
+            }
+            Rarity effRarity = computeEffectiveRarity(pet);
+            if (effRarity.ordinal() < Rarity.LEGENDARY.ordinal()) {
+                continue;
+            }
+            Rarity baseRarity = Optional.ofNullable(Rarity.fromName(pet.rarity())).orElse(parrotType.lowestRarity());
+            int level = PetLeveling.getLevelForXp(parrotType, baseRarity, pet.xp());
+            if (level > highestLevel) {
+                highestLevel = level;
+            }
+        }
+        return 1.0 + 0.002 * highestLevel;
     }
 
     private static double estimateFlatMagicFind(StatPipeline.Accumulator acc) {

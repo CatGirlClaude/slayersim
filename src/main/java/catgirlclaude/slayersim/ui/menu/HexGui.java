@@ -1880,10 +1880,10 @@ public final class HexGui {
                 && preferredSlot != SkyblockMenuItem.HOTBAR_SLOT
                 && player.getInventory().getItem(preferredSlot).isEmpty()) {
             player.getInventory().setItem(preferredSlot, toReturn);
-        } else if (!player.getInventory().add(toReturn)) {
-            player.drop(toReturn, false);
+            player.getInventory().setChanged();
+        } else {
+            catgirlclaude.slayersim.data.StashManager.giveOrStash(player, toReturn);
         }
-        player.getInventory().setChanged();
         StatPipeline.invalidate(player.getUUID());
     }
 
@@ -2040,9 +2040,6 @@ public final class HexGui {
             return;
         }
         ItemStack returned = gemItem.createItemStack();
-        if (!player.getInventory().add(returned)) {
-            player.drop(returned, false);
-        }
-        player.getInventory().setChanged();
+        catgirlclaude.slayersim.data.StashManager.giveOrStash(player, returned);
     }
 }

@@ -33,9 +33,12 @@ import net.minecraft.world.level.GameType;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -84,12 +87,27 @@ public final class TabListManager {
 
     private static final Map<UUID, Component[]> SENT_CELLS = new ConcurrentHashMap<>();
     private static final Map<UUID, Component> SENT_FOOTERS = new ConcurrentHashMap<>();
+    private static final Map<UUID, UUID[]> SENT_SLOT_SKIN_OWNERS = new ConcurrentHashMap<>();
 
     private TabListManager() {
     }
 
     public static GameProfile slotProfile(int index) {
         return SLOT_PROFILES[index];
+    }
+
+    /**
+     * Builds a Tab List slot {@link GameProfile} carrying {@code source}'s skin/hat properties
+     * while preserving this slot's deterministic UUID and {@code !NN} sort name.
+     */
+    public static GameProfile buildPlayerSlotProfile(int slotIndex, GameProfile source) {
+        if (slotIndex < 0 || slotIndex >= TOTAL_SLOTS) {
+            throw new IndexOutOfBoundsException("Tab slot out of bounds: " + slotIndex);
+        }
+        if (source == null) {
+            return SLOT_PROFILES[slotIndex];
+        }
+        return new GameProfile(SLOT_UUIDS[slotIndex], slotUsername(slotIndex), source.properties());
     }
 
     public static int slotIndex(int col, int row) {
@@ -113,7 +131,8 @@ public final class TabListManager {
                 ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED,
                 ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY,
                 ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME,
-                ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER
+                ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER,
+                ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT
         );
 
         List<ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>(TOTAL_SLOTS);
@@ -136,6 +155,7 @@ public final class TabListManager {
         player.connection.send(packet);
 
         SENT_FOOTERS.remove(player.getUUID());
+        SENT_SLOT_SKIN_OWNERS.put(player.getUUID(), new UUID[ROWS]);
         SENT_CELLS.put(player.getUUID(), new Component[TOTAL_SLOTS]);
         updatePlayer(player);
     }
@@ -152,14 +172,68 @@ public final class TabListManager {
         if (!SENT_CELLS.containsKey(player.getUUID())) {
             return;
         }
-        Component[] next = buildCells(player);
+        List<ServerPlayer> orderedPlayers = collectOrderedLevelPlayers(player);
+        Component[] next = buildCells(player, orderedPlayers);
         Component[] prev = SENT_CELLS.get(player.getUUID());
+
+        // Sync player heads on Column 0 rows 1..19 whenever the occupant player changes.
+        UUID[] sentSkins = SENT_SLOT_SKIN_OWNERS.computeIfAbsent(player.getUUID(), k -> new UUID[ROWS]);
+        List<UUID> removeSkinUuids = new ArrayList<>();
+        List<ClientboundPlayerInfoUpdatePacket.Entry> readdSkinEntries = new ArrayList<>();
+        Set<Integer> skinUpdatedSlots = new HashSet<>();
+        int maxPlayerRows = ROWS - 1;
+        for (int r = 1; r <= maxPlayerRows; r++) {
+            ServerPlayer owner = (r - 1) < orderedPlayers.size() ? orderedPlayers.get(r - 1) : null;
+            UUID desiredOwner = owner != null ? owner.getUUID() : null;
+            if (!Objects.equals(sentSkins[r], desiredOwner)) {
+                sentSkins[r] = desiredOwner;
+                int slot = slotIndex(0, r);
+                Component cell = next[slot] == null ? Component.empty() : next[slot];
+                prev[slot] = cell;
+                skinUpdatedSlots.add(slot);
+                removeSkinUuids.add(SLOT_UUIDS[slot]);
+                GameProfile profileForSlot = owner != null
+                        ? buildPlayerSlotProfile(slot, owner.getGameProfile())
+                        : SLOT_PROFILES[slot];
+                readdSkinEntries.add(new ClientboundPlayerInfoUpdatePacket.Entry(
+                        SLOT_UUIDS[slot],
+                        profileForSlot,
+                        true,
+                        0,
+                        GameType.SURVIVAL,
+                        cell,
+                        owner != null,
+                        TOTAL_SLOTS - slot,
+                        null
+                ));
+            }
+        }
+        if (!removeSkinUuids.isEmpty()) {
+            player.connection.send(new ClientboundPlayerInfoRemovePacket(removeSkinUuids));
+            ClientboundPlayerInfoUpdatePacket readdPacket = new ClientboundPlayerInfoUpdatePacket(
+                    EnumSet.of(
+                            ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
+                            ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED,
+                            ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY,
+                            ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME,
+                            ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER,
+                            ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT
+                    ),
+                    List.of()
+            );
+            ((ClientboundPlayerInfoUpdatePacketAccessor) readdPacket).slayersim$setEntries(readdSkinEntries);
+            player.connection.send(readdPacket);
+        }
 
         List<ClientboundPlayerInfoUpdatePacket.Entry> changed = new ArrayList<>();
         for (int i = 0; i < TOTAL_SLOTS; i++) {
+            if (skinUpdatedSlots.contains(i)) {
+                continue;
+            }
             Component cell = next[i] == null ? Component.empty() : next[i];
             if (prev[i] == null || !prev[i].equals(cell)) {
                 prev[i] = cell;
+                boolean hasPlayerHead = (i >= 1 && i < ROWS && sentSkins[i] != null);
                 changed.add(new ClientboundPlayerInfoUpdatePacket.Entry(
                         SLOT_UUIDS[i],
                         SLOT_PROFILES[i],
@@ -167,7 +241,7 @@ public final class TabListManager {
                         0,
                         GameType.SURVIVAL,
                         cell,
-                        false,
+                        hasPlayerHead,
                         TOTAL_SLOTS - i,
                         null
                 ));
@@ -185,7 +259,8 @@ public final class TabListManager {
 
         SkyblockProfile profile = ProfileManager.getProfile(player);
         long now = player.level().getServer().getTickCount();
-        List<PlayerBuffManager.ActiveEffect> activeEffects = PlayerBuffManager.getActiveEffects(player.getUUID(), now);
+        List<PlayerBuffManager.ActiveEffect> activeEffects =
+                PlayerBuffManager.getActiveEffects(player.getUUID(), now, profile);
         Component footer = buildFooter(activeEffects, profile.isSandboxMode(), profile.isFreeHexMode());
         Component prevFooter = SENT_FOOTERS.get(player.getUUID());
         if (prevFooter == null || !prevFooter.equals(footer)) {
@@ -267,7 +342,37 @@ public final class TabListManager {
         return footer;
     }
 
-    private static Component[] buildCells(ServerPlayer player) {
+    private static List<ServerPlayer> collectOrderedLevelPlayers(ServerPlayer viewer) {
+        List<ServerPlayer> ordered = new ArrayList<>();
+        ordered.add(viewer);
+        for (ServerPlayer other : viewer.level().players()) {
+            if (!other.getUUID().equals(viewer.getUUID())) {
+                ordered.add(other);
+                if (ordered.size() >= ROWS - 1) {
+                    break;
+                }
+            }
+        }
+        return ordered;
+    }
+
+    private static Component formatPlayerEntry(ServerPlayer target) {
+        SkyblockProfile targetProfile = ProfileManager.getProfile(target);
+        int targetSbLevel = SkyblockMenuGui.computeSkyblockLevel(targetProfile);
+        ChatFormatting sbColor = MenuIcons.skyblockLevelColor(targetSbLevel);
+        SkyblockLevelRewards.SkyblockEmblem emblem =
+                SkyblockLevelRewards.SkyblockEmblem.fromId(targetProfile.getSelectedEmblem());
+        var entry = Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal(Integer.toString(targetSbLevel)).withStyle(sbColor));
+        if (emblem.isUnlocked(targetSbLevel) && !emblem.symbol().isEmpty()) {
+            entry.append(Component.literal(emblem.symbol()).withStyle(ChatFormatting.GRAY));
+        }
+        entry.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.literal(target.getName().getString()).withStyle(ChatFormatting.WHITE));
+        return entry;
+    }
+
+    private static Component[] buildCells(ServerPlayer player, List<ServerPlayer> orderedPlayers) {
         Component[] cells = new Component[TOTAL_SLOTS];
         for (int i = 0; i < TOTAL_SLOTS; i++) {
             cells[i] = Component.empty();
@@ -281,23 +386,13 @@ public final class TabListManager {
         String islandName = island != null ? island.getDisplayName() : "Overworld";
         String subArea = IslandRegistry.getDisplayLocation(island, player.getX(), player.getY(), player.getZ());
         long clockTime = player.level().getOverworldClockTime();
-        int sbLevel = SkyblockMenuGui.computeSkyblockLevel(profile);
-        ChatFormatting sbColor = MenuIcons.skyblockLevelColor(sbLevel);
 
         // Column 0: Players
         int playerCount = player.level().players().size();
-        SkyblockLevelRewards.SkyblockEmblem emblem =
-                SkyblockLevelRewards.SkyblockEmblem.fromId(profile.getSelectedEmblem());
-        var playerEntry = Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY)
-                .append(Component.literal(Integer.toString(sbLevel)).withStyle(sbColor));
-        if (emblem.isUnlocked(sbLevel) && !emblem.symbol().isEmpty()) {
-            playerEntry.append(Component.literal(emblem.symbol()).withStyle(ChatFormatting.GRAY));
-        }
-        playerEntry.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(Component.literal(player.getName().getString()).withStyle(ChatFormatting.WHITE));
-
         cells[slotIndex(0, 0)] = title("Players (" + playerCount + ")");
-        cells[slotIndex(0, 1)] = playerEntry;
+        for (int idx = 0; idx < orderedPlayers.size() && idx < ROWS - 1; idx++) {
+            cells[slotIndex(0, 1 + idx)] = formatPlayerEntry(orderedPlayers.get(idx));
+        }
 
         // Column 1: Server Info
         cells[slotIndex(1, 0)] = title("Server Info");
@@ -370,11 +465,13 @@ public final class TabListManager {
     public static void removePlayer(ServerPlayer player) {
         SENT_CELLS.remove(player.getUUID());
         SENT_FOOTERS.remove(player.getUUID());
+        SENT_SLOT_SKIN_OWNERS.remove(player.getUUID());
         player.connection.send(new ClientboundPlayerInfoRemovePacket(SLOT_UUID_LIST));
     }
 
     public static void clearAll() {
         SENT_CELLS.clear();
         SENT_FOOTERS.clear();
+        SENT_SLOT_SKIN_OWNERS.clear();
     }
 }

@@ -153,5 +153,9 @@ public final class KatUpgradeRegistry {
                 List.of(new Ingredient("ENCHANTED_BLAZE_POWDER", 256))));
         register(new KatUpgradeSpec("BLAZE", Rarity.EPIC, Rarity.LEGENDARY, 1_000_000L, 5L * DAY_MS,
                 List.of(new Ingredient("ENCHANTED_BLAZE_ROD", 5))));
+
+        // Parrot
+        register(new KatUpgradeSpec("PARROT", Rarity.EPIC, Rarity.LEGENDARY, 15_000_000L, 10L * DAY_MS,
+                List.of(new Ingredient("ENCHANTED_FEATHER", 16))));
     }
 }

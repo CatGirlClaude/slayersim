@@ -6,7 +6,10 @@ import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatModifier;
+import com.google.common.collect.ImmutableMultimap;
+import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -220,5 +223,24 @@ class UiFormattingTest {
         } finally {
             PlayerBuffManager.clearPlayer(playerId);
         }
+    }
+
+    @Test
+    void buildPlayerSlotProfilePreservesSlotIdentityAndCopiesTextures() {
+        Property tex = new Property("textures", "dummyVal", "dummySig");
+        GameProfile source = new GameProfile(
+                UUID.randomUUID(),
+                "TestPlayer",
+                new PropertyMap(ImmutableMultimap.of("textures", tex))
+        );
+        GameProfile built = TabListManager.buildPlayerSlotProfile(1, source);
+        assertEquals(TabListManager.slotUuid(1), built.id());
+        assertEquals(TabListManager.slotUsername(1), built.name());
+        Property copied = built.properties().get("textures").iterator().next();
+        assertEquals("dummyVal", copied.value());
+        assertEquals("dummySig", copied.signature());
+
+        GameProfile fallback = TabListManager.buildPlayerSlotProfile(1, null);
+        assertEquals(TabListManager.slotProfile(1), fallback);
     }
 }

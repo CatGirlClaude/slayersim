@@ -4,15 +4,18 @@ import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.data.StashManager;
 import catgirlclaude.slayersim.items.ItemDef;
 import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.ItemRequirement;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
+import catgirlclaude.slayersim.ui.TabListManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -85,9 +88,7 @@ public final class EquipmentGui {
                     ItemStack removed = eq.getEquipment(eqType).copy();
                     eq.setEquipment(eqType, ItemStack.EMPTY);
                     profile.markDirty();
-                    if (!p.getInventory().add(removed)) {
-                        p.drop(removed, false);
-                    }
+                    StashManager.giveOrStash(p, removed);
                     StatPipeline.invalidate(p.getUUID());
                     open(p);
                 });
@@ -117,9 +118,7 @@ public final class EquipmentGui {
                 gui.setSlot(1 + i, 2, worn.copy(), (p, s, a) -> {
                     ItemStack removed = p.getItemBySlot(armorSlot).copy();
                     p.setItemSlot(armorSlot, ItemStack.EMPTY);
-                    if (!p.getInventory().add(removed)) {
-                        p.drop(removed, false);
-                    }
+                    StashManager.giveOrStash(p, removed);
                     StatPipeline.invalidate(p.getUUID());
                     open(p);
                 });
@@ -174,23 +173,35 @@ public final class EquipmentGui {
 
         MenuIcons.addNavigationRow(gui, 5, "SkyBlock Menu", SkyblockMenuGui::open);
 
+        long now = player.level().getServer().getTickCount();
+        List<PlayerBuffManager.ActiveEffect> activeEffects =
+                PlayerBuffManager.getActiveEffects(player.getUUID(), now, profile);
+        List<Component> effectLore = new java.util.ArrayList<>(List.of(
+                MenuIcons.plain("View and manage all of your active", ChatFormatting.GRAY),
+                MenuIcons.plain("potion effects and buffs.", ChatFormatting.GRAY),
+                Component.empty(),
+                MenuIcons.plain("Drink Potions or splash them on the", ChatFormatting.GRAY),
+                MenuIcons.plain("ground to buff yourself!", ChatFormatting.GRAY),
+                Component.empty(),
+                MenuIcons.kv("Currently Active", Integer.toString(activeEffects.size()), ChatFormatting.YELLOW)
+        ));
+        int shown = Math.min(5, activeEffects.size());
+        for (int i = 0; i < shown; i++) {
+            PlayerBuffManager.ActiveEffect eff = activeEffects.get(i);
+            effectLore.add(MenuIcons.line(
+                    MenuIcons.text(" " + eff.displayName() + " ", ChatFormatting.LIGHT_PURPLE),
+                    MenuIcons.text(TabListManager.formatEffectDuration(eff.remainingTicks()), ChatFormatting.GRAY)
+            ));
+        }
+        effectLore.add(Component.empty());
+        effectLore.add(MenuIcons.plain("Also accessible via /effects.", ChatFormatting.DARK_GRAY));
+        effectLore.add(Component.empty());
+        effectLore.add(MenuIcons.plain("Click to view!", ChatFormatting.YELLOW));
         gui.setSlot(50, MenuIcons.button(
                 Items.POTION,
                 "Active Effects",
                 ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("View and manage all of your active", ChatFormatting.GRAY),
-                        MenuIcons.plain("potion effects and buffs.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Drink Potions or splash them on the", ChatFormatting.GRAY),
-                        MenuIcons.plain("ground to buff yourself!", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.kv("Currently Active", "0", ChatFormatting.YELLOW),
-                        Component.empty(),
-                        MenuIcons.plain("Also accessible via /effects.", ChatFormatting.DARK_GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                )
+                effectLore
         ));
 
         gui.setSlot(51, MenuIcons.button(
@@ -284,9 +295,13 @@ public final class EquipmentGui {
 
     /**
      * 1:1 "Your Stats Breakdown" sub-GUI matching {@code reference/guis/006_your_stats_breakdown.md}.
+     *
+     * <p>TODO(stats-breakdown): Implement per-stat source breakdown sub-GUI once a {@code reference/guis/}
+     * capture for clicking individual stat cards is provided.</p>
      */
     public static void openStatsBreakdown(ServerPlayer player, StatsCategory category) {
-        StatBlock stats = StatPipeline.getStats(player);
+        StatPipeline.DetailedStats detailed = StatPipeline.computeDetailed(player);
+        StatBlock stats = detailed.stats();
         ServerGui gui = new ServerGui(6, Component.literal("Your Stats Breakdown"));
 
         gui.setSlot(4, MenuIcons.button(
@@ -297,9 +312,14 @@ public final class EquipmentGui {
         ));
 
         int[] statGrid = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
-        List<ItemStack> entries = buildBreakdownEntries(category, stats);
+        List<BreakdownCard> entries = buildBreakdownEntries(category, detailed);
         for (int i = 0; i < entries.size() && i < statGrid.length; i++) {
-            gui.setSlot(statGrid[i], entries.get(i));
+            BreakdownCard card = entries.get(i);
+            gui.setSlot(statGrid[i], card.icon(), card.stat() == null ? null : (p, s, a) -> {
+                // TODO(stats-breakdown): Open dedicated per-stat source breakdown sub-GUI once reference/guis/ capture is provided.
+                MenuIcons.playClickSound(p);
+                sendStatSourceSummary(p, detailed.entry(card.stat()));
+            });
         }
 
         // Reference 006 has empty slots in rows 3-4, filled border
@@ -450,7 +470,11 @@ public final class EquipmentGui {
         );
     }
 
-    private static List<ItemStack> buildBreakdownEntries(StatsCategory category, StatBlock stats) {
+    private record BreakdownCard(Stat stat, ItemStack icon) {
+    }
+
+    private static List<BreakdownCard> buildBreakdownEntries(StatsCategory category, StatPipeline.DetailedStats detailed) {
+        StatBlock stats = detailed.stats();
         if (category == StatsCategory.COMBAT) {
             double hp = stats.get(Stat.HEALTH);
             double def = stats.get(Stat.DEFENSE);
@@ -475,124 +499,91 @@ public final class EquipmentGui {
             int manaPool = catgirlclaude.slayersim.stats.PlayerVitals.computeMaxMana(intel);
 
             return List.of(
-                    statCard(Items.GOLDEN_APPLE, Stat.HEALTH, hp, List.of(
+                    card(Items.GOLDEN_APPLE, detailed.entry(Stat.HEALTH), List.of(
                             MenuIcons.plain("Your Health stat increases your", ChatFormatting.GRAY),
-                            MenuIcons.plain("maximum health.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                    )),
-                    statCard(Items.IRON_CHESTPLATE, Stat.DEFENSE, def, List.of(
+                            MenuIcons.plain("maximum health.", ChatFormatting.GRAY)
+                    ), List.of()),
+                    card(Items.IRON_CHESTPLATE, detailed.entry(Stat.DEFENSE), List.of(
                             MenuIcons.plain("Your Defense stat reduces the", ChatFormatting.GRAY),
-                            MenuIcons.plain("damage that you take from enemies.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(def) + Stat.DEFENSE.getIcon(), ChatFormatting.GREEN),
-                            Component.empty(),
+                            MenuIcons.plain("damage that you take from enemies.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.kv("Damage Reduction", String.format(Locale.ROOT, "%.0f%%", drPct), ChatFormatting.GREEN),
-                            MenuIcons.kv("Effective Health", String.format(Locale.ROOT, "%,.0f%s", ehp, SkyblockIcons.HEALTH), ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.kv("Effective Health", String.format(Locale.ROOT, "%,.0f%s", ehp, SkyblockIcons.HEALTH), ChatFormatting.RED)
                     )),
-                    statCard(Items.BONE_MEAL, Stat.TRUE_DEFENSE, trueDef, List.of(
+                    card(Items.BONE_MEAL, detailed.entry(Stat.TRUE_DEFENSE), List.of(
                             MenuIcons.plain("Your True Defense stat reduces the", ChatFormatting.GRAY),
                             MenuIcons.plain("true damage that you take from", ChatFormatting.GRAY),
-                            MenuIcons.plain("enemies.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Damage Reduction", String.format(Locale.ROOT, "%.1f%%", trueDrPct), ChatFormatting.WHITE),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.plain("enemies.", ChatFormatting.GRAY)
+                    ), List.of(
+                            MenuIcons.kv("Damage Reduction", String.format(Locale.ROOT, "%.1f%%", trueDrPct), ChatFormatting.WHITE)
                     )),
-                    statCard(Items.BLAZE_POWDER, Stat.STRENGTH, str, List.of(
+                    card(Items.BLAZE_POWDER, detailed.entry(Stat.STRENGTH), List.of(
                             MenuIcons.plain("Strength increases the damage you", ChatFormatting.GRAY),
-                            MenuIcons.plain("deal.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(str) + Stat.STRENGTH.getIcon(), ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.kv("Damage Multiplier", String.format(Locale.ROOT, "%.1fx", 1.0 + str / 100.0), ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.plain("deal.", ChatFormatting.GRAY)
+                    ), List.of(
+                            MenuIcons.kv("Damage Multiplier", String.format(Locale.ROOT, "%.1fx", 1.0 + str / 100.0), ChatFormatting.RED)
                     )),
-                    texturedStatCard(MenuIcons.TEX_CRIT_CHANCE, Stat.CRIT_CHANCE, cc, List.of(
+                    texturedCard(MenuIcons.TEX_CRIT_CHANCE, detailed.entry(Stat.CRIT_CHANCE), List.of(
                             MenuIcons.plain("Critical Chance is the percent", ChatFormatting.GRAY),
                             MenuIcons.plain("chance that you land a Critical Hit", ChatFormatting.GRAY),
-                            MenuIcons.plain("when damaging an enemy.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-                    )),
-                    texturedStatCard(MenuIcons.TEX_CRIT_DAMAGE, Stat.CRIT_DAMAGE, cd, List.of(
+                            MenuIcons.plain("when damaging an enemy.", ChatFormatting.GRAY)
+                    ), List.of()),
+                    texturedCard(MenuIcons.TEX_CRIT_DAMAGE, detailed.entry(Stat.CRIT_DAMAGE), List.of(
                             MenuIcons.plain("Critical Damage multiplies the damage", ChatFormatting.GRAY),
                             MenuIcons.plain("that you deal when you land a", ChatFormatting.GRAY),
-                            MenuIcons.plain("Critical Hit.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(cd) + Stat.CRIT_DAMAGE.getIcon(), ChatFormatting.BLUE),
-                            Component.empty(),
+                            MenuIcons.plain("Critical Hit.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.kv("Damage Multiplier", String.format(Locale.ROOT, "%.1fx", 1.0 + cd / 100.0), ChatFormatting.BLUE),
-                            MenuIcons.kv("Critical Chance", MenuIcons.formatStatValue(Stat.CRIT_CHANCE, cc), ChatFormatting.BLUE),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.kv("Critical Chance", MenuIcons.formatStatValue(Stat.CRIT_CHANCE, cc), ChatFormatting.BLUE)
                     )),
-                    statCard(Items.GOLDEN_AXE, Stat.BONUS_ATTACK_SPEED, atk, List.of(
+                    card(Items.GOLDEN_AXE, detailed.entry(Stat.BONUS_ATTACK_SPEED), List.of(
                             MenuIcons.plain("Attack Speed decreases the time", ChatFormatting.GRAY),
-                            MenuIcons.plain("between hits on your opponent.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(atk) + Stat.BONUS_ATTACK_SPEED.getIcon(), ChatFormatting.YELLOW),
+                            MenuIcons.plain("between hits on your opponent.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.kv("Stat Cap", "100" + Stat.BONUS_ATTACK_SPEED.getIcon() + " Attack Speed", ChatFormatting.YELLOW),
                             Component.empty(),
                             MenuIcons.line(
                                     MenuIcons.text("You now attack ", ChatFormatting.GRAY),
                                     MenuIcons.text(String.format(Locale.ROOT, "%.0f%% ", Math.max(0.0, atk)), ChatFormatting.GREEN),
                                     MenuIcons.text("faster!", ChatFormatting.GRAY)
-                            ),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            )
                     )),
-                    statCard(Items.DYE.red(), Stat.FEROCITY, fero, List.of(
+                    card(Items.DYE.red(), detailed.entry(Stat.FEROCITY), List.of(
                             MenuIcons.plain("Ferocity grants percent chance to", ChatFormatting.GRAY),
                             MenuIcons.plain("double-strike enemies. Increments of", ChatFormatting.GRAY),
                             MenuIcons.plain("100 increases the base number of", ChatFormatting.GRAY),
-                            MenuIcons.plain("strikes.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(fero) + Stat.FEROCITY.getIcon(), ChatFormatting.RED),
+                            MenuIcons.plain("strikes.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.kv("Stat Cap", "500" + Stat.FEROCITY.getIcon() + " Ferocity", ChatFormatting.RED),
                             Component.empty(),
                             MenuIcons.kv("Base extra strikes", Integer.toString(baseStrikes), ChatFormatting.RED),
-                            MenuIcons.kv("Chance for 1 more", MenuIcons.formatStatNumber(remFero) + "%", ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.kv("Chance for 1 more", MenuIcons.formatStatNumber(remFero) + "%", ChatFormatting.RED)
                     )),
-                    statCard(Items.STONE_SWORD, Stat.SWING_RANGE, swingRange, List.of(
-                            MenuIcons.plain("Increases your melee hit range.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(swingRange) + Stat.SWING_RANGE.getIcon(), ChatFormatting.YELLOW),
-                            MenuIcons.kv("Stat Cap", "15" + Stat.SWING_RANGE.getIcon() + " Swing Range", ChatFormatting.YELLOW),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                    card(Items.STONE_SWORD, detailed.entry(Stat.SWING_RANGE), List.of(
+                            MenuIcons.plain("Increases your melee hit range.", ChatFormatting.GRAY)
+                    ), List.of(
+                            MenuIcons.kv("Stat Cap", "15" + Stat.SWING_RANGE.getIcon() + " Swing Range", ChatFormatting.YELLOW)
                     )),
-                    statCard(Items.ENCHANTED_BOOK, Stat.INTELLIGENCE, intel, List.of(
+                    card(Items.ENCHANTED_BOOK, detailed.entry(Stat.INTELLIGENCE), List.of(
                             MenuIcons.plain("Intelligence increases the damage of", ChatFormatting.GRAY),
                             MenuIcons.plain("your magical items and your mana", ChatFormatting.GRAY),
-                            MenuIcons.plain("pool.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(intel) + Stat.INTELLIGENCE.getIcon(), ChatFormatting.AQUA),
-                            Component.empty(),
+                            MenuIcons.plain("pool.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.kv("Magic Damage", "+" + MenuIcons.formatStatNumber(intel) + "%", ChatFormatting.AQUA),
-                            MenuIcons.kv("Mana Pool", String.format(Locale.ROOT, "%,d", manaPool), ChatFormatting.AQUA),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.kv("Mana Pool", String.format(Locale.ROOT, "%,d", manaPool), ChatFormatting.AQUA)
                     )),
-                    statCard(Items.BEACON, Stat.ABILITY_DAMAGE, abilityDmg, List.of(
+                    card(Items.BEACON, detailed.entry(Stat.ABILITY_DAMAGE), List.of(
                             MenuIcons.plain("Ability Damage increases the damage", ChatFormatting.GRAY),
                             MenuIcons.plain("applied by certain spells and item", ChatFormatting.GRAY),
-                            MenuIcons.plain("abilities.", ChatFormatting.GRAY),
-                            Component.empty(),
-                            MenuIcons.kv("Damage Multiplier", String.format(Locale.ROOT, "%.1fx", 1.0 + abilityDmg / 100.0), ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.plain("abilities.", ChatFormatting.GRAY)
+                    ), List.of(
+                            MenuIcons.kv("Damage Multiplier", String.format(Locale.ROOT, "%.1fx", 1.0 + abilityDmg / 100.0), ChatFormatting.RED)
                     )),
-                    statCard(Items.POTION, Stat.HEALTH_REGEN, healthRegen, List.of(
+                    card(Items.POTION, detailed.entry(Stat.HEALTH_REGEN), List.of(
                             MenuIcons.plain("Health Regen increases the amount", ChatFormatting.GRAY),
                             MenuIcons.plain("of health that you naturally", ChatFormatting.GRAY),
-                            MenuIcons.plain("regenerate over time.", ChatFormatting.GRAY),
-                            Component.empty(),
+                            MenuIcons.plain("regenerate over time.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.line(
                                     MenuIcons.text("Base regen ticks: ", ChatFormatting.GRAY),
                                     MenuIcons.text("1% ", ChatFormatting.RED),
@@ -604,86 +595,80 @@ public final class EquipmentGui {
                             MenuIcons.kv("Regen interval", "Every 1 seconds", ChatFormatting.GREEN),
                             MenuIcons.kv("Health Regen", String.format(Locale.ROOT, "%.1fx", healthRegen / 100.0), ChatFormatting.DARK_RED),
                             Component.empty(),
-                            MenuIcons.kv("Max Health", MenuIcons.formatStatNumber(hp) + SkyblockIcons.HEALTH, ChatFormatting.RED),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            MenuIcons.kv("Max Health", MenuIcons.formatStatNumber(hp) + SkyblockIcons.HEALTH, ChatFormatting.RED)
                     )),
-                    statCard(Items.GLISTERING_MELON_SLICE, Stat.VITALITY, vitality, List.of(
+                    card(Items.GLISTERING_MELON_SLICE, detailed.entry(Stat.VITALITY), List.of(
                             MenuIcons.plain("Vitality is a resource, similar to Mana,", ChatFormatting.GRAY),
-                            MenuIcons.plain("but for healing abilities.", ChatFormatting.GRAY),
-                            Component.empty(),
+                            MenuIcons.plain("but for healing abilities.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.line(
                                     MenuIcons.text("You will regenerate ", ChatFormatting.GRAY),
                                     MenuIcons.text(String.format(Locale.ROOT, "%.1f%s Vitality ", vitality / 20.0, Stat.VITALITY.getIcon()), ChatFormatting.DARK_RED),
                                     MenuIcons.text("per second.", ChatFormatting.GRAY)
-                            ),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            )
                     )),
-                    statCard(Items.GHAST_TEAR, Stat.MENDING, mending, List.of(
+                    card(Items.GHAST_TEAR, detailed.entry(Stat.MENDING), List.of(
                             MenuIcons.plain("Mending increases your outgoing", ChatFormatting.GRAY),
-                            MenuIcons.plain("healing.", ChatFormatting.GRAY),
-                            Component.empty(),
+                            MenuIcons.plain("healing.", ChatFormatting.GRAY)
+                    ), List.of(
                             MenuIcons.plain("All heals you cast on other players", ChatFormatting.GRAY),
                             MenuIcons.line(
                                     MenuIcons.text("are multiplied by ", ChatFormatting.GRAY),
                                     MenuIcons.text(String.format(Locale.ROOT, "%.2fx", mending / 100.0), ChatFormatting.GREEN),
                                     MenuIcons.text(".", ChatFormatting.GRAY)
-                            ),
-                            Component.empty(),
-                            MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
+                            )
                     ))
             );
         }
         if (category == StatsCategory.MISC) {
             return List.of(
-                    simpleStatCard(Items.SUGAR, Stat.SPEED, stats.get(Stat.SPEED), "Increases movement speed."),
-                    simpleStatCard(Items.NETHER_STAR, Stat.MAGIC_FIND, stats.get(Stat.MAGIC_FIND), "Increases rare drop chances."),
-                    simpleStatCard(Items.BONE, Stat.PET_GROWTH, stats.get(Stat.PET_GROWTH), "Increases Pet XP gained from all sources by +1% per Pet Growth."),
-                    simpleStatCard(Items.MAGMA_CREAM, Stat.HEAT_RESISTANCE, stats.get(Stat.HEAT_RESISTANCE), "Reduces heat gain."),
-                    simpleStatCard(Items.PACKED_ICE, Stat.COLD_RESISTANCE, stats.get(Stat.COLD_RESISTANCE), "Reduces cold gain."),
-                    simpleStatCard(Items.PRISMARINE_CRYSTALS, Stat.RESPIRATION, stats.get(Stat.RESPIRATION), "Underwater breath capacity."),
-                    simpleStatCard(Items.OBSIDIAN, Stat.PRESSURE_RESISTANCE, stats.get(Stat.PRESSURE_RESISTANCE), "Deep water pressure resistance."),
-                    simpleStatCard(Items.JACK_O_LANTERN, Stat.FEAR, stats.get(Stat.FEAR), "Spooky event fear stat."),
-                    simpleStatCard(Items.COMPASS, Stat.TRACKING, stats.get(Stat.TRACKING), "Increases elusive mob chance.")
+                    simpleStatCard(Items.SUGAR, detailed.entry(Stat.SPEED), "Increases movement speed."),
+                    simpleStatCard(Items.NETHER_STAR, detailed.entry(Stat.MAGIC_FIND), "Increases rare drop chances."),
+                    simpleStatCard(Items.BONE, detailed.entry(Stat.PET_GROWTH), "Increases Pet XP gained from all sources by +1% per Pet Growth."),
+                    simpleStatCard(Items.MAGMA_CREAM, detailed.entry(Stat.HEAT_RESISTANCE), "Reduces heat gain."),
+                    simpleStatCard(Items.PACKED_ICE, detailed.entry(Stat.COLD_RESISTANCE), "Reduces cold gain."),
+                    simpleStatCard(Items.PRISMARINE_CRYSTALS, detailed.entry(Stat.RESPIRATION), "Underwater breath capacity."),
+                    simpleStatCard(Items.OBSIDIAN, detailed.entry(Stat.PRESSURE_RESISTANCE), "Deep water pressure resistance."),
+                    simpleStatCard(Items.JACK_O_LANTERN, detailed.entry(Stat.FEAR), "Spooky event fear stat."),
+                    simpleStatCard(Items.COMPASS, detailed.entry(Stat.TRACKING), "Increases elusive mob chance.")
             );
         }
         if (category == StatsCategory.WISDOM) {
             return List.of(
-                    simpleStatCard(Items.STONE_SWORD, Stat.COMBAT_WISDOM, stats.get(Stat.COMBAT_WISDOM), "Multiplies Combat XP gained.")
+                    simpleStatCard(Items.STONE_SWORD, detailed.entry(Stat.COMBAT_WISDOM), "Multiplies Combat XP gained.")
             );
         }
         if (category == StatsCategory.MINING) {
             return List.of(
-                    simpleStatCard(Items.GOLDEN_PICKAXE, Stat.MINING_SPEED, stats.get(Stat.MINING_SPEED), "Increases how quickly you break blocks."),
-                    simpleStatCard(Items.STONE_PICKAXE, Stat.MINING_FORTUNE, stats.get(Stat.MINING_FORTUNE), "Increases chance for multiple ore drops."),
-                    simpleStatCard(Items.AMETHYST_SHARD, Stat.PRISTINE, stats.get(Stat.PRISTINE), "Increases chance to mine flawed gemstones.")
+                    simpleStatCard(Items.GOLDEN_PICKAXE, detailed.entry(Stat.MINING_SPEED), "Increases how quickly you break blocks."),
+                    simpleStatCard(Items.STONE_PICKAXE, detailed.entry(Stat.MINING_FORTUNE), "Increases chance for multiple ore drops."),
+                    simpleStatCard(Items.AMETHYST_SHARD, detailed.entry(Stat.PRISTINE), "Increases chance to mine flawed gemstones.")
             );
         }
         if (category == StatsCategory.FARMING) {
             return List.of(
-                    simpleStatCard(Items.GOLDEN_HOE, Stat.FARMING_FORTUNE, stats.get(Stat.FARMING_FORTUNE), "Increases chance for multiple crop drops.")
+                    simpleStatCard(Items.GOLDEN_HOE, detailed.entry(Stat.FARMING_FORTUNE), "Increases chance for multiple crop drops.")
             );
         }
         if (category == StatsCategory.FORAGING) {
             return List.of(
-                    simpleStatCard(Items.JUNGLE_SAPLING, Stat.FORAGING_FORTUNE, stats.get(Stat.FORAGING_FORTUNE), "Increases chance for multiple log drops.")
+                    simpleStatCard(Items.JUNGLE_SAPLING, detailed.entry(Stat.FORAGING_FORTUNE), "Increases chance for multiple log drops.")
             );
         }
         if (category == StatsCategory.FISHING) {
             return List.of(
-                    simpleStatCard(Items.PRISMARINE_CRYSTALS, Stat.SEA_CREATURE_CHANCE, stats.get(Stat.SEA_CREATURE_CHANCE), "Increases chance to catch sea creatures."),
-                    simpleStatCard(Items.FISHING_ROD, Stat.TREASURE_CHANCE, stats.get(Stat.TREASURE_CHANCE), "Increases chance to catch treasure while fishing.")
+                    simpleStatCard(Items.PRISMARINE_CRYSTALS, detailed.entry(Stat.SEA_CREATURE_CHANCE), "Increases chance to catch sea creatures."),
+                    simpleStatCard(Items.FISHING_ROD, detailed.entry(Stat.TREASURE_CHANCE), "Increases chance to catch treasure while fishing.")
             );
         }
         if (category == StatsCategory.HUNTING) {
             return List.of(
-                    simpleStatCard(Items.LEAD, Stat.HUNTING_FORTUNE, stats.get(Stat.HUNTING_FORTUNE), "Increases shards gained from hunting."),
-                    simpleStatCard(Items.HEART_OF_THE_SEA, Stat.CHARM_CHANCE, stats.get(Stat.CHARM_CHANCE), "Increases chance to charm hunted mobs.")
+                    simpleStatCard(Items.LEAD, detailed.entry(Stat.HUNTING_FORTUNE), "Increases shards gained from hunting."),
+                    simpleStatCard(Items.HEART_OF_THE_SEA, detailed.entry(Stat.CHARM_CHANCE), "Increases chance to charm hunted mobs.")
             );
         }
-        return List.of(MenuIcons.button(category.icon, category.title, category.color,
-                List.of(MenuIcons.plain("No active bonuses in this category.", ChatFormatting.GRAY))));
+        return List.of(new BreakdownCard(null, MenuIcons.button(category.icon, category.title, category.color,
+                List.of(MenuIcons.plain("No active bonuses in this category.", ChatFormatting.GRAY)))));
     }
 
     private static Component breakdownTitle(Stat stat, double value) {
@@ -693,19 +678,87 @@ public final class EquipmentGui {
         );
     }
 
-    private static ItemStack statCard(Item item, Stat stat, double value, List<Component> lore) {
-        return MenuIcons.button(item, breakdownTitle(stat, value), lore);
+    private static BreakdownCard card(
+            Item item,
+            StatPipeline.StatEntry entry,
+            List<Component> description,
+            List<Component> details
+    ) {
+        List<Component> lore = buildStatCardLore(entry, description, details);
+        return new BreakdownCard(entry.stat(), MenuIcons.button(item, breakdownTitle(entry.stat(), entry.finalValue()), lore));
     }
 
-    private static ItemStack texturedStatCard(String textureHash, Stat stat, double value, List<Component> lore) {
-        return MenuIcons.texturedHead(textureHash, 1, breakdownTitle(stat, value), lore, false);
+    private static BreakdownCard texturedCard(
+            String textureHash,
+            StatPipeline.StatEntry entry,
+            List<Component> description,
+            List<Component> details
+    ) {
+        List<Component> lore = buildStatCardLore(entry, description, details);
+        return new BreakdownCard(entry.stat(), MenuIcons.texturedHead(
+                textureHash, 1, breakdownTitle(entry.stat(), entry.finalValue()), lore, false));
     }
 
-    private static ItemStack simpleStatCard(Item item, Stat stat, double value, String desc) {
-        return statCard(item, stat, value, List.of(
-                MenuIcons.plain(desc, ChatFormatting.GRAY),
-                Component.empty(),
-                MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
-        ));
+    private static BreakdownCard simpleStatCard(Item item, StatPipeline.StatEntry entry, String desc) {
+        return card(item, entry, List.of(MenuIcons.plain(desc, ChatFormatting.GRAY)), List.of());
+    }
+
+    private static List<Component> buildStatCardLore(
+            StatPipeline.StatEntry entry,
+            List<Component> description,
+            List<Component> details
+    ) {
+        List<Component> lore = new java.util.ArrayList<>(description);
+        Stat stat = entry.stat();
+        boolean hasFlat = Math.abs(entry.flat()) > 1e-9;
+        boolean hasAdditive = Math.abs(entry.additivePercent()) > 1e-9;
+        boolean hasMult = Math.abs(entry.multiplicative() - 1.0) > 1e-9;
+        if (hasFlat || hasAdditive || hasMult) {
+            lore.add(Component.empty());
+            if (hasFlat) {
+                String sign = entry.flat() >= 0.0 ? "+" : "";
+                lore.add(MenuIcons.kv("Flat", sign + MenuIcons.formatStatNumber(entry.flat()) + stat.getIcon(), stat.getColor()));
+            }
+            if (hasAdditive) {
+                String sign = entry.additivePercent() >= 0.0 ? "+" : "";
+                lore.add(MenuIcons.kv("Additive", sign + MenuIcons.formatStatNumber(entry.additivePercent()) + "%", stat.getColor()));
+            }
+            if (hasMult) {
+                lore.add(MenuIcons.kv("Multiplicative", String.format(Locale.ROOT, "%.2fx", entry.multiplicative()), stat.getColor()));
+            }
+        }
+        if (details != null && !details.isEmpty()) {
+            lore.add(Component.empty());
+            lore.addAll(details);
+        }
+        lore.add(Component.empty());
+        lore.add(MenuIcons.plain("Click to view!", ChatFormatting.YELLOW));
+        return lore;
+    }
+
+    private static void sendStatSourceSummary(ServerPlayer player, StatPipeline.StatEntry entry) {
+        Stat stat = entry.stat();
+        String suffix = stat.isPercentage() ? "%" : "";
+        player.sendSystemMessage(Component.literal(String.format(
+                Locale.ROOT,
+                "%s %s: %s%s (Base %.2f, Flat %+.2f, Additive %+.2f%%, Mult %.3fx)",
+                stat.getIcon(), stat.getDisplayName(),
+                MenuIcons.formatStatNumber(entry.finalValue()), suffix,
+                entry.base(), entry.flat(), entry.additivePercent(), entry.multiplicative()
+        )).withStyle(stat.getColor()));
+        if (entry.modifiers().isEmpty()) {
+            player.sendSystemMessage(Component.literal("  No additional stat modifiers (Tip: use /dev printstats "
+                    + stat.name().toLowerCase(Locale.ROOT) + ").").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        for (catgirlclaude.slayersim.stats.StatModifier mod : entry.modifiers()) {
+            String src = mod.source() == null || mod.source().isBlank() ? "<unspecified>" : mod.source();
+            String valStr = switch (mod.type()) {
+                case FLAT -> String.format(Locale.ROOT, "%+.2f%s", mod.value(), suffix);
+                case ADDITIVE_PERCENT -> String.format(Locale.ROOT, "%+.2f%% (add)", mod.value());
+                case MULTIPLICATIVE -> String.format(Locale.ROOT, "%.3fx (mult)", mod.value());
+            };
+            player.sendSystemMessage(Component.literal("  - " + src + ": " + valStr).withStyle(ChatFormatting.GRAY));
+        }
     }
 }

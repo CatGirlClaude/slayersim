@@ -81,6 +81,8 @@ public final class MenuIcons {
     public static final String TEX_PET_BAL = "c469ba2047122e0a2de3c7437ad3dd5d31f1ac2d27abde9f8841e1d92a8c5b75";
     public static final String TEX_PET_SCATHA = "df03ad96092f3f789902436709cdf69de6b727c121b3c2daef9ffa1ccaed186c";
     public static final String TEX_PET_GLACITE_GOLEM = "af132a6593876d3c377d503fd66eca3fb938743251f7b16a9870c60b7388c8a3";
+    public static final String TEX_PET_PARROT = "5df4b3401a4d06ad66ac8b5c4d189618ae617f9c143071c8ac39a563cf4e4208";
+    public static final String TEX_GOD_POTION = "60226d4c1d30fbebecae939da900603e4cd0fed8592a1bb3e11f9ac92391a45a";
     public static final String TEX_CRAFTED_MINIONS = "ebcc099f3a00ece0e5c4b31d31c828e52b06348d0a4eac11f3fcbef3c05cb407";
     public static final String TEX_GREEN_PLUS = "3edd20be93520949e6ce789dc4f43efaeb28c717ee6bfcbbe02780142f716";
     public static final String TEX_NEXT_PAGE = "77876f8f485b65b61d400fa54e062793fff0e90178bb48147adf63a45770a0c4";

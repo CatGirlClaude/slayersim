@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.stats;
 
+import catgirlclaude.slayersim.data.SkyblockProfile;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -71,6 +72,31 @@ public final class PlayerBuffManager {
         list.add(new HealOverTimeBuff(buffId, healPerSecond, currentTick + durationTicks, currentTick + 20L));
     }
 
+    /**
+     * Applies flat stat bonuses granted by an active God Potion ({@code GOD_POTION_2}).
+     */
+    public static void contributeGodPotionStats(SkyblockProfile profile, StatPipeline.Accumulator acc) {
+        if (profile == null || acc == null || !profile.hasGodPotionActive()) {
+            return;
+        }
+        String src = "God Potion";
+        acc.addFlat(Stat.HEALTH, 100.0, src);
+        acc.addFlat(Stat.DEFENSE, 66.0, src);
+        acc.addFlat(Stat.TRUE_DEFENSE, 20.0, src);
+        acc.addFlat(Stat.STRENGTH, 95.0, src);
+        acc.addFlat(Stat.CRIT_CHANCE, 25.0, src);
+        acc.addFlat(Stat.CRIT_DAMAGE, 80.0, src);
+        acc.addFlat(Stat.FEROCITY, 2.0, src);
+        acc.addFlat(Stat.INTELLIGENCE, 100.0, src);
+        acc.addFlat(Stat.SPEED, 220.0, src);
+        acc.addFlat(Stat.MAGIC_FIND, 88.0, src);
+        acc.addFlat(Stat.PET_GROWTH, 20.0, src);
+        acc.addFlat(Stat.HEALTH_REGEN, 50.0, src);
+        acc.addFlat(Stat.MINING_SPEED, 200.0, src);
+        acc.addFlat(Stat.MINING_FORTUNE, 25.0, src);
+        acc.addFlat(Stat.COMBAT_WISDOM, 20.0, src);
+    }
+
     public static void contributeToStats(UUID playerId, long currentTick, StatPipeline.Accumulator acc) {
         List<StatBuff> list = STAT_BUFFS.get(playerId);
         if (list == null || list.isEmpty()) {
@@ -129,6 +155,7 @@ public final class PlayerBuffManager {
         return switch (buffId) {
             case "soulcry_ferocity" -> "Soulcry";
             case "wand_heal" -> "Huge Heal";
+            case "god_potion" -> "God Potion";
             default -> {
                 String[] parts = buffId.split("_");
                 StringBuilder sb = new StringBuilder();
@@ -154,27 +181,41 @@ public final class PlayerBuffManager {
      * and then display name ascending.
      */
     public static List<ActiveEffect> getActiveEffects(UUID playerId, long currentTick) {
-        if (playerId == null) {
+        return getActiveEffects(playerId, currentTick, null);
+    }
+
+    /**
+     * Returns all unexpired active effects for {@code playerId} (including persistent profile effects
+     * such as God Potion when {@code profile != null}), sorted by remaining ticks descending
+     * and then display name ascending.
+     */
+    public static List<ActiveEffect> getActiveEffects(UUID playerId, long currentTick, SkyblockProfile profile) {
+        if (playerId == null && (profile == null || !profile.hasGodPotionActive())) {
             return List.of();
         }
         Map<String, Long> remainingById = new LinkedHashMap<>();
-        List<StatBuff> statBuffs = STAT_BUFFS.get(playerId);
-        if (statBuffs != null) {
-            for (StatBuff buff : statBuffs) {
-                if (currentTick < buff.expiresAtTick()) {
-                    long remaining = buff.expiresAtTick() - currentTick;
-                    remainingById.merge(buff.buffId(), remaining, Math::max);
+        if (playerId != null) {
+            List<StatBuff> statBuffs = STAT_BUFFS.get(playerId);
+            if (statBuffs != null) {
+                for (StatBuff buff : statBuffs) {
+                    if (currentTick < buff.expiresAtTick()) {
+                        long remaining = buff.expiresAtTick() - currentTick;
+                        remainingById.merge(buff.buffId(), remaining, Math::max);
+                    }
+                }
+            }
+            List<HealOverTimeBuff> hotBuffs = HOT_BUFFS.get(playerId);
+            if (hotBuffs != null) {
+                for (HealOverTimeBuff hot : hotBuffs) {
+                    if (currentTick < hot.expiresAtTick()) {
+                        long remaining = hot.expiresAtTick() - currentTick;
+                        remainingById.merge(hot.buffId(), remaining, Math::max);
+                    }
                 }
             }
         }
-        List<HealOverTimeBuff> hotBuffs = HOT_BUFFS.get(playerId);
-        if (hotBuffs != null) {
-            for (HealOverTimeBuff hot : hotBuffs) {
-                if (currentTick < hot.expiresAtTick()) {
-                    long remaining = hot.expiresAtTick() - currentTick;
-                    remainingById.merge(hot.buffId(), remaining, Math::max);
-                }
-            }
+        if (profile != null && profile.hasGodPotionActive()) {
+            remainingById.put("god_potion", profile.getGodPotionRemainingTicks());
         }
         if (remainingById.isEmpty()) {
             return List.of();

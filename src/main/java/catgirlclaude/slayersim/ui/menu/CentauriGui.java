@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.ui.menu;
 
+import catgirlclaude.slayersim.collection.CollectionManager;
 import catgirlclaude.slayersim.combat.CombatXpManager;
 import catgirlclaude.slayersim.data.AccessoryBag;
 import catgirlclaude.slayersim.data.ProfileManager;
@@ -215,7 +216,8 @@ public final class CentauriGui {
                 )
         ), (p, s, a) -> {
             for (SlayerType type : SlayerType.values()) {
-                profile.setSlayerXp(type, type.getXpForLevel(9));
+                long delta = Math.max(0L, type.getXpForLevel(9) - profile.getSlayerXp(type));
+                grantSlayerXpWithNotice(p, profile, type, delta);
             }
             StatPipeline.invalidate(p.getUUID());
             MenuIcons.playClickSound(p);
@@ -270,29 +272,54 @@ public final class CentauriGui {
             if (action == ServerGui.ClickAction.SHIFT_RIGHT) {
                 profile.setSlayerXp(type, 0L);
             } else if (action == ServerGui.ClickAction.RIGHT) {
-                profile.setSlayerXp(type, type.getXpForLevel(9));
+                long delta = Math.max(0L, type.getXpForLevel(9) - profile.getSlayerXp(type));
+                grantSlayerXpWithNotice(p, profile, type, delta);
             } else {
-                int oldSlayerLevel = profile.getSlayerLevel(type);
-                profile.addSlayerXp(type, 10_000L);
-                int newSlayerLevel = profile.getSlayerLevel(type);
-                if (newSlayerLevel > oldSlayerLevel) {
-                    int gainedSbXp = SkyblockLevelRewards.sumSlayerSkyblockXp(oldSlayerLevel, newSlayerLevel);
-                    if (gainedSbXp > 0) {
-                        int newTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
-                        SkyblockLevelNotifier.onSkyblockXpGained(
-                                p,
-                                profile,
-                                Math.max(0, newTotal - gainedSbXp),
-                                newTotal,
-                                type.getDisplayName() + " Level Up"
-                        );
-                    }
-                }
+                grantSlayerXpWithNotice(p, profile, type, 10_000L);
             }
             StatPipeline.invalidate(p.getUUID());
             MenuIcons.playClickSound(p);
             openSlayers(p);
         });
+    }
+
+    private static void grantSlayerXpWithNotice(
+            ServerPlayer player,
+            SkyblockProfile profile,
+            SlayerType type,
+            long deltaXp
+    ) {
+        if (deltaXp <= 0L) {
+            return;
+        }
+        int oldSlayerLevel = profile.getSlayerLevel(type);
+        profile.addSlayerXp(type, deltaXp);
+        int newSlayerLevel = profile.getSlayerLevel(type);
+        if (newSlayerLevel > oldSlayerLevel) {
+            var line = MenuIcons.line(
+                    MenuIcons.text("  ", ChatFormatting.DARK_PURPLE),
+                    MenuIcons.bold("SLAYER LVL UP! ", ChatFormatting.DARK_PURPLE),
+                    MenuIcons.text(type.getDisplayName() + " ", ChatFormatting.LIGHT_PURPLE)
+            );
+            if (oldSlayerLevel > 0) {
+                line.append(MenuIcons.text(Enchant.toRoman(oldSlayerLevel), ChatFormatting.DARK_GRAY));
+                line.append(MenuIcons.text(SkyblockIcons.ARROW_RIGHT, ChatFormatting.DARK_GRAY));
+            }
+            line.append(MenuIcons.text(Enchant.toRoman(newSlayerLevel), ChatFormatting.GOLD));
+            player.sendSystemMessage(line);
+
+            int gainedSbXp = SkyblockLevelRewards.sumSlayerSkyblockXp(oldSlayerLevel, newSlayerLevel);
+            if (gainedSbXp > 0) {
+                int newTotal = SkyblockLevelRewards.computeSkyblockXp(profile);
+                SkyblockLevelNotifier.onSkyblockXpGained(
+                        player,
+                        profile,
+                        Math.max(0, newTotal - gainedSbXp),
+                        newTotal,
+                        type.getDisplayName() + " Level Up"
+                );
+            }
+        }
     }
 
     public static void openProfileTools(ServerPlayer player) {
@@ -453,7 +480,11 @@ public final class CentauriGui {
                 }
             } else {
                 for (var def : catgirlclaude.slayersim.collection.CollectionRegistry.all()) {
-                    profile.setCollectionAmount(def.id(), Math.max(1L, def.getMaxAmountRequired()));
+                    long target = Math.max(1L, def.getMaxAmountRequired());
+                    long current = profile.getCollectionAmount(def.id());
+                    if (target > current) {
+                        CollectionManager.addCollection(p, def.id(), target - current);
+                    }
                 }
             }
             StatPipeline.invalidate(p.getUUID());

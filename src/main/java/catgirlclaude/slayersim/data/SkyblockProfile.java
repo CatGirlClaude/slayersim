@@ -24,11 +24,12 @@ import java.util.Set;
  */
 public final class SkyblockProfile {
 
-    private record SkyblockLevelMeta(int bonusXp, boolean showLevelsInChat, String selectedEmblem) {
+    private record SkyblockLevelMeta(int bonusXp, boolean showLevelsInChat, String selectedEmblem, long godPotionTicks) {
         static final MapCodec<SkyblockLevelMeta> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.INT.optionalFieldOf("bonus_skyblock_xp", 0).forGetter(SkyblockLevelMeta::bonusXp),
                 Codec.BOOL.optionalFieldOf("show_sb_level_in_chat", true).forGetter(SkyblockLevelMeta::showLevelsInChat),
-                Codec.STRING.optionalFieldOf("selected_emblem", "none").forGetter(SkyblockLevelMeta::selectedEmblem)
+                Codec.STRING.optionalFieldOf("selected_emblem", "none").forGetter(SkyblockLevelMeta::selectedEmblem),
+                Codec.LONG.optionalFieldOf("god_potion_ticks", 0L).forGetter(SkyblockLevelMeta::godPotionTicks)
         ).apply(instance, SkyblockLevelMeta::new));
     }
 
@@ -56,7 +57,10 @@ public final class SkyblockProfile {
                                     SkyblockLevelMeta.MAP_CODEC,
                                     Codec.mapPair(
                                             SlayerStorage.CODEC.optionalFieldOf("slayer_data", SlayerStorage.empty()),
-                                            SackStorage.CODEC.optionalFieldOf("sacks", SackStorage.empty())
+                                            Codec.mapPair(
+                                                    SackStorage.CODEC.optionalFieldOf("sacks", SackStorage.empty()),
+                                                    StashStorage.CODEC.optionalFieldOf("stash", StashStorage.empty())
+                                            )
                                     )
                             )
                     )
@@ -64,7 +68,13 @@ public final class SkyblockProfile {
                     p.getCollectionStorage(),
                     Pair.of(
                             p.getCompletedDungeonFloorCodes(),
-                            Pair.of(p.getSkyblockLevelMeta(), Pair.of(p.getSlayerStorage(), p.getSackStorage()))
+                            Pair.of(
+                                    p.getSkyblockLevelMeta(),
+                                    Pair.of(
+                                            p.getSlayerStorage(),
+                                            Pair.of(p.getSackStorage(), p.getStashStorage())
+                                    )
+                            )
                     )
             ))
     ).apply(instance, (combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
@@ -78,8 +88,10 @@ public final class SkyblockProfile {
             colFloorsAndMeta.getSecond().getSecond().getFirst().bonusXp(),
             colFloorsAndMeta.getSecond().getSecond().getFirst().showLevelsInChat(),
             colFloorsAndMeta.getSecond().getSecond().getFirst().selectedEmblem(),
+            colFloorsAndMeta.getSecond().getSecond().getFirst().godPotionTicks(),
             colFloorsAndMeta.getSecond().getSecond().getSecond().getFirst(),
-            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond()
+            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getFirst(),
+            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getSecond()
     )));
 
     private double combatXp;
@@ -104,6 +116,8 @@ public final class SkyblockProfile {
     private String selectedEmblem;
     private final SlayerStorage slayerStorage;
     private final SackStorage sackStorage;
+    private final StashStorage stashStorage;
+    private long godPotionRemainingTicks;
     private transient long requirementVersion = 1L;
     private transient Runnable dirtyCallback;
 
@@ -309,6 +323,60 @@ public final class SkyblockProfile {
             SlayerStorage slayerStorage,
             SackStorage sackStorage
     ) {
+        this(
+                combatXp,
+                skillXp,
+                slayerXp,
+                purse,
+                soulflow,
+                petStorage,
+                accessoryBag,
+                equipmentStorage,
+                loadoutStorage,
+                quiverStorage,
+                sandboxMode,
+                verboseCombat,
+                freeHexMode,
+                hasJoinedSkyblock,
+                lastIslandId,
+                collectionStorage,
+                completedDungeonFloorCodes,
+                bonusSkyblockXp,
+                showSkyblockLevelsInChat,
+                selectedEmblem,
+                0L,
+                slayerStorage,
+                sackStorage,
+                StashStorage.empty()
+        );
+    }
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SkillType, Double> skillXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
+            boolean sandboxMode,
+            boolean verboseCombat,
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId,
+            CollectionStorage collectionStorage,
+            List<String> completedDungeonFloorCodes,
+            int bonusSkyblockXp,
+            boolean showSkyblockLevelsInChat,
+            String selectedEmblem,
+            long godPotionRemainingTicks,
+            SlayerStorage slayerStorage,
+            SackStorage sackStorage,
+            StashStorage stashStorage
+    ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
         if (skillXp != null) {
@@ -355,8 +423,10 @@ public final class SkyblockProfile {
         this.bonusSkyblockXp = Math.max(0, bonusSkyblockXp);
         this.showSkyblockLevelsInChat = showSkyblockLevelsInChat;
         this.selectedEmblem = (selectedEmblem == null || selectedEmblem.isBlank()) ? "none" : selectedEmblem;
+        this.godPotionRemainingTicks = Math.max(0L, godPotionRemainingTicks);
         this.slayerStorage = slayerStorage == null ? SlayerStorage.empty() : slayerStorage;
         this.sackStorage = sackStorage == null ? SackStorage.empty() : sackStorage;
+        this.stashStorage = stashStorage == null ? StashStorage.empty() : stashStorage;
     }
 
     public static SkyblockProfile createDefault() {
@@ -676,7 +746,7 @@ public final class SkyblockProfile {
     }
 
     private SkyblockLevelMeta getSkyblockLevelMeta() {
-        return new SkyblockLevelMeta(bonusSkyblockXp, showSkyblockLevelsInChat, selectedEmblem);
+        return new SkyblockLevelMeta(bonusSkyblockXp, showSkyblockLevelsInChat, selectedEmblem, godPotionRemainingTicks);
     }
 
     public int getBonusSkyblockXp() {
@@ -719,5 +789,48 @@ public final class SkyblockProfile {
 
     public SackStorage getSackStorage() {
         return sackStorage;
+    }
+
+    public StashStorage getStashStorage() {
+        return stashStorage;
+    }
+
+    public long getGodPotionRemainingTicks() {
+        return godPotionRemainingTicks;
+    }
+
+    public boolean hasGodPotionActive() {
+        return godPotionRemainingTicks > 0L;
+    }
+
+    public void setGodPotionRemainingTicks(long ticks) {
+        long clamped = Math.max(0L, ticks);
+        if (this.godPotionRemainingTicks != clamped) {
+            this.godPotionRemainingTicks = clamped;
+            markDirty();
+        }
+    }
+
+    public void addGodPotionTicks(long ticks) {
+        if (ticks <= 0L) {
+            return;
+        }
+        if (this.godPotionRemainingTicks > Long.MAX_VALUE - ticks) {
+            this.godPotionRemainingTicks = Long.MAX_VALUE;
+        } else {
+            this.godPotionRemainingTicks += ticks;
+        }
+        markDirty();
+    }
+
+    public boolean tickGodPotion() {
+        if (this.godPotionRemainingTicks <= 0L) {
+            return false;
+        }
+        this.godPotionRemainingTicks--;
+        if (this.godPotionRemainingTicks == 0L || (this.godPotionRemainingTicks % 200L) == 0L) {
+            markDirty();
+        }
+        return this.godPotionRemainingTicks == 0L;
     }
 }

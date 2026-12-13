@@ -111,6 +111,57 @@ public final class InventoryHelper {
         player.sendSystemMessage(Component.literal("Your inventory is full!").withStyle(ChatFormatting.RED));
     }
 
+    /**
+     * Inserts as much of {@code stack} as fits into slots {@code 0..35} (skipping locked hotbar slot 8)
+     * and returns any leftover stack ({@link ItemStack#EMPTY} if everything fit).
+     */
+    public static ItemStack insertPartial(Inventory inv, ItemStack stack) {
+        if (inv == null || stack == null || stack.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        int remaining = stack.getCount();
+        int maxStack = Math.max(1, stack.getMaxStackSize());
+
+        if (maxStack > 1) {
+            for (int i = 0; i < MAIN_INVENTORY_SIZE && remaining > 0; i++) {
+                if (i == SkyblockMenuItem.HOTBAR_SLOT) {
+                    continue;
+                }
+                ItemStack existing = inv.getItem(i);
+                if (!existing.isEmpty()
+                        && existing.getCount() < maxStack
+                        && ItemStack.isSameItemSameComponents(existing, stack)) {
+                    int add = Math.min(remaining, maxStack - existing.getCount());
+                    existing.grow(add);
+                    remaining -= add;
+                }
+            }
+        }
+
+        for (int i = 0; i < MAIN_INVENTORY_SIZE && remaining > 0; i++) {
+            if (i == SkyblockMenuItem.HOTBAR_SLOT) {
+                continue;
+            }
+            if (inv.getItem(i).isEmpty()) {
+                int add = Math.min(remaining, maxStack);
+                ItemStack placed = stack.copy();
+                placed.setCount(add);
+                inv.setItem(i, placed);
+                remaining -= add;
+            }
+        }
+
+        if (remaining != stack.getCount()) {
+            inv.setChanged();
+        }
+        if (remaining <= 0) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack leftover = stack.copy();
+        leftover.setCount(remaining);
+        return leftover;
+    }
+
     private static boolean simulateInsert(List<ItemStack> slots, ItemStack stack) {
         int remaining = stack.getCount();
         int maxStack = Math.max(1, stack.getMaxStackSize());

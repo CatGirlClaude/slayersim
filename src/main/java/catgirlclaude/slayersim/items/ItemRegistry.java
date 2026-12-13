@@ -3,6 +3,7 @@ package catgirlclaude.slayersim.items;
 import catgirlclaude.slayersim.items.armor.FinalDestinationArmorItem;
 import catgirlclaude.slayersim.items.armor.ShadowAssassinArmorItem;
 import catgirlclaude.slayersim.items.armor.SkeletonMasterArmorItem;
+import catgirlclaude.slayersim.items.utility.GodPotionItem;
 import catgirlclaude.slayersim.items.utility.WandOfAtonementItem;
 import catgirlclaude.slayersim.items.weapons.AspectOfTheVoidItem;
 import catgirlclaude.slayersim.items.weapons.AtomsplitKatanaItem;
@@ -80,6 +81,7 @@ public final class ItemRegistry {
         register(SkeletonMasterArmorItem.leggings());
         register(SkeletonMasterArmorItem.boots());
         register(new WandOfAtonementItem());
+        register(new GodPotionItem());
         MentionedItems.registerAll();
         CollectionItems.registerAll();
         ReforgeStoneItems.registerMissing();
