@@ -4,7 +4,10 @@ import catgirlclaude.slayersim.data.LoadoutPreset;
 import catgirlclaude.slayersim.data.LoadoutStorage;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SackStorage;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.InventoryHelper;
+import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.pets.PetEntityManager;
 import catgirlclaude.slayersim.pets.PetItemRegistry;
@@ -14,7 +17,6 @@ import catgirlclaude.slayersim.pets.PetLeveling;
 import catgirlclaude.slayersim.pets.PetRegistry;
 import catgirlclaude.slayersim.pets.PetType;
 import catgirlclaude.slayersim.stats.StatPipeline;
-import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
 import catgirlclaude.slayersim.ui.menu.BagsGui;
 import catgirlclaude.slayersim.ui.menu.BoosterCookieGui;
@@ -32,6 +34,7 @@ import catgirlclaude.slayersim.ui.menu.WarpGui;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -71,6 +74,9 @@ public final class LoadoutCommands {
 
     private static final SuggestionProvider<CommandSourceStack> PET_ITEM_IDS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(PetItemRegistry.all().stream().map(PetItemType::id), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> ALL_ITEM_IDS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(ItemRegistry.allIds(), builder);
 
     private LoadoutCommands() {
     }
@@ -131,6 +137,20 @@ public final class LoadoutCommands {
                                 .executes(ctx -> equipPetItem(ctx.getSource(), StringArgumentType.getString(ctx, "petItemId")))))
                 .then(Commands.literal("clear")
                         .executes(ctx -> clearPets(ctx.getSource())))
+        );
+
+        dispatcher.register(Commands.literal("sack")
+                .then(Commands.literal("add")
+                        .then(Commands.argument("itemId", StringArgumentType.word())
+                                .suggests(ALL_ITEM_IDS)
+                                .then(Commands.argument("count", LongArgumentType.longArg(1L))
+                                        .executes(ctx -> sackAdd(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "itemId"),
+                                                LongArgumentType.getLong(ctx, "count"))))))
+                .then(Commands.literal("list")
+                        .executes(ctx -> sackList(ctx.getSource())))
+                .then(Commands.literal("clear")
+                        .executes(ctx -> sackClear(ctx.getSource())))
         );
 
         dispatcher.register(Commands.literal("skills")
@@ -341,7 +361,9 @@ public final class LoadoutCommands {
                 UUID.randomUUID().toString(), type.id(), rarity.name(), xp, Optional.empty()
         );
         if (!storage.addPet(rec)) {
-            DropDelivery.giveOrDrop(player, PetItemStackHelper.toItemStack(rec, profile));
+            if (!InventoryHelper.tryGive(player, PetItemStackHelper.toItemStack(rec, profile))) {
+                return 0;
+            }
             source.sendSuccess(() -> Component.literal("Pets menu full; gave [Lvl " + level + "] "
                     + type.displayName() + " as an item!").withStyle(ChatFormatting.YELLOW), false);
             return 1;
@@ -436,6 +458,44 @@ public final class LoadoutCommands {
         StatPipeline.invalidate(player.getUUID());
         PetEntityManager.clearPlayer(player);
         source.sendSuccess(() -> Component.literal("Cleared all pets and Kat upgrades.").withStyle(ChatFormatting.YELLOW), false);
+        return 1;
+    }
+
+    private static int sackAdd(CommandSourceStack source, String itemId, long count) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        String norm = SackStorage.normalizeId(itemId);
+        if (norm == null || ItemRegistry.get(norm) == null) {
+            source.sendFailure(Component.literal("Unknown SkyBlock item '" + itemId + "'."));
+            return 0;
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        long total = profile.getSackStorage().add(norm, count);
+        profile.markDirty();
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Added %,d x %s to Sacks (now %,d).", count, norm, total)).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int sackList(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SackStorage sacks = ProfileManager.getProfile(player).getSackStorage();
+        if (sacks.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("Your Sacks are empty.").withStyle(ChatFormatting.GRAY), false);
+            return 1;
+        }
+        source.sendSuccess(() -> Component.literal("Stored Sack Materials:").withStyle(ChatFormatting.GOLD), false);
+        sacks.getAllCounts().forEach((id, qty) ->
+                source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, " - %s: %,d", id, qty))
+                        .withStyle(ChatFormatting.YELLOW), false));
+        return 1;
+    }
+
+    private static int sackClear(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        profile.getSackStorage().clear();
+        profile.markDirty();
+        source.sendSuccess(() -> Component.literal("Cleared all stored Sack materials.").withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
 }

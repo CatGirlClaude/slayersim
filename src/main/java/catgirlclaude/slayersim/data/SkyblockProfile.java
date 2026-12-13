@@ -54,12 +54,18 @@ public final class SkyblockProfile {
                             Codec.STRING.listOf().optionalFieldOf("completed_dungeon_floors", List.of()),
                             Codec.mapPair(
                                     SkyblockLevelMeta.MAP_CODEC,
-                                    SlayerStorage.CODEC.optionalFieldOf("slayer_data", SlayerStorage.empty())
+                                    Codec.mapPair(
+                                            SlayerStorage.CODEC.optionalFieldOf("slayer_data", SlayerStorage.empty()),
+                                            SackStorage.CODEC.optionalFieldOf("sacks", SackStorage.empty())
+                                    )
                             )
                     )
             ).forGetter(p -> Pair.of(
                     p.getCollectionStorage(),
-                    Pair.of(p.getCompletedDungeonFloorCodes(), Pair.of(p.getSkyblockLevelMeta(), p.getSlayerStorage()))
+                    Pair.of(
+                            p.getCompletedDungeonFloorCodes(),
+                            Pair.of(p.getSkyblockLevelMeta(), Pair.of(p.getSlayerStorage(), p.getSackStorage()))
+                    )
             ))
     ).apply(instance, (combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
             equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
@@ -72,7 +78,8 @@ public final class SkyblockProfile {
             colFloorsAndMeta.getSecond().getSecond().getFirst().bonusXp(),
             colFloorsAndMeta.getSecond().getSecond().getFirst().showLevelsInChat(),
             colFloorsAndMeta.getSecond().getSecond().getFirst().selectedEmblem(),
-            colFloorsAndMeta.getSecond().getSecond().getSecond()
+            colFloorsAndMeta.getSecond().getSecond().getSecond().getFirst(),
+            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond()
     )));
 
     private double combatXp;
@@ -96,6 +103,7 @@ public final class SkyblockProfile {
     private boolean showSkyblockLevelsInChat;
     private String selectedEmblem;
     private final SlayerStorage slayerStorage;
+    private final SackStorage sackStorage;
     private transient long requirementVersion = 1L;
     private transient Runnable dirtyCallback;
 
@@ -251,6 +259,56 @@ public final class SkyblockProfile {
             String selectedEmblem,
             SlayerStorage slayerStorage
     ) {
+        this(
+                combatXp,
+                skillXp,
+                slayerXp,
+                purse,
+                soulflow,
+                petStorage,
+                accessoryBag,
+                equipmentStorage,
+                loadoutStorage,
+                quiverStorage,
+                sandboxMode,
+                verboseCombat,
+                freeHexMode,
+                hasJoinedSkyblock,
+                lastIslandId,
+                collectionStorage,
+                completedDungeonFloorCodes,
+                bonusSkyblockXp,
+                showSkyblockLevelsInChat,
+                selectedEmblem,
+                slayerStorage,
+                SackStorage.empty()
+        );
+    }
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SkillType, Double> skillXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
+            boolean sandboxMode,
+            boolean verboseCombat,
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId,
+            CollectionStorage collectionStorage,
+            List<String> completedDungeonFloorCodes,
+            int bonusSkyblockXp,
+            boolean showSkyblockLevelsInChat,
+            String selectedEmblem,
+            SlayerStorage slayerStorage,
+            SackStorage sackStorage
+    ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
         if (skillXp != null) {
@@ -298,6 +356,7 @@ public final class SkyblockProfile {
         this.showSkyblockLevelsInChat = showSkyblockLevelsInChat;
         this.selectedEmblem = (selectedEmblem == null || selectedEmblem.isBlank()) ? "none" : selectedEmblem;
         this.slayerStorage = slayerStorage == null ? SlayerStorage.empty() : slayerStorage;
+        this.sackStorage = sackStorage == null ? SackStorage.empty() : sackStorage;
     }
 
     public static SkyblockProfile createDefault() {
@@ -656,5 +715,9 @@ public final class SkyblockProfile {
 
     public SlayerStorage getSlayerStorage() {
         return slayerStorage;
+    }
+
+    public SackStorage getSackStorage() {
+        return sackStorage;
     }
 }
