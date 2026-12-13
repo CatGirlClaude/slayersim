@@ -5,7 +5,9 @@ import catgirlclaude.slayersim.ui.menu.CraftingGui;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
 import catgirlclaude.slayersim.world.DropDelivery;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
+import catgirlclaude.slayersim.world.RegionFlag;
 import catgirlclaude.slayersim.world.SkyblockWorldScope;
+import catgirlclaude.slayersim.world.WorldGuardManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
@@ -148,7 +150,8 @@ public abstract class ServerPlayerGameModeMixin {
         if (SkyblockWorldScope.isActive()
                 && hand == InteractionHand.MAIN_HAND
                 && !player.isShiftKeyDown()
-                && level.getBlockState(hitResult.getBlockPos()).getBlock() instanceof CraftingTableBlock) {
+                && level.getBlockState(hitResult.getBlockPos()).getBlock() instanceof CraftingTableBlock
+                && WorldGuardManager.canInteractBlock(player, level, hitResult.getBlockPos(), level.getBlockState(hitResult.getBlockPos()))) {
             CraftingGui.open(player);
             cir.setReturnValue(InteractionResult.SUCCESS);
         }
@@ -179,10 +182,16 @@ public abstract class ServerPlayerGameModeMixin {
             cir.setReturnValue(InteractionResult.FAIL);
             return;
         }
-        if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
+        if (!WorldGuardManager.canInteractBlock(player, level, pos, state)) {
+            if (IslandProtectionManager.isWorldModifyingUseOnItem(stack)) {
+                IslandProtectionManager.resyncProtectedPlace(player, level, pos, hitResult.getDirection());
+            } else {
+                player.connection.send(new ClientboundBlockUpdatePacket(pos, state));
+            }
+            cir.setReturnValue(InteractionResult.FAIL);
             return;
         }
-        if (IslandProtectionManager.isAllowedProtectedBlockInteraction(level, pos, state)) {
+        if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
             return;
         }
         if (IslandProtectionManager.isWorldModifyingUseOnItem(stack)) {
@@ -220,7 +229,9 @@ public abstract class ServerPlayerGameModeMixin {
                 return;
             }
         }
-        if (!IslandProtectionManager.shouldRestrictBlockEditing(player)) {
+        BlockPos placePos = hitResult.getBlockPos().relative(hitResult.getDirection());
+        boolean placeDeniedByRegion = !WorldGuardManager.isAllowed(player, level, placePos, RegionFlag.BLOCK_PLACE);
+        if (!IslandProtectionManager.shouldRestrictBlockEditing(player) && !placeDeniedByRegion) {
             return;
         }
         if (IslandProtectionManager.isWorldModifyingUseOnItem(stack)) {

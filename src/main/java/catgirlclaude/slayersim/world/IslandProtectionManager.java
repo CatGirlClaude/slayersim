@@ -65,12 +65,15 @@ import net.minecraft.world.level.block.DaylightDetectorBlock;
 import net.minecraft.world.level.block.DecoratedPotBlock;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.DragonEggBlock;
+import net.minecraft.world.level.block.DropperBlock;
 import net.minecraft.world.level.block.EnchantingTableBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.GrindstoneBlock;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.LeverBlock;
@@ -193,24 +196,40 @@ public final class IslandProtectionManager {
     }
 
     public static boolean isAllowedProtectedBlockInteraction(Level level, BlockPos pos, BlockState state) {
-        if (level == null || pos == null || state == null) {
-            return false;
-        }
-        Block block = state.getBlock();
-        if (isMutatingInteractiveBlock(block)) {
-            return false;
-        }
-        if (isSafeInteractiveBlock(block)) {
-            return true;
-        }
-        return state.getMenuProvider(level, pos) != null;
+        return false;
     }
 
     public static boolean isAllowedProtectedBlockInteraction(Block block) {
-        if (block == null || isMutatingInteractiveBlock(block)) {
-            return false;
-        }
-        return isSafeInteractiveBlock(block);
+        return false;
+    }
+
+    public static boolean isProtectedInteractiveBlock(Block block) {
+        return block instanceof AbstractChestBlock<?>
+                || block instanceof ChestBlock
+                || block instanceof EnderChestBlock
+                || block instanceof BarrelBlock
+                || block instanceof ShulkerBoxBlock
+                || block instanceof AbstractFurnaceBlock
+                || block instanceof BrewingStandBlock
+                || block instanceof HopperBlock
+                || block instanceof DispenserBlock
+                || block instanceof DropperBlock
+                || block instanceof CraftingTableBlock
+                || block instanceof AnvilBlock
+                || block instanceof EnchantingTableBlock
+                || block instanceof GrindstoneBlock
+                || block instanceof StonecutterBlock
+                || block instanceof LoomBlock
+                || block instanceof SmithingTableBlock
+                || block instanceof CartographyTableBlock
+                || block instanceof BeaconBlock
+                || block instanceof DoorBlock
+                || block instanceof TrapDoorBlock
+                || block instanceof FenceGateBlock
+                || block instanceof ButtonBlock
+                || block instanceof LeverBlock
+                || block instanceof NoteBlock
+                || block instanceof BellBlock;
     }
 
     public static boolean isMutatingInteractiveBlock(Block block) {
@@ -242,29 +261,7 @@ public final class IslandProtectionManager {
     }
 
     private static boolean isSafeInteractiveBlock(Block block) {
-        return block instanceof AbstractChestBlock<?>
-                || block instanceof ChestBlock
-                || block instanceof EnderChestBlock
-                || block instanceof BarrelBlock
-                || block instanceof ShulkerBoxBlock
-                || block instanceof CraftingTableBlock
-                || block instanceof AnvilBlock
-                || block instanceof EnchantingTableBlock
-                || block instanceof AbstractFurnaceBlock
-                || block instanceof BrewingStandBlock
-                || block instanceof GrindstoneBlock
-                || block instanceof StonecutterBlock
-                || block instanceof LoomBlock
-                || block instanceof SmithingTableBlock
-                || block instanceof CartographyTableBlock
-                || block instanceof BeaconBlock
-                || block instanceof DoorBlock
-                || block instanceof TrapDoorBlock
-                || block instanceof FenceGateBlock
-                || block instanceof ButtonBlock
-                || block instanceof LeverBlock
-                || block instanceof NoteBlock
-                || block instanceof BellBlock;
+        return false;
     }
 
     public static boolean isWorldModifyingUseOnItem(ItemStack stack) {

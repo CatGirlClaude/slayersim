@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.commands;
 
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.data.StashStorage;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
@@ -10,6 +11,10 @@ import catgirlclaude.slayersim.stats.StatModifier;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
 import catgirlclaude.slayersim.ui.TabListManager;
+import catgirlclaude.slayersim.world.IslandId;
+import catgirlclaude.slayersim.world.ProtectionRegion;
+import catgirlclaude.slayersim.world.RegionFlag;
+import catgirlclaude.slayersim.world.WorldGuardManager;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -52,6 +57,10 @@ public final class DevCommands {
                         .executes(ctx -> printVitals(ctx.getSource())))
                 .then(Commands.literal("printeffects")
                         .executes(ctx -> printEffects(ctx.getSource())))
+                .then(Commands.literal("printstash")
+                        .executes(ctx -> printStash(ctx.getSource())))
+                .then(Commands.literal("printregion")
+                        .executes(ctx -> printRegion(ctx.getSource())))
         );
     }
 
@@ -171,9 +180,10 @@ public final class DevCommands {
         )).withStyle(ChatFormatting.AQUA));
         player.sendSystemMessage(Component.literal(String.format(
                 Locale.ROOT,
-                "Vanilla HP: %.2f / %.2f | invulnerableTime=%d | sbInvulnUntil=%d",
+                "Vanilla HP: %.2f / %.2f | invulnerableTime=%d | sbInvulnUntil=%d | dmgInvulnUntil=%d",
                 player.getHealth(), player.getMaxHealth(),
-                player.invulnerableTime, vitals.getInvulnerableUntilTick()
+                player.invulnerableTime, vitals.getInvulnerableUntilTick(),
+                vitals.getDamageInvulnerableUntilTick()
         )).withStyle(ChatFormatting.GRAY));
         return 1;
     }
@@ -181,7 +191,8 @@ public final class DevCommands {
     private static int printEffects(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         long tick = player.level().getServer().getTickCount();
-        List<PlayerBuffManager.ActiveEffect> effects = PlayerBuffManager.getActiveEffects(player.getUUID(), tick);
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        List<PlayerBuffManager.ActiveEffect> effects = PlayerBuffManager.getActiveEffects(player.getUUID(), tick, profile);
 
         player.sendSystemMessage(Component.literal("=== /dev printeffects (" + effects.size() + ") ===")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
@@ -197,6 +208,65 @@ public final class DevCommands {
                     TabListManager.formatEffectDuration(effect.remainingTicks()),
                     effect.remainingTicks()
             )).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        return 1;
+    }
+
+    private static int printStash(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        StashStorage stash = ProfileManager.getProfile(player).getStashStorage();
+        player.sendSystemMessage(Component.literal(String.format(
+                Locale.ROOT,
+                "=== /dev printstash (materials=%,d [%d types], items=%,d [%d stacks]) ===",
+                stash.totalMaterialCount(), stash.materialTypeCount(),
+                stash.totalItemCount(), stash.itemEntryCount()
+        )).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        if (stash.isEmpty()) {
+            player.sendSystemMessage(Component.literal(" Stash is empty.").withStyle(ChatFormatting.GRAY));
+            return 1;
+        }
+        stash.getMaterialCounts().forEach((id, count) ->
+                player.sendSystemMessage(Component.literal(String.format(Locale.ROOT, " [MAT] %s x%,d", id, count))
+                        .withStyle(ChatFormatting.GREEN)));
+        var items = stash.getItems();
+        for (int i = 0; i < items.size(); i++) {
+            var stack = items.get(i);
+            player.sendSystemMessage(Component.literal(String.format(
+                    Locale.ROOT, " [ITEM #%d] %s x%d", i, stack.getHoverName().getString(), stack.getCount()))
+                    .withStyle(ChatFormatting.AQUA));
+        }
+        return 1;
+    }
+
+    private static int printRegion(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        IslandId island = IslandId.fromDimension(player.level().dimension());
+        var pos = player.blockPosition();
+        List<ProtectionRegion> regions = WorldGuardManager.getRegionsAt(island, pos);
+        player.sendSystemMessage(Component.literal(String.format(
+                Locale.ROOT,
+                "=== /dev printregion (island=%s, pos=%d,%d,%d, bypassing=%s) ===",
+                island != null ? island.getId() : "none",
+                pos.getX(), pos.getY(), pos.getZ(),
+                WorldGuardManager.isBypassing(player)
+        )).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        if (regions.isEmpty()) {
+            player.sendSystemMessage(Component.literal(" Matching regions: none").withStyle(ChatFormatting.GRAY));
+        } else {
+            for (ProtectionRegion region : regions) {
+                player.sendSystemMessage(Component.literal(String.format(
+                        Locale.ROOT,
+                        " Region '%s' (priority=%d, global=%s)",
+                        region.getId(), region.getPriority(), region.isGlobal()
+                )).withStyle(ChatFormatting.AQUA));
+            }
+        }
+        for (RegionFlag flag : RegionFlag.values()) {
+            RegionFlag.FlagState state = WorldGuardManager.evaluateFlag(island, pos, flag);
+            player.sendSystemMessage(Component.literal("  " + flag.getId() + ": ")
+                    .withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(state.name())
+                            .withStyle(state == RegionFlag.FlagState.ALLOW ? ChatFormatting.GREEN : ChatFormatting.RED)));
         }
         return 1;
     }

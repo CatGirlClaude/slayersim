@@ -27,7 +27,7 @@ public final class HelpCommand {
         return List.of(
                 Component.literal("=== SlayerSim Commands ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                 section("SkyBlock Menus",
-                        "/sb, /sbmenu - Open SkyBlock Menu | /boostercookie (/cookie), /levels, /skyblockxp, /skills, /bags, /pets, /settings, /collection, /recipes, /recipe <item>, /craft (/wb), /trades"),
+                        "/sb, /sbmenu - Open SkyBlock Menu | /boostercookie (/cookie), /levels, /skyblockxp, /skills, /bags, /pets, /settings, /collection, /recipes, /recipe <item>, /craft (/wb), /trades, /viewstash, /pickupstash, /clearstash"),
                 section("Gear & Stats GUIs",
                         "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /quiver, /jax, /fasttravel (/ft), /maddox, /hex, /reforges, /centauri, /catalog"),
                 section("Warps & Islands",
@@ -39,7 +39,7 @@ public final class HelpCommand {
                 section("Mobs & Slayers",
                         "/slayer [start|spawn <enderman|blaze> <1-4>|claim|cancel|status|autoslayer] | /mob spawn <type>, /mob zones"),
                 section("Debug",
-                        "/slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|skyblockxp add|set|reset|log|enableworld | /dev printstats [stat]|printvitals|printeffects")
+                        "/slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|skyblockxp add|set|reset|log|enableworld | /dev printstats [stat]|printvitals|printeffects|printstash|printregion")
         );
     }
 

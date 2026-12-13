@@ -78,3 +78,8 @@ Follow this exact section order with zero redundant text:
 - [ ] `MenuIcons.playClickSound` / `playErrorSound` used only on meaningful interactions.
 - [ ] No raw SkyBlock IDs, no duplicate rarity words in footers, no `"TIP!"` or `"This item can be reforged!"` clutter in catalog previews.
 - [ ] Unit tests in `src/test/java/.../ui/` verify sorting, filtering, preview lore, and edge cases.
+
+### 3.1 Progression Maxing & Diagnostic Notes
+- **Centauri Progression Maxing (`CentauriSkillsGui`, `CentauriGui`)**: Maxing or raising Skills, Collections, or Slayers grants positive XP/collection deltas through `SkillLevelUpNotifier#onSkillLevelUp`, `CollectionManager#addCollection`, and Slayer level-up handlers so unlock and level-up banners fire in chat rather than mutating levels silently.
+- **Stats Breakdown GUI (`EquipmentGui#openStatsBreakdown`)**: Renders `Flat`, `Additive`, and `Multiplicative` modifier summaries via `StatPipeline.computeDetailed(player)` matching `reference/guis/006_your_stats_breakdown.md`, with clickable chat source summaries. **TODO**: Implement the dedicated per-stat source breakdown sub-GUI once a `reference/guis/` capture for clicking individual stat cards is provided.
+- **Sign Inputs (`ServerSignInput`)**: Opens a virtual oak sign above the player (`y + 4`) and populates prompt text directly via `ClientboundBlockEntityDataPacket` without calling `fakeSign.setText(...)` on the server level (preventing tick-end block-entity syncs from closing `AbstractSignEditScreen`).

@@ -57,15 +57,17 @@ class IslandProtectionTest {
     }
 
     @Test
-    void protectedInteractionWhitelistAllowsSafeContainersAndBlocksMutations() {
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.CHEST));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.ENDER_CHEST));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.CRAFTING_TABLE));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.ANVIL));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.ENCHANTING_TABLE));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.OAK_DOOR));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.STONE_BUTTON));
-        assertTrue(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.LEVER));
+    void protectedIslandBlocksContainersGatesDoorsButtonsLeversAndMutations() {
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.CHEST));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.ENDER_CHEST));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.BARREL));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.CRAFTING_TABLE));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.ANVIL));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.ENCHANTING_TABLE));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.OAK_DOOR));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.OAK_FENCE_GATE));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.STONE_BUTTON));
+        assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.LEVER));
 
         assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.OAK_SIGN));
         assertFalse(IslandProtectionManager.isAllowedProtectedBlockInteraction(Blocks.BED.red()));
