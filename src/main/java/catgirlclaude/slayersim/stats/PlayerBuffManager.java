@@ -80,21 +80,22 @@ public final class PlayerBuffManager {
             return;
         }
         String src = "God Potion";
-        acc.addFlat(Stat.HEALTH, 100.0, src);
-        acc.addFlat(Stat.DEFENSE, 66.0, src);
-        acc.addFlat(Stat.TRUE_DEFENSE, 20.0, src);
-        acc.addFlat(Stat.STRENGTH, 95.0, src);
-        acc.addFlat(Stat.CRIT_CHANCE, 25.0, src);
-        acc.addFlat(Stat.CRIT_DAMAGE, 80.0, src);
-        acc.addFlat(Stat.FEROCITY, 2.0, src);
-        acc.addFlat(Stat.INTELLIGENCE, 100.0, src);
-        acc.addFlat(Stat.SPEED, 220.0, src);
-        acc.addFlat(Stat.MAGIC_FIND, 88.0, src);
-        acc.addFlat(Stat.PET_GROWTH, 20.0, src);
-        acc.addFlat(Stat.HEALTH_REGEN, 50.0, src);
-        acc.addFlat(Stat.MINING_SPEED, 200.0, src);
-        acc.addFlat(Stat.MINING_FORTUNE, 25.0, src);
-        acc.addFlat(Stat.COMBAT_WISDOM, 20.0, src);
+        StatModifierCategory cat = StatModifierCategory.POTION_EFFECT;
+        acc.addFlat(Stat.HEALTH, 100.0, src, cat);
+        acc.addFlat(Stat.DEFENSE, 66.0, src, cat);
+        acc.addFlat(Stat.TRUE_DEFENSE, 20.0, src, cat);
+        acc.addFlat(Stat.STRENGTH, 95.0, src, cat);
+        acc.addFlat(Stat.CRIT_CHANCE, 25.0, src, cat);
+        acc.addFlat(Stat.CRIT_DAMAGE, 80.0, src, cat);
+        acc.addFlat(Stat.FEROCITY, 2.0, src, cat);
+        acc.addFlat(Stat.INTELLIGENCE, 100.0, src, cat);
+        acc.addFlat(Stat.SPEED, 220.0, src, cat);
+        acc.addFlat(Stat.MAGIC_FIND, 88.0, src, cat);
+        acc.addFlat(Stat.PET_GROWTH, 20.0, src, cat);
+        acc.addFlat(Stat.HEALTH_REGEN, 50.0, src, cat);
+        acc.addFlat(Stat.MINING_SPEED, 200.0, src, cat);
+        acc.addFlat(Stat.MINING_FORTUNE, 25.0, src, cat);
+        acc.addFlat(Stat.COMBAT_WISDOM, 20.0, src, cat);
     }
 
     public static void contributeToStats(UUID playerId, long currentTick, StatPipeline.Accumulator acc) {
@@ -104,10 +105,14 @@ public final class PlayerBuffManager {
         }
         for (StatBuff buff : list) {
             if (currentTick < buff.expiresAtTick()) {
+                String src = formatDisplayName(buff.buffId());
+                StatModifierCategory cat = "soulcry_ferocity".equals(buff.buffId())
+                        ? StatModifierCategory.ITEM_ABILITY
+                        : StatModifierCategory.POTION_EFFECT;
                 switch (buff.type()) {
-                    case FLAT -> acc.addFlat(buff.stat(), buff.value(), "Buff:" + buff.buffId());
-                    case ADDITIVE_PERCENT -> acc.addAdditivePercent(buff.stat(), buff.value(), "Buff:" + buff.buffId());
-                    case MULTIPLICATIVE -> acc.addMultiplicative(buff.stat(), buff.value(), "Buff:" + buff.buffId());
+                    case FLAT -> acc.addFlat(buff.stat(), buff.value(), src, cat);
+                    case ADDITIVE_PERCENT -> acc.addAdditivePercent(buff.stat(), buff.value(), src, cat);
+                    case MULTIPLICATIVE -> acc.addMultiplicative(buff.stat(), buff.value(), src, cat);
                 }
             }
         }

@@ -79,6 +79,7 @@ public final class SkyblockIcons {
     public static final String SMALL_TRIANGLE = "\u25B8";  // ▸
     public static final String PLAY_TRIANGLE = "\u25B6";   // ▶
     public static final String ARROW_RIGHT = "\u279C";     // ➜
+    public static final String ARROW_STAT_FLOW = "\u27AD"; // ➭
     public static final String SUN = "\u2600";             // ☀
     public static final String MOON = "\u263D";            // ☽
     public static final String HEART_EXCLAMATION = "\u2763"; // ❣
@@ -102,6 +103,7 @@ public final class SkyblockIcons {
     public static final String CUBIC = String.valueOf(Pua.MOB_CUBIC);
     public static final String ENDER = String.valueOf(Pua.MOB_ENDER);
     public static final String INFERNAL = String.valueOf(Pua.MOB_INFERNAL);
+    public static final String PEST = String.valueOf(Pua.MOB_PEST);
     public static final String SKELETAL = String.valueOf(Pua.MOB_SKELETAL);
     public static final String UNDEAD = String.valueOf(Pua.MOB_UNDEAD);
     public static final String WITHER = String.valueOf(Pua.MOB_WITHER);
@@ -231,6 +233,7 @@ public final class SkyblockIcons {
         public static final char STAT_TRACKING = '\uE077';
         public static final char MOB_ENDER = '\uE078';
         public static final char MOB_INFERNAL = '\uE07C';
+        public static final char MOB_PEST = '\uE07F';
         public static final char MOB_SKELETAL = '\uE081';
         public static final char MOB_UNDEAD = '\uE084';
         public static final char MOB_WITHER = '\uE085';

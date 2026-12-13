@@ -25,7 +25,7 @@ public enum Stat {
     HEALTH_REGEN("Health Regen", SkyblockIcons.HEALTH_REGEN, ChatFormatting.RED, 100.0, 0.0, Double.POSITIVE_INFINITY, false),
     VITALITY("Vitality", SkyblockIcons.VITALITY, ChatFormatting.DARK_RED, 100.0, 0.0, Double.POSITIVE_INFINITY, false),
     MENDING("Mending", SkyblockIcons.MENDING, ChatFormatting.GREEN, 100.0, 0.0, Double.POSITIVE_INFINITY, false),
-    MAGIC_FIND("Magic Find", SkyblockIcons.MAGIC_FIND, ChatFormatting.AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MAGIC_FIND("Magic Find", SkyblockIcons.MAGIC_FIND, ChatFormatting.AQUA, 0.0, 0.0, 500.0, false),
     COMBAT_WISDOM("Combat Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     DAMAGE("Damage", SkyblockIcons.DAMAGE, ChatFormatting.RED, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     SOULFLOW("Soulflow", SkyblockIcons.SOULFLOW, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
@@ -33,7 +33,7 @@ public enum Stat {
     PET_GROWTH("Pet Growth", SkyblockIcons.PET_GROWTH, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     MINING_SPEED("Mining Speed", SkyblockIcons.MINING_SPEED, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     PRISTINE("Pristine", SkyblockIcons.PRISTINE, ChatFormatting.DARK_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
-    SEA_CREATURE_CHANCE("Sea Creature Chance", SkyblockIcons.SEA_CREATURE_CHANCE, ChatFormatting.DARK_AQUA, 20.0, 0.0, 100.0, true),
+    SEA_CREATURE_CHANCE("Sea Creature Chance", SkyblockIcons.SEA_CREATURE_CHANCE, ChatFormatting.DARK_AQUA, 20.0, 0.0, Double.POSITIVE_INFINITY, true),
     HEAT_RESISTANCE("Heat Resistance", SkyblockIcons.HEAT_RESISTANCE, ChatFormatting.RED, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     COLD_RESISTANCE("Cold Resistance", SkyblockIcons.COLD_RESISTANCE, ChatFormatting.AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     RESPIRATION("Respiration", SkyblockIcons.RESPIRATION, ChatFormatting.DARK_AQUA, 30.0, 0.0, Double.POSITIVE_INFINITY, false),
@@ -45,7 +45,49 @@ public enum Stat {
     FORAGING_FORTUNE("Foraging Fortune", SkyblockIcons.FORAGING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
     TREASURE_CHANCE("Treasure Chance", SkyblockIcons.TREASURE_CHANCE, ChatFormatting.GOLD, 0.0, 0.0, 100.0, true),
     HUNTING_FORTUNE("Hunting Fortune", SkyblockIcons.HUNTING_FORTUNE, ChatFormatting.LIGHT_PURPLE, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
-    CHARM_CHANCE("Charm Chance", SkyblockIcons.HEART_EXCLAMATION, ChatFormatting.AQUA, 0.0, 0.0, 100.0, true);
+    CHARM_CHANCE("Charm Chance", SkyblockIcons.HEART_EXCLAMATION, ChatFormatting.AQUA, 0.0, 0.0, 100.0, true),
+    BREAKING_POWER("Breaking Power", SkyblockIcons.BREAKING_POWER, ChatFormatting.DARK_GREEN, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MINING_SPREAD("Mining Spread", SkyblockIcons.MINING_SPREAD, ChatFormatting.YELLOW, 0.0, 0.0, 10000.0, false),
+    GEMSTONE_SPREAD("Gemstone Spread", SkyblockIcons.GEMSTONE_SPREAD, ChatFormatting.YELLOW, 0.0, 0.0, 10000.0, false),
+    ORE_FORTUNE("Ore Fortune", SkyblockIcons.MINING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    BLOCK_FORTUNE("Block Fortune", SkyblockIcons.MINING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    DWARVEN_METAL_FORTUNE("Dwarven Metal Fortune", SkyblockIcons.MINING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    GEMSTONE_FORTUNE("Gemstone Fortune", SkyblockIcons.MINING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    BONUS_PEST_CHANCE("Bonus Pest Chance", SkyblockIcons.BONUS_PEST_CHANCE, ChatFormatting.DARK_GREEN, 0.0, 0.0, Double.POSITIVE_INFINITY, true),
+    OVERBLOOM("Overbloom", SkyblockIcons.OVERBLOOM, ChatFormatting.YELLOW, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    WHEAT_FORTUNE("Wheat Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    CARROT_FORTUNE("Carrot Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    POTATO_FORTUNE("Potato Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    PUMPKIN_FORTUNE("Pumpkin Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    SUGAR_CANE_FORTUNE("Sugar Cane Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MELON_SLICE_FORTUNE("Melon Slice Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    CACTUS_FORTUNE("Cactus Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    COCOA_BEANS_FORTUNE("Cocoa Beans Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MUSHROOM_FORTUNE("Mushroom Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    NETHER_WART_FORTUNE("Nether Wart Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    SUNFLOWER_FORTUNE("Sunflower Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MOONFLOWER_FORTUNE("Moonflower Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    WILD_ROSE_FORTUNE("Wild Rose Fortune", SkyblockIcons.FARMING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    SWEEP("Sweep", SkyblockIcons.SWEEP, ChatFormatting.DARK_GREEN, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FIG_FORTUNE("Fig Fortune", SkyblockIcons.FORAGING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MANGROVE_FORTUNE("Mangrove Fortune", SkyblockIcons.FORAGING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    HELIX_FORTUNE("Helix Fortune", SkyblockIcons.FORAGING_FORTUNE, ChatFormatting.GOLD, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    TIMBER("Timber", SkyblockIcons.TIMBER, ChatFormatting.DARK_RED, 0.0, 0.0, 100.0, true),
+    FISHING_SPEED("Fishing Speed", SkyblockIcons.FISHING_SPEED, ChatFormatting.AQUA, 0.0, 0.0, 300.0, false),
+    DOUBLE_HOOK_CHANCE("Double Hook Chance", SkyblockIcons.DOUBLE_HOOK_CHANCE, ChatFormatting.BLUE, 0.0, 0.0, 100.0, true),
+    TROPHY_CHANCE("Trophy Chance", SkyblockIcons.TROPHY_CHANCE, ChatFormatting.GOLD, 0.0, 0.0, 150.0, true),
+    PULL("Pull", SkyblockIcons.PULL, ChatFormatting.AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FARMING_WISDOM("Farming Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FISHING_WISDOM("Fishing Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    MINING_WISDOM("Mining Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    FORAGING_WISDOM("Foraging Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    ENCHANTING_WISDOM("Enchanting Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    ALCHEMY_WISDOM("Alchemy Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    CARPENTRY_WISDOM("Carpentry Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    RUNECRAFTING_WISDOM("Runecrafting Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    TAMING_WISDOM("Taming Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    SOCIAL_WISDOM("Social Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false),
+    HUNTING_WISDOM("Hunting Wisdom", SkyblockIcons.WISDOM, ChatFormatting.DARK_AQUA, 0.0, 0.0, Double.POSITIVE_INFINITY, false);
 
     private final String displayName;
     private final String icon;
@@ -99,6 +141,10 @@ public enum Stat {
 
     public boolean isPercentage() {
         return percentage;
+    }
+
+    public boolean hasCap() {
+        return Double.isFinite(maxValue);
     }
 
     public double clamp(double value) {

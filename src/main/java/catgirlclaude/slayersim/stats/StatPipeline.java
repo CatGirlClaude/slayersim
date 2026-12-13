@@ -3,11 +3,18 @@ package catgirlclaude.slayersim.stats;
 import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.Enchant;
+import catgirlclaude.slayersim.items.GemstoneSlot;
 import catgirlclaude.slayersim.items.ItemDef;
+import catgirlclaude.slayersim.items.ItemLoreBuilder;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Reforge;
+import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.pets.PetStatCalculator;
 import catgirlclaude.slayersim.slayer.SlayerRewards;
+import catgirlclaude.slayersim.slayer.SlayerType;
+import catgirlclaude.slayersim.world.IslandId;
+import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -48,11 +55,10 @@ public final class StatPipeline {
             contributeSkillStats(profile, acc);
             contributeSlayerStats(profile, acc);
             contributeSkyblockLevelStats(profile, acc);
-            StatBlock thaumaturgy = MagicalPower.computeTotalThaumaturgyStats(profile.getAccessoryBag(), profile);
-            acc.addBlock(thaumaturgy, "Thaumaturgy");
+            MagicalPower.contributeThaumaturgyToPipeline(profile.getAccessoryBag(), profile, acc);
         });
 
-        // Held SkyBlock weapon/tool + worn armor + Renowned/Loving + active player buffs
+        // Held SkyBlock weapon/tool + worn armor + equipment + buffs + active pet
         registerSource((player, profile, acc) -> {
             ItemStack mainHand = player.getItemInHand(InteractionHand.MAIN_HAND);
             ItemDef heldDef = ItemRegistry.resolve(mainHand);
@@ -87,28 +93,34 @@ public final class StatPipeline {
         for (SkillType skill : SkillType.values()) {
             int level = profile.getSkillLevel(skill);
             if (level > 0) {
-                acc.addBlock(SkillRewards.computeSkillStats(skill, level), skill.getDisplayName() + " Skill");
+                acc.addBlock(
+                        SkillRewards.computeSkillStats(skill, level),
+                        skill.getDisplayName() + " Skill",
+                        StatModifierCategory.SKILL
+                );
             }
         }
     }
 
     /**
-     * Contributes permanent passive stats from Slayer levels and Global Combat Wisdom Buff.
+     * Contributes permanent passive stats from Slayer levels (per Slayer boss) and Global Combat Wisdom Buff.
      */
     public static void contributeSlayerStats(SkyblockProfile profile, Accumulator acc) {
         if (profile == null || acc == null) {
             return;
         }
-        StatBlock slayerStats = SlayerRewards.computePermanentSlayerStats(profile);
-        acc.addBlock(slayerStats, "Slayer Rewards");
+        for (SlayerType type : SlayerType.values()) {
+            StatBlock slayerStats = SlayerRewards.computePermanentSlayerStats(profile, type);
+            acc.addBlock(slayerStats, type.getBossName(), StatModifierCategory.SLAYER);
+        }
         int globalWisdom = SlayerRewards.computeGlobalCombatWisdom(profile.getSlayerStorage());
         if (globalWisdom > 0) {
-            acc.addFlat(Stat.COMBAT_WISDOM, globalWisdom, "Global Combat Wisdom Buff");
+            acc.addFlat(Stat.COMBAT_WISDOM, globalWisdom, "Global Combat Wisdom Buff", StatModifierCategory.SLAYER);
         }
     }
 
     /**
-     * Contributes permanent passive Health & Strength rewards from the player's SkyBlock Level.
+     * Contributes permanent passive Health &amp; Strength rewards from the player's SkyBlock Level.
      */
     public static void contributeSkyblockLevelStats(SkyblockProfile profile, Accumulator acc) {
         if (profile == null || acc == null) {
@@ -116,7 +128,7 @@ public final class StatPipeline {
         }
         int sbLevel = SkyblockLevelRewards.computeSkyblockLevel(profile);
         if (sbLevel > 0) {
-            acc.addBlock(SkyblockLevelRewards.computeStats(sbLevel), "SkyBlock Level");
+            acc.addBlock(SkyblockLevelRewards.computeStats(sbLevel), "SkyBlock Level", StatModifierCategory.SKYBLOCK_LEVELS);
         }
     }
 
@@ -133,37 +145,20 @@ public final class StatPipeline {
             Accumulator acc
     ) {
         int cataLevel = profile != null ? profile.getSkillLevel(SkillType.DUNGEONEERING) : 0;
+        boolean hasWispPet = hasActiveWispPet(profile);
 
         if (heldDef != null
                 && !heldDef.item().getCategory().isArmor()
                 && heldDef.meetsRequirements(profile)) {
-            acc.addBlock(heldDef.computeTotalStats(), "Held:" + heldDef.item().getSkyblockId());
-            Reforge heldReforge = heldDef.getReforge();
-            if (heldReforge == Reforge.WITHERED && cataLevel > 0) {
-                acc.addFlat(Stat.STRENGTH, cataLevel, "Reforge:Withered");
-            } else if (heldReforge == Reforge.COLDFUSED && hasActiveWispPet(profile)) {
-                acc.addFlat(Stat.STRENGTH, 75.0, "Reforge:Coldfused");
-                acc.addFlat(Stat.CRIT_DAMAGE, 55.0, "Reforge:Coldfused");
-            }
+            contributeCompositeItem(heldDef, StatModifierCategory.HELD_ITEM, cataLevel, hasWispPet, acc);
         }
 
-        int renownedPieces = 0;
         if (armorDefs != null) {
             for (ItemDef armorDef : armorDefs) {
                 if (armorDef != null
                         && armorDef.item().getCategory().isArmor()
                         && armorDef.meetsRequirements(profile)) {
-                    acc.addBlock(armorDef.computeTotalStats(), "Armor:" + armorDef.item().getSkyblockId());
-                    Reforge reforge = armorDef.getReforge();
-                    if (reforge == Reforge.RENOWNED) {
-                        renownedPieces++;
-                    } else if (reforge == Reforge.LOVING) {
-                        acc.addFlat(Stat.ABILITY_DAMAGE, 5.0, "Reforge:Loving");
-                    } else if (reforge == Reforge.ANCIENT && cataLevel > 0) {
-                        acc.addFlat(Stat.CRIT_DAMAGE, cataLevel, "Reforge:Ancient");
-                    } else if (reforge == Reforge.PERFECT) {
-                        acc.addAdditivePercent(Stat.DEFENSE, 2.0, "Reforge:Perfect");
-                    }
+                    contributeCompositeItem(armorDef, StatModifierCategory.ARMOR, cataLevel, hasWispPet, acc);
                 }
             }
         }
@@ -171,18 +166,112 @@ public final class StatPipeline {
         if (equipmentDefs != null) {
             for (ItemDef eqDef : equipmentDefs) {
                 if (eqDef != null && eqDef.meetsRequirements(profile)) {
-                    acc.addBlock(eqDef.computeTotalStats(), "Equipment:" + eqDef.item().getSkyblockId());
-                    if (eqDef.getReforge() == Reforge.RENOWNED) {
-                        renownedPieces++;
-                    }
+                    contributeCompositeItem(eqDef, StatModifierCategory.EQUIPMENT, cataLevel, hasWispPet, acc);
+                }
+            }
+        }
+    }
+
+    private static void contributeCompositeItem(
+            ItemDef def,
+            StatModifierCategory category,
+            int cataLevel,
+            boolean hasWispPet,
+            Accumulator acc
+    ) {
+        String displayName = ItemLoreBuilder.buildDisplayName(def).getString();
+        String itemId = def.item().getSkyblockId();
+        ChatFormatting rarityColor = def.effectiveRarity().getColor();
+
+        EnumMap<Stat, List<StatModifier.SubModifier>> subsByStat = new EnumMap<>(Stat.class);
+
+        addSubBlock(subsByStat, def.computeBaseStats(), "Base Value", StatModifierCategory.BASIC);
+
+        Reforge reforge = def.getReforge();
+        if (reforge != null) {
+            StatBlock.Builder reforgeBuilder = StatBlock.builder().addAll(def.computeReforgeStats());
+            if (category == StatModifierCategory.HELD_ITEM) {
+                if (reforge == Reforge.WITHERED && cataLevel > 0) {
+                    reforgeBuilder.add(Stat.STRENGTH, cataLevel);
+                } else if (reforge == Reforge.COLDFUSED && hasWispPet) {
+                    reforgeBuilder.add(Stat.STRENGTH, 75.0);
+                    reforgeBuilder.add(Stat.CRIT_DAMAGE, 55.0);
+                }
+            } else if (category == StatModifierCategory.ARMOR) {
+                if (reforge == Reforge.LOVING) {
+                    reforgeBuilder.add(Stat.ABILITY_DAMAGE, 5.0);
+                } else if (reforge == Reforge.ANCIENT && cataLevel > 0) {
+                    reforgeBuilder.add(Stat.CRIT_DAMAGE, cataLevel);
+                } else if (reforge == Reforge.PERFECT) {
+                    acc.addAdditivePercent(Stat.DEFENSE, 2.0, displayName + " (Perfect)", StatModifierCategory.REFORGE, itemId);
+                }
+            }
+            addSubBlock(subsByStat, reforgeBuilder.build(), reforge.getDisplayName(), StatModifierCategory.REFORGE);
+
+            if ((category == StatModifierCategory.ARMOR || category == StatModifierCategory.EQUIPMENT)
+                    && reforge == Reforge.RENOWNED) {
+                for (Stat stat : Stat.values()) {
+                    acc.addMultiplicative(stat, 1.01, displayName + " (Renowned)", StatModifierCategory.REFORGE, itemId);
                 }
             }
         }
 
-        if (renownedPieces > 0) {
-            double factor = Math.pow(1.01, renownedPieces);
-            for (Stat stat : Stat.values()) {
-                acc.addMultiplicative(stat, factor, "Reforge:Renowned");
+        for (Map.Entry<String, Integer> entry : def.data().enchants().entrySet()) {
+            Enchant ench = Enchant.fromId(entry.getKey());
+            if (ench == null) {
+                continue;
+            }
+            int lvl = ench.clampLevel(entry.getValue());
+            if (lvl <= 0) {
+                continue;
+            }
+            String label = ench.getDisplayName() + " " + Enchant.toRoman(lvl);
+            addSubBlock(subsByStat, ench.getFlatStats(lvl), label, StatModifierCategory.ENCHANTMENT);
+        }
+
+        StatBlock hpb = Upgrade.computePotatoBookStats(def.item().getCategory(), def.data().potatoBooks());
+        addSubBlock(subsByStat, hpb, "Hot Potato Books", StatModifierCategory.UPGRADE);
+
+        StatBlock aow = Upgrade.computeArtOfWarStats(def.item().getCategory(), def.data().artOfWar());
+        addSubBlock(subsByStat, aow, "The Art of War", StatModifierCategory.UPGRADE);
+
+        for (GemstoneSlot slot : def.resolvedGemstoneSlots()) {
+            if (slot.isPopulated()) {
+                double val = Upgrade.getGemstoneStatValue(slot.appliedType(), slot.quality(), def.effectiveRarity());
+                if (Math.abs(val) > 1e-9) {
+                    String gemLabel = slot.quality().getDisplayName() + " " + slot.appliedType().getDisplayName();
+                    subsByStat.computeIfAbsent(slot.appliedType().getStat(), k -> new ArrayList<>())
+                            .add(new StatModifier.SubModifier(gemLabel, val, StatModifierCategory.GEMSTONE));
+                }
+            }
+        }
+
+        addSubBlock(subsByStat, def.computeExtraStats(), "Item Bonus", StatModifierCategory.ITEM_ABILITY);
+
+        for (Map.Entry<Stat, List<StatModifier.SubModifier>> entry : subsByStat.entrySet()) {
+            Stat stat = entry.getKey();
+            List<StatModifier.SubModifier> subs = entry.getValue();
+            double sum = 0.0;
+            for (StatModifier.SubModifier sub : subs) {
+                sum += sub.value();
+            }
+            if (Math.abs(sum) > 1e-9) {
+                acc.addFlatItem(stat, sum, displayName, category, itemId, displayName, rarityColor, subs);
+            }
+        }
+    }
+
+    private static void addSubBlock(
+            EnumMap<Stat, List<StatModifier.SubModifier>> subsByStat,
+            StatBlock block,
+            String label,
+            StatModifierCategory subCategory
+    ) {
+        for (Stat stat : Stat.values()) {
+            double val = block.get(stat);
+            if (Math.abs(val) > 1e-9) {
+                subsByStat.computeIfAbsent(stat, k -> new ArrayList<>())
+                        .add(new StatModifier.SubModifier(label, val, subCategory));
             }
         }
     }
@@ -218,8 +307,13 @@ public final class StatPipeline {
     public record DetailedStats(
             StatBlock stats,
             Map<Stat, StatEntry> entries,
-            double speedCapBonus
+            double speedCapBonus,
+            double fishingSpeedCap
     ) {
+        public DetailedStats(StatBlock stats, Map<Stat, StatEntry> entries, double speedCapBonus) {
+            this(stats, entries, speedCapBonus, Stat.FISHING_SPEED.getMaxValue());
+        }
+
         public StatEntry entry(Stat stat) {
             return entries.get(stat);
         }
@@ -239,10 +333,21 @@ public final class StatPipeline {
     public static DetailedStats computeDetailed(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         Accumulator acc = new Accumulator();
+        IslandId island = IslandId.fromDimension(player.level().dimension());
+        if (island == IslandId.HUB) {
+            acc.setFishingSpeedCap(100.0);
+        } else if (island == IslandId.CRIMSON_ISLE) {
+            acc.setFishingSpeedCap(350.0);
+        }
         for (StatSource source : SOURCES) {
             source.contribute(player, profile, acc);
         }
-        return computeDetailed(StatBlock.basePlayerStats(), acc.getModifiers(), acc.getSpeedCapBonus());
+        return computeDetailed(
+                StatBlock.basePlayerStats(),
+                acc.getModifiers(),
+                acc.getSpeedCapBonus(),
+                acc.getFishingSpeedCap()
+        );
     }
 
     public static void invalidate(UUID playerId) {
@@ -276,6 +381,18 @@ public final class StatPipeline {
             Collection<StatModifier> modifiers,
             double speedCapBonus
     ) {
+        return computeDetailed(base, modifiers, speedCapBonus, Stat.FISHING_SPEED.getMaxValue());
+    }
+
+    /**
+     * Pure deterministic detailed stat computation with configurable Speed cap bonus and Fishing Speed cap.
+     */
+    public static DetailedStats computeDetailed(
+            StatBlock base,
+            Collection<StatModifier> modifiers,
+            double speedCapBonus,
+            double fishingSpeedCap
+    ) {
         int count = Stat.values().length;
         double[] flat = new double[count];
         double[] additivePct = new double[count];
@@ -299,6 +416,7 @@ public final class StatPipeline {
         }
 
         double effectiveSpeedMax = Stat.SPEED.getMaxValue() + Math.max(0.0, speedCapBonus);
+        double effectiveFishingMax = Math.max(Stat.FISHING_SPEED.getMinValue(), fishingSpeedCap);
         StatBlock.Builder builder = StatBlock.builder();
         EnumMap<Stat, StatEntry> entries = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) {
@@ -307,9 +425,14 @@ public final class StatPipeline {
             double raw = (baseVal + flat[idx])
                     * (1.0 + additivePct[idx] / 100.0)
                     * mult[idx];
-            double clamped = stat == Stat.SPEED
-                    ? Math.clamp(raw, stat.getMinValue(), effectiveSpeedMax)
-                    : stat.clamp(raw);
+            double clamped;
+            if (stat == Stat.SPEED) {
+                clamped = Math.clamp(raw, stat.getMinValue(), effectiveSpeedMax);
+            } else if (stat == Stat.FISHING_SPEED) {
+                clamped = Math.clamp(raw, stat.getMinValue(), effectiveFishingMax);
+            } else {
+                clamped = stat.clamp(raw);
+            }
             builder.set(stat, clamped);
             entries.put(stat, new StatEntry(
                     stat,
@@ -322,12 +445,18 @@ public final class StatPipeline {
                     List.copyOf(perStatMods.get(idx))
             ));
         }
-        return new DetailedStats(builder.build(), Collections.unmodifiableMap(entries), Math.max(0.0, speedCapBonus));
+        return new DetailedStats(
+                builder.build(),
+                Collections.unmodifiableMap(entries),
+                Math.max(0.0, speedCapBonus),
+                effectiveFishingMax
+        );
     }
 
     public static final class Accumulator {
         private final List<StatModifier> modifiers = new ArrayList<>();
         private double speedCapBonus;
+        private double fishingSpeedCap = Stat.FISHING_SPEED.getMaxValue();
 
         public void addSpeedCapBonus(double delta) {
             if (delta > 0.0) {
@@ -339,9 +468,48 @@ public final class StatPipeline {
             return speedCapBonus;
         }
 
+        public void setFishingSpeedCap(double fishingSpeedCap) {
+            if (fishingSpeedCap > 0.0) {
+                this.fishingSpeedCap = fishingSpeedCap;
+            }
+        }
+
+        public double getFishingSpeedCap() {
+            return fishingSpeedCap;
+        }
+
         public void addFlat(Stat stat, double value, String source) {
             if (value != 0.0) {
                 modifiers.add(new StatModifier(stat, value, StatModifier.ModifierType.FLAT, source));
+            }
+        }
+
+        public void addFlat(Stat stat, double value, String source, StatModifierCategory category) {
+            addFlat(stat, value, source, category, null);
+        }
+
+        public void addFlat(Stat stat, double value, String source, StatModifierCategory category, String itemId) {
+            if (value != 0.0) {
+                modifiers.add(new StatModifier(
+                        stat, value, StatModifier.ModifierType.FLAT, source, category, itemId, null, null, List.of()
+                ));
+            }
+        }
+
+        public void addFlatItem(
+                Stat stat,
+                double value,
+                String source,
+                StatModifierCategory category,
+                String itemId,
+                String parentDisplayName,
+                ChatFormatting parentColor,
+                List<StatModifier.SubModifier> breakdown
+        ) {
+            if (value != 0.0) {
+                modifiers.add(StatModifier.flatItem(
+                        stat, value, source, category, itemId, parentDisplayName, parentColor, breakdown
+                ));
             }
         }
 
@@ -351,9 +519,45 @@ public final class StatPipeline {
             }
         }
 
+        public void addAdditivePercent(Stat stat, double percent, String source, StatModifierCategory category) {
+            addAdditivePercent(stat, percent, source, category, null);
+        }
+
+        public void addAdditivePercent(
+                Stat stat,
+                double percent,
+                String source,
+                StatModifierCategory category,
+                String itemId
+        ) {
+            if (percent != 0.0) {
+                modifiers.add(new StatModifier(
+                        stat, percent, StatModifier.ModifierType.ADDITIVE_PERCENT, source, category, itemId, null, null, List.of()
+                ));
+            }
+        }
+
         public void addMultiplicative(Stat stat, double factor, String source) {
             if (factor != 1.0) {
                 modifiers.add(new StatModifier(stat, factor, StatModifier.ModifierType.MULTIPLICATIVE, source));
+            }
+        }
+
+        public void addMultiplicative(Stat stat, double factor, String source, StatModifierCategory category) {
+            addMultiplicative(stat, factor, source, category, null);
+        }
+
+        public void addMultiplicative(
+                Stat stat,
+                double factor,
+                String source,
+                StatModifierCategory category,
+                String itemId
+        ) {
+            if (factor != 1.0) {
+                modifiers.add(new StatModifier(
+                        stat, factor, StatModifier.ModifierType.MULTIPLICATIVE, source, category, itemId, null, null, List.of()
+                ));
             }
         }
 
@@ -362,6 +566,19 @@ public final class StatPipeline {
                 double val = block.get(stat);
                 if (val != 0.0) {
                     addFlat(stat, val, source);
+                }
+            }
+        }
+
+        public void addBlock(StatBlock block, String source, StatModifierCategory category) {
+            addBlock(block, source, category, null);
+        }
+
+        public void addBlock(StatBlock block, String source, StatModifierCategory category, String itemId) {
+            for (Stat stat : Stat.values()) {
+                double val = block.get(stat);
+                if (val != 0.0) {
+                    addFlat(stat, val, source, category, itemId);
                 }
             }
         }

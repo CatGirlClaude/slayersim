@@ -121,9 +121,27 @@ public final class SlayerRewards {
             return StatBlock.empty();
         }
         StatBlock.Builder builder = StatBlock.builder();
-        int endLvl = profile.getSlayerLevel(SlayerType.ENDERMAN);
-        for (LevelRewardDef def : ENDERMAN_REWARDS) {
-            if (def.level() <= endLvl) {
+        for (SlayerType type : SlayerType.values()) {
+            builder.addAll(computePermanentSlayerStats(profile, type));
+        }
+        return builder.build();
+    }
+
+    /**
+     * Computes permanent passive stats granted by a single {@link SlayerType}.
+     */
+    public static StatBlock computePermanentSlayerStats(SkyblockProfile profile, SlayerType type) {
+        if (profile == null || type == null) {
+            return StatBlock.empty();
+        }
+        List<LevelRewardDef> rewards = getLevelRewards(type);
+        if (rewards.isEmpty()) {
+            return StatBlock.empty();
+        }
+        StatBlock.Builder builder = StatBlock.builder();
+        int lvl = profile.getSlayerLevel(type);
+        for (LevelRewardDef def : rewards) {
+            if (def.level() <= lvl) {
                 builder.add(Stat.HEALTH, def.healthBonus());
                 builder.add(Stat.INTELLIGENCE, def.intelligenceBonus());
                 builder.add(Stat.TRACKING, def.trackingBonus());

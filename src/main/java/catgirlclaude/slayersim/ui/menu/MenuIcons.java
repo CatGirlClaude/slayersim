@@ -89,6 +89,21 @@ public final class MenuIcons {
     public static final String TEX_PREV_PAGE = "cf6d54863f7abeb6bdf88aec2ea48e9edaf800d9d6590934d631f57d18ec39c4";
     public static final String TEX_THE_HEX = "3b11fb90db7f57beb435954013b1c7ef776c6bd96cbf3308aa8ebac29591ebbd";
     public static final String TEX_BAZAAR = "c232e3820897429157619b0ee099fec0628f602fff12b695de54aef11d923ad7";
+    public static final String TEX_STAT_PRISTINE = "d886e0f41185b18a3afd89488d2ee4caa0735009247cccf039ced6aed752ff1a";
+    public static final String TEX_STAT_MINING_FORTUNE = "b73579575ca88b3a8afe1ed18907b3125fe0987b02a88ef0e8a01087c3d024c4";
+    public static final String TEX_STAT_FARMING_FORTUNE = "220ee7741ff1b958dbb9fa7cddad9c3cce93373f470f9b834da02da67c8202a4";
+    public static final String TEX_STAT_FORAGING_FORTUNE = "4e44e2a8dff90f5b005e76e6f5db7c12ae59cbbc56d8bc8050f3e3dbf0c3b734";
+    public static final String TEX_STAT_TROPHY_CHANCE = "afe7bfb403d9c8c0cdc539c147035869a23e8810a0f3c74a767140180abd00a7";
+    public static final String TEX_STAT_PET_GROWTH = "bc78314255d8864a753fe95622564046f0dee2a82c6e4e2e7f452fcb95af318c";
+    public static final String TEX_STAT_CHARM_CHANCE = "4930e160b83405c3b3b581b0dabf8950d6537f3176aa0a3d8908a27aae1f7feb";
+    public static final String TEX_ARROW_DARK_GREEN = "da04028949e14247067d1c374d2a0f7b135a3debffb21f515d6853db3cd486ec";
+    public static final String TEX_ARROW_GOLD = "39f25181bf8b9198dc191eae836ab6d119d2af5545f7f58fcee15b50b31208c4";
+    public static final String TEX_ARROW_BLUE = "add45dceae3989edff0f93c22da51884370ddf6096aa708a054c0515d62bf675";
+    public static final String TEX_ARROW_GREEN = "8cd690ae9d4f09745fb9a55579df72b7a0aebc9653aa42ed490c6d036580f4ca";
+    public static final String TEX_ARROW_AQUA = "9b02d8d0645d2f6e0caa8c3fa4facde0ecf8d5c4c92511be69577a12ad9ebe88";
+    public static final String TEX_ARROW_RED = "e44736f86be74deae5886a323df59d995aa39bea76c17b45baf832f4448c021c";
+    public static final String TEX_ARROW_YELLOW = "17fa3bae5d8a844594c98ff87791a7c0d1b9e1370c21b6b04354e3ecf5b6a3a5";
+    public static final String TEX_ARROW_WHITE = "33f4b333f1c6ff8d9a13747dfc5a047c77c079ab6480f9ef64d5c85ec740fce4";
 
     private static final int PROGRESS_BAR_SPACES = 25;
 

@@ -10,6 +10,7 @@ import catgirlclaude.slayersim.items.Upgrade;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatModifier;
+import catgirlclaude.slayersim.stats.StatModifierCategory;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.world.IslandId;
 import net.minecraft.server.level.ServerPlayer;
@@ -128,7 +129,7 @@ public final class PetStatCalculator {
         int petScore = PetScore.compute(storage);
         int petScoreMf = PetScore.computeMagicFind(petScore);
         if (petScoreMf > 0) {
-            acc.addFlat(Stat.MAGIC_FIND, petScoreMf, "Pet Score");
+            acc.addFlat(Stat.MAGIC_FIND, petScoreMf, "Pet Score Bonus", StatModifierCategory.PET_STATS);
         }
 
         Optional<PetStorage.PetRecord> activeOpt = storage.getActivePet();
@@ -145,8 +146,23 @@ public final class PetStatCalculator {
         Rarity effectiveRarity = computeEffectiveRarity(record);
         int level = PetLeveling.getLevelForXp(type, baseRarity, record.xp());
 
-        StatBlock petStats = computePetStats(record, profile);
-        acc.addBlock(petStats, "Pet:" + type.id());
+        String petItemTag = "PET:" + type.id();
+        String petSource = type.displayName() + " Pet";
+        StatBlock petBase = computePetBaseStats(type, effectiveRarity, level, profile);
+        StatBlock petTotal = computePetStats(record, profile);
+        PetItemType held = record.heldItemId().map(PetItemRegistry::get).orElse(null);
+        if (held == null) {
+            acc.addBlock(petTotal, petSource, StatModifierCategory.PET_STATS, petItemTag);
+        } else {
+            acc.addBlock(petBase, petSource, StatModifierCategory.PET_STATS, petItemTag);
+            String heldTag = "PET_ITEM:" + held.id();
+            for (Stat stat : Stat.values()) {
+                double delta = petTotal.get(stat) - petBase.get(stat);
+                if (Math.abs(delta) > 1e-9) {
+                    acc.addFlat(stat, delta, held.displayName(), StatModifierCategory.PET_ITEM, heldTag);
+                }
+            }
+        }
 
         switch (type.id()) {
             case "BLACK_CAT" -> acc.addSpeedCapBonus(level);
@@ -154,14 +170,14 @@ public final class PetStatCalculator {
                 if (player != null) {
                     ItemDef heldDef = ItemRegistry.resolve(player.getItemInHand(InteractionHand.MAIN_HAND));
                     if (heldDef != null && "ASPECT_OF_THE_DRAGONS".equalsIgnoreCase(heldDef.item().getSkyblockId())) {
-                        acc.addFlat(Stat.DAMAGE, 0.5 * level, "Pet:One With The Dragon");
-                        acc.addFlat(Stat.STRENGTH, 0.3 * level, "Pet:One With The Dragon");
+                        acc.addFlat(Stat.DAMAGE, 0.5 * level, "One With The Dragon", StatModifierCategory.PET_STATS, petItemTag);
+                        acc.addFlat(Stat.STRENGTH, 0.3 * level, "One With The Dragon", StatModifierCategory.PET_STATS, petItemTag);
                     }
                 }
                 if (effectiveRarity.ordinal() >= Rarity.LEGENDARY.ordinal()) {
                     double superiorFactor = 1.0 + (0.001 * level);
                     for (Stat stat : COMBAT_STATS) {
-                        acc.addMultiplicative(stat, superiorFactor, "Pet:Superior");
+                        acc.addMultiplicative(stat, superiorFactor, "Superior (Ender Dragon)", StatModifierCategory.PET_STATS, petItemTag);
                     }
                 }
             }
@@ -174,7 +190,7 @@ public final class PetStatCalculator {
                     };
                     double factor = 1.0 + (perLvl * level / 100.0);
                     for (Stat stat : COMBAT_STATS) {
-                        acc.addMultiplicative(stat, factor, "Pet:Nether Embodiment");
+                        acc.addMultiplicative(stat, factor, "Nether Embodiment (Blaze)", StatModifierCategory.PET_STATS, petItemTag);
                     }
                 }
                 if (player != null && effectiveRarity.ordinal() >= Rarity.LEGENDARY.ordinal()) {
@@ -190,18 +206,35 @@ public final class PetStatCalculator {
                     int fiveBlocks = (int) Math.floor(Math.max(0.0, flatMf) / 5.0);
                     double pct = Math.min(capPct, fiveBlocks * perFive);
                     if (pct > 0.0) {
-                        acc.addAdditivePercent(Stat.STRENGTH, pct, "Pet:Dragon's Greed");
+                        acc.addAdditivePercent(Stat.STRENGTH, pct, "Dragon's Greed", StatModifierCategory.PET_STATS, petItemTag);
                     }
                 }
             }
             case "PARROT" -> {
                 if (effectiveRarity.ordinal() >= Rarity.LEGENDARY.ordinal()) {
-                    acc.addFlat(Stat.STRENGTH, 5.0 + 0.25 * level, "Pet:Bird Discourse");
+                    acc.addFlat(Stat.STRENGTH, 5.0 + 0.25 * level, "Bird Discourse", StatModifierCategory.PET_STATS, petItemTag);
                 }
             }
             default -> {
             }
         }
+    }
+
+    private static StatBlock computePetBaseStats(
+            PetType type,
+            Rarity effectiveRarity,
+            int level,
+            SkyblockProfile profile
+    ) {
+        StatBlock.Builder builder = StatBlock.builder();
+        builder.addAll(type.baseStatsAt(effectiveRarity, level));
+        if ("GOLDEN_DRAGON".equals(type.id()) && level >= 101 && profile != null) {
+            int digits = computeGoldCollectionDigits(profile.getCollectionAmount("GOLD_INGOT"));
+            if (digits > 0) {
+                builder.add(Stat.STRENGTH, 15.0 * digits);
+            }
+        }
+        return builder.build();
     }
 
     /**
@@ -254,7 +287,8 @@ public final class PetStatCalculator {
         if (heldDef != null && !heldDef.item().getCategory().isArmor() && heldDef.meetsRequirements(profile)) {
             int books = heldDef.data().potatoBooks();
             if (books > 0) {
-                acc.addBlock(Upgrade.computePotatoBookStats(heldDef.item().getCategory(), books), "Pet:Fusion-Style Potato");
+                acc.addBlock(Upgrade.computePotatoBookStats(heldDef.item().getCategory(), books),
+                        "Fusion-Style Potato (Blaze Pet)", StatModifierCategory.PET_STATS, "PET:BLAZE");
             }
         }
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
@@ -262,7 +296,8 @@ public final class PetStatCalculator {
             if (armorDef != null && armorDef.item().getCategory().isArmor() && armorDef.meetsRequirements(profile)) {
                 int books = armorDef.data().potatoBooks();
                 if (books > 0) {
-                    acc.addBlock(Upgrade.computePotatoBookStats(armorDef.item().getCategory(), books), "Pet:Fusion-Style Potato");
+                    acc.addBlock(Upgrade.computePotatoBookStats(armorDef.item().getCategory(), books),
+                            "Fusion-Style Potato (Blaze Pet)", StatModifierCategory.PET_STATS, "PET:BLAZE");
                 }
             }
         }

@@ -157,4 +157,46 @@ public final class MagicalPower {
         StatBlock tuningStats = computeTuningStats(bag.getTuningPoints(), getMaxTuningPoints(mp));
         return powerStats.add(tuningStats);
     }
+
+    /**
+     * Contributes Thaumaturgy stats split into Power Stone ({@link StatModifierCategory#THAUMATURGIST_POWER})
+     * and individual Tuning stats ({@link StatModifierCategory#TUNING_POINTS}).
+     */
+    public static void contributeThaumaturgyToPipeline(
+            AccessoryBag bag,
+            SkyblockProfile profile,
+            StatPipeline.Accumulator acc
+    ) {
+        if (bag == null || acc == null) {
+            return;
+        }
+        int mp = computeEffectiveMp(bag);
+        PowerStone stone = PowerStone.fromId(bag.getSelectedPowerStone());
+        if (profile == null || stone.meetsRequirement(profile)) {
+            StatBlock powerStats = stone.computeStats(mp);
+            acc.addBlock(powerStats, "Power: " + stone.getDisplayName(), StatModifierCategory.THAUMATURGIST_POWER);
+        }
+        int maxPoints = getMaxTuningPoints(mp);
+        Map<String, Integer> allocated = bag.getTuningPoints();
+        if (allocated == null || allocated.isEmpty() || maxPoints <= 0) {
+            return;
+        }
+        int remaining = maxPoints;
+        for (TuningStat tuningStat : TuningStat.values()) {
+            if (remaining <= 0) {
+                break;
+            }
+            int requested = Math.max(0, allocated.getOrDefault(tuningStat.getId(), 0));
+            int applied = Math.min(requested, remaining);
+            if (applied > 0) {
+                acc.addFlat(
+                        tuningStat.getStat(),
+                        applied * tuningStat.getPerPoint(),
+                        tuningStat.getStat().getDisplayName() + " Tuning",
+                        StatModifierCategory.TUNING_POINTS
+                );
+                remaining -= applied;
+            }
+        }
+    }
 }
