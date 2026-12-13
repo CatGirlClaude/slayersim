@@ -44,6 +44,13 @@ public abstract class BlockDropMixin {
         }
         ServerPlayer breaker = DropDelivery.getActiveBlockBreakPlayer();
         if (breaker != null && DropDelivery.shouldAutoPickup(breaker)) {
+            DropDelivery.BlockBreakContext ctx = DropDelivery.getActiveBlockBreakContext();
+            if (ctx != null && ctx.isPrivateIslandChestBreak()) {
+                DropDelivery.deliverPrivateIslandChestDrop(breaker, stack.copy(), ctx.chestSummary());
+                stack.setCount(0);
+                ci.cancel();
+                return;
+            }
             breaker.getInventory().add(stack);
             if (stack.isEmpty()) {
                 ci.cancel();

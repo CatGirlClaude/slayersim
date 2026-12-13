@@ -80,6 +80,50 @@ public final class SackStorage {
         return next;
     }
 
+    public long getCapacity(String itemId) {
+        return SackItemRegistry.getDefaultCapacity(itemId);
+    }
+
+    public long getRemainingSpace(String itemId) {
+        long cap = getCapacity(itemId);
+        if (cap <= 0L) {
+            return 0L;
+        }
+        return Math.max(0L, cap - getCount(itemId));
+    }
+
+    /**
+     * Inserts up to the default sack capacity for {@code itemId} and returns the exact amount inserted.
+     */
+    public long insertUpToCapacity(String itemId, long amount) {
+        return insertUpToCapacity(itemId, amount, getCapacity(itemId));
+    }
+
+    /**
+     * Inserts up to {@code capacity} for {@code itemId} and returns the exact amount inserted.
+     * Existing counts already at or above {@code capacity} are left untouched.
+     */
+    public long insertUpToCapacity(String itemId, long amount, long capacity) {
+        String norm = normalizeId(itemId);
+        if (norm == null || amount <= 0L || capacity <= 0L) {
+            return 0L;
+        }
+        long current = items.getOrDefault(norm, 0L);
+        long space = Math.max(0L, capacity - current);
+        long inserted = Math.min(amount, space);
+        if (inserted <= 0L) {
+            return 0L;
+        }
+        long next;
+        try {
+            next = Math.addExact(current, inserted);
+        } catch (ArithmeticException overflow) {
+            next = Long.MAX_VALUE;
+        }
+        items.put(norm, next);
+        return inserted;
+    }
+
     /**
      * Removes up to {@code amount} of {@code itemId} from sacks and returns the actual amount removed.
      */

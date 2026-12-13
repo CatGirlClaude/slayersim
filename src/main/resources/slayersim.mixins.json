@@ -5,6 +5,7 @@
 	"mixins": [
 		"BlockDropMixin",
 		"ClientboundPlayerInfoUpdatePacketAccessor",
+		"ContainersDropMixin",
 		"EnderManBehaviorMixin",
 		"EntityDropMixin",
 		"FarmlandBlockMixin",
@@ -12,6 +13,8 @@
 		"ItemEntityDropMixin",
 		"LivingEntityCombatMixin",
 		"MannequinAccessor",
+		"OffhandMenuMixin",
+		"OffhandSlotMixin",
 		"PlayerCombatMixin",
 		"PlayerInteractionPacketMixin",
 		"ResolvableProfileAccessor",

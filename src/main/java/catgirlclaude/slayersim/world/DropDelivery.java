@@ -3,12 +3,17 @@ package catgirlclaude.slayersim.world;
 import catgirlclaude.slayersim.collection.CollectionManager;
 import catgirlclaude.slayersim.combat.MobHealthManager;
 import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SackItemRegistry;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.data.StashManager;
+import catgirlclaude.slayersim.items.InventoryHelper;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.stats.SkyblockLevelRewards;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -17,12 +22,16 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -31,6 +40,7 @@ import java.util.function.DoubleSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Centralizes SkyBlock drop delivery:
@@ -54,6 +64,63 @@ public final class DropDelivery {
         }
     }
 
+    public record ChestDropResult(int addedToSacks, int addedToInventory, int addedToStash) {
+        public int totalRouted() {
+            return addedToSacks + addedToInventory + addedToStash;
+        }
+    }
+
+    public static final class ChestBreakSummary {
+        private long addedToSacks;
+        private long addedToInventory;
+        private long stashedMaterials;
+        private long stashedItems;
+        private boolean profileDirty;
+        private boolean inventoryDirty;
+
+        public long getAddedToSacks() {
+            return addedToSacks;
+        }
+
+        public long getAddedToInventory() {
+            return addedToInventory;
+        }
+
+        public long getStashedMaterials() {
+            return stashedMaterials;
+        }
+
+        public long getStashedItems() {
+            return stashedItems;
+        }
+
+        public long totalStashed() {
+            return stashedMaterials + stashedItems;
+        }
+
+        public boolean isProfileDirty() {
+            return profileDirty;
+        }
+
+        public boolean isInventoryDirty() {
+            return inventoryDirty;
+        }
+    }
+
+    public record BlockBreakContext(
+            ServerPlayer player,
+            ServerLevel level,
+            BlockPos pos,
+            BlockState state,
+            ChestBreakSummary chestSummary
+    ) {
+        public boolean isPrivateIslandChestBreak() {
+            return level != null
+                    && state != null
+                    && isPrivateIslandChestBlock(IslandId.fromDimension(level.dimension()), state.getBlock());
+        }
+    }
+
     public record PendingCollection(String skyblockItemId, int remainingCount) {
         public PendingCollection {
             Objects.requireNonNull(skyblockItemId, "skyblockItemId");
@@ -65,7 +132,7 @@ public final class DropDelivery {
     }
 
     private static final Map<UUID, PendingCollection> PENDING_COLLECTIONS = new ConcurrentHashMap<>();
-    private static final ThreadLocal<Deque<ServerPlayer>> BLOCK_BREAK_CONTEXT =
+    private static final ThreadLocal<Deque<BlockBreakContext>> BLOCK_BREAK_CONTEXT =
             ThreadLocal.withInitial(ArrayDeque::new);
     private static final ThreadLocal<MobDeathContext> MOB_DEATH_CONTEXT = new ThreadLocal<>();
 
@@ -380,28 +447,205 @@ public final class DropDelivery {
     }
 
     // -------------------------------------------------------------------------
+    // Private Island Chest-Break Drop Routing (Sacks -> Inventory -> Stash)
+    // -------------------------------------------------------------------------
+
+    public static boolean isPrivateIslandChestBlock(IslandId island, Block block) {
+        return island == IslandId.PRIVATE_ISLAND && block instanceof ChestBlock;
+    }
+
+    public static ChestDropResult routeChestDropWithHandlers(
+            int count,
+            boolean sackEligible,
+            IntUnaryOperator sackInserter,
+            IntUnaryOperator inventoryInserter,
+            IntConsumer stashInserter
+    ) {
+        if (count <= 0) {
+            return new ChestDropResult(0, 0, 0);
+        }
+        int remaining = count;
+        int toSacks = 0;
+        if (sackEligible && sackInserter != null) {
+            toSacks = Math.clamp(sackInserter.applyAsInt(remaining), 0, remaining);
+            remaining -= toSacks;
+        }
+        int toInventory = 0;
+        if (remaining > 0 && inventoryInserter != null) {
+            toInventory = Math.clamp(inventoryInserter.applyAsInt(remaining), 0, remaining);
+            remaining -= toInventory;
+        }
+        int toStash = 0;
+        if (remaining > 0) {
+            if (stashInserter != null) {
+                stashInserter.accept(remaining);
+            }
+            toStash = remaining;
+        }
+        return new ChestDropResult(toSacks, toInventory, toStash);
+    }
+
+    public static ChestDropResult routePrivateIslandChestStack(
+            SkyblockProfile profile,
+            ItemStack stack,
+            UnaryOperator<ItemStack> inventoryPartialInserter,
+            ChestBreakSummary summary
+    ) {
+        if (profile == null || stack == null || stack.isEmpty()) {
+            return new ChestDropResult(0, 0, 0);
+        }
+        ItemStack working = stack.copy();
+        int toSacks = 0;
+        if (SackItemRegistry.isSackEligibleStack(working)) {
+            String itemId = ItemRegistry.resolveItemId(working);
+            if (itemId != null) {
+                long inserted = profile.getSackStorage().insertUpToCapacity(itemId, working.getCount());
+                toSacks = (int) Math.min(inserted, working.getCount());
+                if (toSacks > 0) {
+                    working.shrink(toSacks);
+                    if (summary != null) {
+                        summary.addedToSacks += toSacks;
+                        summary.profileDirty = true;
+                    }
+                }
+            }
+        }
+
+        int toInventory = 0;
+        if (!working.isEmpty() && inventoryPartialInserter != null) {
+            int before = working.getCount();
+            ItemStack leftover = inventoryPartialInserter.apply(working);
+            int remaining = leftover == null || leftover.isEmpty() ? 0 : leftover.getCount();
+            toInventory = Math.max(0, before - remaining);
+            if (toInventory > 0 && summary != null) {
+                summary.addedToInventory += toInventory;
+                summary.inventoryDirty = true;
+            }
+            working = leftover == null ? ItemStack.EMPTY : leftover;
+        }
+
+        int toStash = 0;
+        if (!working.isEmpty()) {
+            boolean material = StashManager.isMaterialStashEligible(working);
+            toStash = (int) StashManager.stashInto(profile, working);
+            if (toStash > 0 && summary != null) {
+                if (material) {
+                    summary.stashedMaterials += toStash;
+                } else {
+                    summary.stashedItems += toStash;
+                }
+                summary.profileDirty = true;
+            }
+        }
+        return new ChestDropResult(toSacks, toInventory, toStash);
+    }
+
+    public static ChestDropResult deliverPrivateIslandChestDrop(
+            ServerPlayer player,
+            ItemStack stack,
+            ChestBreakSummary summary
+    ) {
+        if (player == null || stack == null || stack.isEmpty()) {
+            return new ChestDropResult(0, 0, 0);
+        }
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        return routePrivateIslandChestStack(
+                profile,
+                stack,
+                s -> InventoryHelper.insertPartial(player.getInventory(), s),
+                summary
+        );
+    }
+
+    // -------------------------------------------------------------------------
     // Thread-Local Contexts for Vanilla Private-Island Blocks & Mobs
     // -------------------------------------------------------------------------
 
     public static void pushBlockBreakContext(ServerPlayer player) {
+        pushBlockBreakContext(player, null, null, null);
+    }
+
+    public static void pushBlockBreakContext(
+            ServerPlayer player,
+            ServerLevel level,
+            BlockPos pos,
+            BlockState state
+    ) {
         if (player != null) {
-            BLOCK_BREAK_CONTEXT.get().push(player);
+            BLOCK_BREAK_CONTEXT.get().push(new BlockBreakContext(
+                    player,
+                    level,
+                    pos,
+                    state,
+                    new ChestBreakSummary()
+            ));
         }
     }
 
     public static void popBlockBreakContext() {
-        Deque<ServerPlayer> stack = BLOCK_BREAK_CONTEXT.get();
+        Deque<BlockBreakContext> stack = BLOCK_BREAK_CONTEXT.get();
+        BlockBreakContext popped = null;
         if (!stack.isEmpty()) {
-            stack.pop();
+            popped = stack.pop();
         }
         if (stack.isEmpty()) {
             BLOCK_BREAK_CONTEXT.remove();
         }
+        if (popped != null) {
+            finalizeChestBreakSummary(popped.player(), popped.chestSummary());
+        }
+    }
+
+    public static BlockBreakContext getActiveBlockBreakContext() {
+        Deque<BlockBreakContext> stack = BLOCK_BREAK_CONTEXT.get();
+        return stack.isEmpty() ? null : stack.peek();
     }
 
     public static ServerPlayer getActiveBlockBreakPlayer() {
-        Deque<ServerPlayer> stack = BLOCK_BREAK_CONTEXT.get();
-        return stack.isEmpty() ? null : stack.peek();
+        BlockBreakContext ctx = getActiveBlockBreakContext();
+        return ctx == null ? null : ctx.player();
+    }
+
+    private static void finalizeChestBreakSummary(ServerPlayer player, ChestBreakSummary summary) {
+        if (player == null || summary == null) {
+            return;
+        }
+        if (summary.isInventoryDirty()) {
+            player.inventoryMenu.sendAllDataToRemote();
+        }
+        if (summary.isProfileDirty()) {
+            ProfileManager.getProfile(player).markDirty();
+        }
+        long totalStashed = summary.totalStashed();
+        if (totalStashed > 0L) {
+            String detail;
+            if (summary.getStashedMaterials() > 0L && summary.getStashedItems() > 0L) {
+                detail = String.format(
+                        Locale.ROOT,
+                        "[STASH] %,d materials and %,d items didn't fit in your inventory and were added to your stash! ",
+                        summary.getStashedMaterials(),
+                        summary.getStashedItems()
+                );
+            } else if (summary.getStashedMaterials() > 0L) {
+                detail = String.format(
+                        Locale.ROOT,
+                        "[STASH] %,d materials didn't fit in your inventory and were added to your material stash! ",
+                        summary.getStashedMaterials()
+                );
+            } else {
+                detail = String.format(
+                        Locale.ROOT,
+                        "[STASH] %,d items didn't fit in your inventory and were added to your item stash! ",
+                        summary.getStashedItems()
+                );
+            }
+            var msg = Component.literal(detail)
+                    .withStyle(ChatFormatting.YELLOW)
+                    .append(Component.literal("[CLAIM]")
+                            .withStyle(style -> style.withColor(ChatFormatting.GREEN).withBold(true)
+                                    .withClickEvent(new ClickEvent.RunCommand("/pickupstash"))));
+            player.sendSystemMessage(msg);
+        }
     }
 
     public static void withMobDeathDropContext(

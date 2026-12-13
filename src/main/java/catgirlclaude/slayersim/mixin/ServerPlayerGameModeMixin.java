@@ -125,7 +125,7 @@ public abstract class ServerPlayerGameModeMixin {
             return;
         }
         if (SkyblockWorldScope.isActive() && !this.player.isCreative()) {
-            DropDelivery.pushBlockBreakContext(this.player);
+            DropDelivery.pushBlockBreakContext(this.player, this.level, pos, this.level.getBlockState(pos));
             this.slayersim$pushedBlockBreakDropContext = true;
         }
     }
