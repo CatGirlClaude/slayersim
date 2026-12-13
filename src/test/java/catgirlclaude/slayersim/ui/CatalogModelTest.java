@@ -205,7 +205,7 @@ class CatalogModelTest {
 
     @Test
     void collectionsAndMiscellaneousAreSeparatedAndPreviewStackShowsUpgradeCount() {
-        assertEquals(7, CatalogCategory.values().length);
+        assertEquals(8, CatalogCategory.values().length);
 
         List<SkyblockItem> collections = CatalogModel.getItemsForCategory(CatalogCategory.COLLECTIONS);
         List<SkyblockItem> misc = CatalogModel.getItemsForCategory(CatalogCategory.MISCELLANEOUS);

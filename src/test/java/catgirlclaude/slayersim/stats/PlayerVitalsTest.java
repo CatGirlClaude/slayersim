@@ -10,9 +10,12 @@ class PlayerVitalsTest {
 
     @Test
     void computesMaxManaAndNaturalRegen() {
-        assertEquals(100.0, PlayerVitals.computeMaxMana(0.0), 1e-6);
-        assertEquals(2100.0, PlayerVitals.computeMaxMana(2000.0), 1e-6);
-        assertEquals(42.0, PlayerVitals.computeNaturalManaRegen(2100.0), 1e-6);
+        assertEquals(100, PlayerVitals.computeMaxMana(0.0));
+        assertEquals(200, PlayerVitals.computeMaxMana(100.9));
+        assertEquals(2100, PlayerVitals.computeMaxMana(2000.0));
+        assertEquals(42, PlayerVitals.computeNaturalManaRegen(2100.0));
+        assertEquals(2, PlayerVitals.computeNaturalManaRegen(125, 1.0)); // 125 * 0.02 = 2.5 -> 2
+        assertEquals(3, PlayerVitals.computeNaturalManaRegen(125, 1.4)); // 125 * 0.02 * 1.4 = 3.5 -> 3
     }
 
     @Test
@@ -47,14 +50,18 @@ class PlayerVitalsTest {
     void manaConsumptionFallsBackToOverflowMana() {
         StatBlock stats = StatBlock.basePlayerStats(); // 100 Mana
         PlayerVitals.State state = PlayerVitals.State.full(stats);
-        state.setOverflowMana(200.0);
+        state.setOverflowMana(200.9);
+        assertEquals(200, state.getOverflowMana());
 
-        assertTrue(state.consumeMana(150.0));
-        assertEquals(0.0, state.getCurrentMana(), 1e-6);
-        assertEquals(150.0, state.getOverflowMana(), 1e-6);
+        assertTrue(state.consumeMana(150.7)); // floors to 150
+        assertEquals(0, state.getCurrentMana());
+        assertEquals(150, state.getOverflowMana());
 
         assertFalse(state.consumeMana(200.0));
-        assertEquals(150.0, state.getOverflowMana(), 1e-6);
+        assertEquals(150, state.getOverflowMana());
+
+        state.restoreMana(19.9, 100); // floors to 19
+        assertEquals(19, state.getCurrentMana());
     }
 
     @Test

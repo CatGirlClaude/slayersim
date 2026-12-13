@@ -40,10 +40,12 @@ class UiFormattingTest {
         assertFalse(text.contains(SkyblockIcons.SOULFLOW));
 
         Component overrideBar = ActionBarManager.formatActionBar(
-                2000.0, 2000.0, 500.0, 1000.0, 1200.0, 0.0, 0,
+                2000.0, 2000.0, 500.0, 1000.9, 1200.9, 0.9, 0,
                 Component.literal("-200 Mana (Soulcry)").withStyle(ChatFormatting.AQUA)
         );
         assertTrue(overrideBar.getString().contains("Soulcry"));
+        assertTrue(overrideBar.getString().contains("1,000/1,200" + SkyblockIcons.INTELLIGENCE + " Mana"));
+        assertFalse(overrideBar.getString().contains(SkyblockIcons.OVERFLOW_MANA));
     }
 
     @Test
