@@ -3,28 +3,27 @@ package catgirlclaude.slayersim.ui.menu;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.InventoryHelper;
 import catgirlclaude.slayersim.items.ItemRegistry;
+import catgirlclaude.slayersim.items.PlayerMaterials;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.pets.KatUpgradeRegistry;
-import catgirlclaude.slayersim.pets.PetEntityManager;
 import catgirlclaude.slayersim.pets.PetItemStackHelper;
 import catgirlclaude.slayersim.pets.PetLeveling;
 import catgirlclaude.slayersim.pets.PetLoreBuilder;
 import catgirlclaude.slayersim.pets.PetRegistry;
-import catgirlclaude.slayersim.pets.PetStatCalculator;
 import catgirlclaude.slayersim.pets.PetType;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
-import catgirlclaude.slayersim.world.DropDelivery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -37,25 +36,53 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Hypixel SkyBlock "Pet Sitter" (Kat) GUI (6x9) supporting Pet Menu selection,
- * inventory Pet Item staging, level-discounted rarity upgrades, real-time waiting,
- * and Kat Flower (-1 day) / Kat Bouquet (-5 days) time skipping.
+ * Hypixel SkyBlock "Pet Sitter" (Kat) GUI (5x9, 45 slots):
+ * <ul>
+ *     <li>Slot 13: Empty pet staging slot (or staged/upgrading/claimable Pet Item).</li>
+ *     <li>Slot 22: Context-sensitive action button (Upgrade Pet / Clock / Claim Pet!).</li>
+ *     <li>Slot 40: Close button.</li>
+ * </ul>
+ * Uses {@link PlayerMaterials} for Sack-aware material verification &amp; consumption,
+ * and {@link InventoryHelper} so claimed/returned pets never drop on full inventory.
  */
 public final class KatGui {
 
-    private record Selection(String storagePetId, int invSlotIndex) {
-    }
+    public static final int ROWS = 5;
+    public static final int SLOT_PET = 13;
+    public static final int SLOT_ACTION = 22;
+    public static final int SLOT_CLOSE = 40;
 
-    private static final int[] PICKER_SLOTS = {
-            10, 11, 12, 13, 14, 15, 16,
-            19, 20, 21, 22, 23, 24, 25,
-            28, 29, 30, 31, 32, 33, 34,
-            37, 38, 39, 40, 41, 42, 43
-    };
-
-    private static final Map<UUID, Selection> SELECTIONS = new ConcurrentHashMap<>();
+    private static final Map<UUID, ItemStack> STAGED_PETS = new ConcurrentHashMap<>();
 
     private KatGui() {
+    }
+
+    public static void returnStagedPet(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ItemStack staged = STAGED_PETS.remove(player.getUUID());
+        if (staged != null && !staged.isEmpty()) {
+            // Player closing GUI expects staged pet back in inventory (if somehow full, avoid dropping on disconnect)
+            if (!InventoryHelper.tryGive(player, staged)) {
+                SkyblockProfile profile = ProfileManager.getProfile(player);
+                PetStorage.PetRecord rec = PetItemStackHelper.fromItemStack(staged);
+                if (rec != null && profile.getPetStorage().addPet(rec)) {
+                    profile.markDirty();
+                    player.sendSystemMessage(Component.literal("Returned your staged pet to /pets!")
+                            .withStyle(ChatFormatting.YELLOW));
+                }
+            }
+        }
+    }
+
+    public static void clearAllSessions(MinecraftServer server) {
+        if (server != null) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                returnStagedPet(player);
+            }
+        }
+        STAGED_PETS.clear();
     }
 
     public static void onInteractNpc(ServerPlayer player) {
@@ -86,6 +113,7 @@ public final class KatGui {
 
         Optional<PetStorage.KatUpgrade> activeUpgradeOpt = storage.getActiveKatUpgrade();
         if (activeUpgradeOpt.isPresent()) {
+            returnStagedPet(player);
             PetStorage.KatUpgrade upgrade = activeUpgradeOpt.get();
             if (upgrade.isComplete(now)) {
                 openReadyToClaim(player, profile, storage, upgrade);
@@ -95,228 +123,149 @@ public final class KatGui {
             return;
         }
 
-        openSelectAndUpgrade(player, profile, storage);
+        openIdleOrStaged(player, profile);
     }
 
-    private static void openSelectAndUpgrade(ServerPlayer player, SkyblockProfile profile, PetStorage storage) {
-        ServerGui gui = new ServerGui(6, Component.literal("Pet Sitter"));
+    private static void openIdleOrStaged(ServerPlayer player, SkyblockProfile profile) {
+        ServerGui gui = new ServerGui(ROWS, Component.literal("Pet Sitter"));
         gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.setCloseHandler(KatGui::returnStagedPet);
 
-        Selection sel = SELECTIONS.get(player.getUUID());
-        PetStorage.PetRecord selectedRecord = resolveSelectedRecord(player, storage, sel);
-        if (selectedRecord == null && sel != null) {
-            SELECTIONS.remove(player.getUUID());
-            sel = null;
+        ItemStack staged = STAGED_PETS.get(player.getUUID());
+        PetStorage.PetRecord stagedRecord = staged == null ? null : PetItemStackHelper.fromItemStack(staged);
+        if (staged != null && stagedRecord == null) {
+            STAGED_PETS.remove(player.getUUID());
+            staged = null;
         }
 
-        gui.setSlot(4, MenuIcons.button(
-                Items.BONE,
-                "Kat - Pet Sitter",
-                ChatFormatting.AQUA,
-                List.of(
-                        MenuIcons.plain("Upgrade your pet's rarity using", ChatFormatting.GRAY),
-                        MenuIcons.plain("coins, materials, and time!", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Higher level pets receive up to a", ChatFormatting.GRAY),
-                        MenuIcons.line(MenuIcons.text("30%", ChatFormatting.GREEN), MenuIcons.text(" coin cost discount!", ChatFormatting.GRAY))
-                )
-        ));
+        if (stagedRecord == null) {
+            // Slot 13 open empty pet slot matching vanilla Kat GUI
+            gui.setSlot(SLOT_PET, ItemStack.EMPTY, (p, s, a) -> MenuIcons.playClickSound(p));
 
-        gui.setSlot(29, MenuIcons.button(
-                Items.BOOK,
-                "Select from Pet Menu",
-                ChatFormatting.GREEN,
-                List.of(
-                        MenuIcons.plain("Pick an upgradeable pet directly", ChatFormatting.GRAY),
-                        MenuIcons.plain("from your Pets menu.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.plain("Click to browse!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> {
-            MenuIcons.playClickSound(p);
-            openPetMenuPicker(p);
-        });
-
-        if (selectedRecord == null) {
-            gui.setSlot(13, MenuIcons.button(
-                    Items.STAINED_GLASS_PANE.lightGray(),
-                    "No Pet Selected",
-                    ChatFormatting.YELLOW,
-                    List.of(
-                            MenuIcons.plain("Click a Pet Item in your inventory", ChatFormatting.GRAY),
-                            MenuIcons.plain("or click \"Select from Pet Menu\"!", ChatFormatting.GRAY)
-                    )
-            ));
-            gui.setSlot(15, MenuIcons.button(
-                    Items.DYE.gray(),
-                    "Upgraded Preview",
-                    ChatFormatting.GRAY,
-                    List.of(MenuIcons.plain("Select a pet to preview its upgrade.", ChatFormatting.GRAY))
-            ));
-            gui.setSlot(31, MenuIcons.button(
-                    Items.ANVIL,
+            gui.setSlot(SLOT_ACTION, MenuIcons.button(
+                    Items.BONE,
                     "Upgrade Pet",
-                    ChatFormatting.RED,
-                    List.of(MenuIcons.plain("Select a pet first!", ChatFormatting.GRAY))
-            ));
+                    ChatFormatting.GREEN,
+                    List.of(
+                            MenuIcons.plain("Give Kat a pet to upgrade its rarity!", ChatFormatting.GRAY),
+                            Component.empty(),
+                            MenuIcons.plain("Convert a pet to an item in /pets,", ChatFormatting.GRAY),
+                            MenuIcons.plain("then click it in your inventory!", ChatFormatting.YELLOW)
+                    )
+            ), (p, s, a) -> MenuIcons.playErrorSound(p));
         } else {
-            PetType type = PetRegistry.getOrDefault(selectedRecord.petTypeId());
-            Rarity fromRarity = Optional.ofNullable(Rarity.fromName(selectedRecord.rarity())).orElse(type.lowestRarity());
-            int currentLevel = PetLeveling.getLevelForXp(type, fromRarity, selectedRecord.xp());
+            PetType type = PetRegistry.getOrDefault(stagedRecord.petTypeId());
+            Rarity fromRarity = Optional.ofNullable(Rarity.fromName(stagedRecord.rarity())).orElse(type.lowestRarity());
+            int currentLevel = PetLeveling.getLevelForXp(type, fromRarity, stagedRecord.xp());
             KatUpgradeRegistry.KatUpgradeSpec spec = KatUpgradeRegistry.getUpgrade(type.id(), fromRarity);
 
-            List<Component> currentLore = new ArrayList<>(PetLoreBuilder.buildMenuLore(
-                    selectedRecord, profile, false, false, false));
-            currentLore.add(Component.empty());
-            currentLore.add(MenuIcons.plain("Click to clear selection!", ChatFormatting.RED));
-            gui.setSlot(13, MenuIcons.texturedHead(
-                    type.textureHash(),
-                    1,
-                    PetLoreBuilder.buildDisplayName(selectedRecord, false),
-                    currentLore,
-                    false
-            ), (p, s, a) -> {
-                SELECTIONS.remove(p.getUUID());
+            ItemStack preview = PetItemStackHelper.toItemStack(stagedRecord, profile);
+            gui.setSlot(SLOT_PET, preview, (p, s, a) -> {
+                ItemStack removed = STAGED_PETS.remove(p.getUUID());
+                if (removed != null && !removed.isEmpty() && !InventoryHelper.tryGive(p, removed)) {
+                    // Put back in staging if inventory couldn't accept it
+                    STAGED_PETS.put(p.getUUID(), removed);
+                    return;
+                }
                 MenuIcons.playClickSound(p);
                 open(p);
             });
 
             if (spec == null) {
-                gui.setSlot(15, MenuIcons.button(
+                gui.setSlot(SLOT_ACTION, MenuIcons.button(
                         Items.BARRIER,
-                        "Max Rarity Reached",
+                        "Cannot Upgrade Pet",
                         ChatFormatting.RED,
-                        List.of(MenuIcons.plain("This pet cannot be upgraded further at Kat!", ChatFormatting.GRAY))
-                ));
-                gui.setSlot(31, MenuIcons.button(
-                        Items.ANVIL,
-                        "Cannot Upgrade",
-                        ChatFormatting.RED,
-                        List.of(MenuIcons.plain("Already at maximum Kat rarity.", ChatFormatting.GRAY))
-                ));
+                        List.of(
+                                MenuIcons.plain("This pet is already at its maximum", ChatFormatting.GRAY),
+                                MenuIcons.plain("Kat upgrade rarity!", ChatFormatting.GRAY)
+                        )
+                ), (p, s, a) -> MenuIcons.playErrorSound(p));
             } else {
-                PetStorage.PetRecord previewRecord = selectedRecord.withRarity(spec.toRarity().name());
-                gui.setSlot(15, MenuIcons.texturedHead(
-                        type.textureHash(),
-                        1,
-                        PetLoreBuilder.buildDisplayName(previewRecord, false),
-                        PetLoreBuilder.buildMenuLore(previewRecord, profile, false, false, false),
-                        true
-                ));
-
                 long coinsCost = spec.discountedCoins(currentLevel);
+                List<PlayerMaterials.Ingredient> ingredients = spec.materials().stream()
+                        .map(ing -> new PlayerMaterials.Ingredient(ing.itemId(), ing.count()))
+                        .toList();
                 boolean hasCoins = profile.getPurse() >= coinsCost;
-                boolean hasMats = hasAllMaterials(player, spec.materials());
+                boolean hasMats = PlayerMaterials.hasAll(player, profile, ingredients);
                 boolean canStart = hasCoins && hasMats;
 
-                List<Component> btnLore = new ArrayList<>();
-                btnLore.add(MenuIcons.line(
+                List<Component> lore = new ArrayList<>();
+                lore.add(MenuIcons.line(
                         MenuIcons.text("Upgrade: ", ChatFormatting.GRAY),
                         MenuIcons.text(fromRarity.getDisplayName(), fromRarity.getColor()),
                         MenuIcons.text(" " + SkyblockIcons.ARROW_RIGHT + " ", ChatFormatting.GRAY),
                         MenuIcons.text(spec.toRarity().getDisplayName(), spec.toRarity().getColor())
                 ));
-                btnLore.add(MenuIcons.kv("Duration", KatUpgradeRegistry.formatDuration(spec.durationMs()), ChatFormatting.AQUA));
-                btnLore.add(Component.empty());
-                btnLore.add(MenuIcons.plain("Cost:", ChatFormatting.GRAY));
-                btnLore.add(MenuIcons.line(
+                lore.add(MenuIcons.kv("Duration", KatUpgradeRegistry.formatDuration(spec.durationMs()), ChatFormatting.AQUA));
+                lore.add(Component.empty());
+                lore.add(MenuIcons.plain("Cost:", ChatFormatting.GRAY));
+                lore.add(MenuIcons.line(
                         MenuIcons.text(hasCoins ? SkyblockIcons.CHECK + " " : SkyblockIcons.CROSS + " ",
                                 hasCoins ? ChatFormatting.GREEN : ChatFormatting.RED),
                         MenuIcons.text(String.format(Locale.ROOT, "%,d Coins", coinsCost), ChatFormatting.GOLD),
                         MenuIcons.text(" (-" + String.format(Locale.ROOT, "%.1f%%", 0.3 * Math.clamp(currentLevel, 1, 100)) + " lvl discount)", ChatFormatting.DARK_GRAY)
                 ));
                 for (KatUpgradeRegistry.Ingredient ing : spec.materials()) {
-                    int owned = countInventoryItem(player, ing.itemId());
-                    boolean ok = owned >= ing.count();
+                    PlayerMaterials.MaterialAvailability avail = PlayerMaterials.inspect(player, profile, ing.itemId());
+                    boolean ok = avail.total() >= ing.count();
                     SkyblockItem itemDef = ItemRegistry.get(ing.itemId());
                     String itemName = itemDef != null ? itemDef.getDisplayName() : ing.itemId();
                     ChatFormatting itemColor = itemDef != null ? itemDef.getBaseRarity().getColor() : ChatFormatting.WHITE;
-                    btnLore.add(MenuIcons.line(
+
+                    String sourceNote = avail.inSacks() > 0L
+                            ? " (" + MenuIcons.formatCompactNumber(avail.total()) + "/" + ing.count() + ", Sacks: " + MenuIcons.formatCompactNumber(avail.inSacks()) + ")"
+                            : " (" + MenuIcons.formatCompactNumber(avail.total()) + "/" + ing.count() + ")";
+
+                    lore.add(MenuIcons.line(
                             MenuIcons.text(ok ? SkyblockIcons.CHECK + " " : SkyblockIcons.CROSS + " ",
                                     ok ? ChatFormatting.GREEN : ChatFormatting.RED),
                             MenuIcons.text(ing.count() + "x ", ChatFormatting.GRAY),
                             MenuIcons.text(itemName, itemColor),
-                            MenuIcons.text(" (" + owned + "/" + ing.count() + ")", ok ? ChatFormatting.GREEN : ChatFormatting.RED)
+                            MenuIcons.text(sourceNote, ok ? ChatFormatting.GREEN : ChatFormatting.RED)
                     ));
                 }
-                btnLore.add(Component.empty());
-                btnLore.add(canStart
-                        ? MenuIcons.plain("Click to start upgrade!", ChatFormatting.YELLOW)
+                lore.add(Component.empty());
+                lore.add(canStart
+                        ? MenuIcons.plain("Click to upgrade!", ChatFormatting.YELLOW)
                         : MenuIcons.plain("Missing coins or materials!", ChatFormatting.RED));
 
-                Selection finalSel = sel;
-                gui.setSlot(31, MenuIcons.button(
-                        canStart ? Items.EMERALD_BLOCK : Items.REDSTONE_BLOCK,
-                        MenuIcons.text("Start Pet Upgrade", canStart ? ChatFormatting.GREEN : ChatFormatting.RED),
-                        btnLore,
+                gui.setSlot(SLOT_ACTION, MenuIcons.button(
+                        Items.ANVIL,
+                        MenuIcons.text("Upgrade Pet", canStart ? ChatFormatting.GREEN : ChatFormatting.RED),
+                        lore,
                         canStart
-                ), (p, s, a) -> startUpgrade(p, finalSel, spec, coinsCost));
+                ), (p, s, a) -> startStagedUpgrade(p, spec, coinsCost, ingredients));
             }
         }
 
-        MenuIcons.addNavigationRow(gui, 5, false);
+        gui.setSlot(SLOT_CLOSE, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
+
         gui.setPlayerInventoryClickHandler((p, invIndex, clickedStack, action) -> {
             PetStorage.PetRecord rec = PetItemStackHelper.fromItemStack(clickedStack);
-            if (rec != null) {
-                SELECTIONS.put(p.getUUID(), new Selection(null, invIndex));
-                MenuIcons.playClickSound(p);
-                open(p);
+            if (rec == null) {
+                MenuIcons.playErrorSound(p);
+                p.sendSystemMessage(Component.literal("Click a converted Pet Item from your inventory!").withStyle(ChatFormatting.RED));
+                return;
             }
+            ItemStack realStack = p.getInventory().getItem(invIndex);
+            if (realStack.isEmpty() || PetItemStackHelper.fromItemStack(realStack) == null) {
+                return;
+            }
+            ItemStack singlePet = realStack.copy();
+            singlePet.setCount(1);
+            realStack.shrink(1);
+
+            ItemStack previousStaged = STAGED_PETS.put(p.getUUID(), singlePet);
+            if (previousStaged != null && !previousStaged.isEmpty()) {
+                p.getInventory().add(previousStaged);
+            }
+            p.getInventory().setChanged();
+            p.inventoryMenu.sendAllDataToRemote();
+            MenuIcons.playClickSound(p);
+            open(p);
         });
-        gui.open(player);
-    }
 
-    private static void openPetMenuPicker(ServerPlayer player) {
-        SkyblockProfile profile = ProfileManager.getProfile(player);
-        PetStorage storage = profile.getPetStorage();
-
-        List<PetStorage.PetRecord> upgradeable = storage.getOwnedPets().stream()
-                .filter(p -> {
-                    PetType t = PetRegistry.get(p.petTypeId());
-                    Rarity r = Rarity.fromName(p.rarity());
-                    return t != null && r != null && KatUpgradeRegistry.hasUpgrade(t, r);
-                })
-                .toList();
-
-        ServerGui gui = new ServerGui(6, Component.literal("Kat - Select Pet"));
-        gui.fillBorder(ServerGui.glassPaneFiller());
-
-        gui.setSlot(4, MenuIcons.button(
-                Items.BONE,
-                "Select a Pet",
-                ChatFormatting.GREEN,
-                List.of(MenuIcons.plain("Click any upgradeable pet below.", ChatFormatting.GRAY))
-        ));
-
-        if (upgradeable.isEmpty()) {
-            gui.setSlot(22, MenuIcons.button(
-                    Items.BARRIER,
-                    "No Upgradeable Pets",
-                    ChatFormatting.RED,
-                    List.of(MenuIcons.plain("None of your stored pets can be upgraded at Kat.", ChatFormatting.GRAY))
-            ));
-        } else {
-            for (int i = 0; i < Math.min(upgradeable.size(), PICKER_SLOTS.length); i++) {
-                PetStorage.PetRecord pet = upgradeable.get(i);
-                PetType type = PetRegistry.getOrDefault(pet.petTypeId());
-                List<Component> lore = new ArrayList<>(PetLoreBuilder.buildMenuLore(pet, profile, false, false, false));
-                lore.add(Component.empty());
-                lore.add(MenuIcons.plain("Click to select for Kat!", ChatFormatting.YELLOW));
-                gui.setSlot(PICKER_SLOTS[i], MenuIcons.texturedHead(
-                        type.textureHash(),
-                        1,
-                        PetLoreBuilder.buildDisplayName(pet, true),
-                        lore,
-                        false
-                ), (p, s, a) -> {
-                    SELECTIONS.put(p.getUUID(), new Selection(pet.id(), -1));
-                    MenuIcons.playClickSound(p);
-                    open(p);
-                });
-            }
-        }
-
-        MenuIcons.addNavigationRow(gui, 5, "Pet Sitter", KatGui::open);
         gui.open(player);
     }
 
@@ -327,7 +276,7 @@ public final class KatGui {
             PetStorage.KatUpgrade upgrade,
             long now
     ) {
-        ServerGui gui = new ServerGui(6, Component.literal("Pet Sitter"));
+        ServerGui gui = new ServerGui(ROWS, Component.literal("Pet Sitter"));
         gui.fillEmpty(ServerGui.glassPaneFiller());
 
         PetType type = PetRegistry.getOrDefault(upgrade.pet().petTypeId());
@@ -335,15 +284,8 @@ public final class KatGui {
         Rarity targetRarity = Optional.ofNullable(Rarity.fromName(upgrade.targetRarity())).orElse(type.highestRarity());
         long remainingMs = upgrade.remainingMs(now);
 
-        gui.setSlot(4, MenuIcons.button(
-                Items.BONE,
-                "Kat - Pet Sitter",
-                ChatFormatting.AQUA,
-                List.of(MenuIcons.plain("Your pet is currently being upgraded!", ChatFormatting.GRAY))
-        ));
-
-        gui.setSlot(13, MenuIcons.texturedHead(
-                type.textureHash(),
+        gui.setSlot(SLOT_PET, MenuIcons.texturedHead(
+                type.textureHashFor(upgrade.pet()),
                 1,
                 PetLoreBuilder.buildDisplayName(upgrade.pet(), false),
                 List.of(
@@ -359,75 +301,30 @@ public final class KatGui {
                 true
         ));
 
-        int flowers = countInventoryItem(player, "KAT_FLOWER");
-        gui.setSlot(29, MenuIcons.button(
-                Items.POPPY,
-                MenuIcons.text("Use Kat Flower", ChatFormatting.RED),
-                List.of(
-                        MenuIcons.line(MenuIcons.text("Skips ", ChatFormatting.GRAY), MenuIcons.text("1 real-life day", ChatFormatting.BLUE), MenuIcons.text(" of wait time.", ChatFormatting.GRAY)),
-                        Component.empty(),
-                        MenuIcons.kv("In Inventory", Integer.toString(flowers), flowers > 0 ? ChatFormatting.GREEN : ChatFormatting.RED),
-                        Component.empty(),
-                        flowers > 0
-                                ? MenuIcons.plain("Click to skip 1 day!", ChatFormatting.YELLOW)
-                                : MenuIcons.plain("Requires a Kat Flower!", ChatFormatting.RED)
-                ),
-                flowers > 0
-        ), (p, s, a) -> {
-            ItemStack found = findFirstInventoryItem(p, "KAT_FLOWER");
-            if (found.isEmpty()) {
-                MenuIcons.playErrorSound(p);
-                p.sendSystemMessage(Component.literal("You don't have a Kat Flower!").withStyle(ChatFormatting.RED));
-                return;
-            }
-            applySkipConsumable(p, profile, storage, upgrade, found, "KAT_FLOWER");
-            open(p);
-        });
-
-        gui.setSlot(31, MenuIcons.button(
+        gui.setSlot(SLOT_ACTION, MenuIcons.button(
                 Items.CLOCK,
-                "Refresh Timer",
+                "Kat is Taking Care of Your Pet!",
                 ChatFormatting.YELLOW,
                 List.of(
                         MenuIcons.kv("Time Remaining", KatUpgradeRegistry.formatDuration(remainingMs), ChatFormatting.AQUA),
                         Component.empty(),
-                        MenuIcons.plain("Click to refresh!", ChatFormatting.YELLOW)
+                        MenuIcons.plain("Give Kat a Kat Flower (-1d) or", ChatFormatting.GRAY),
+                        MenuIcons.plain("Kat Bouquet (-5d) to skip wait time!", ChatFormatting.GRAY),
+                        Component.empty(),
+                        MenuIcons.plain("Click to refresh timer!", ChatFormatting.YELLOW)
                 )
         ), (p, s, a) -> {
             MenuIcons.playClickSound(p);
             open(p);
         });
 
-        int bouquets = countInventoryItem(player, "KAT_BOUQUET");
-        gui.setSlot(33, MenuIcons.button(
-                Items.ROSE_BUSH,
-                MenuIcons.text("Use Kat Bouquet", ChatFormatting.RED),
-                List.of(
-                        MenuIcons.line(MenuIcons.text("Skips ", ChatFormatting.GRAY), MenuIcons.text("5 real-life days", ChatFormatting.BLUE), MenuIcons.text(" of wait time.", ChatFormatting.GRAY)),
-                        Component.empty(),
-                        MenuIcons.kv("In Inventory", Integer.toString(bouquets), bouquets > 0 ? ChatFormatting.GREEN : ChatFormatting.RED),
-                        Component.empty(),
-                        bouquets > 0
-                                ? MenuIcons.plain("Click to skip 5 days!", ChatFormatting.YELLOW)
-                                : MenuIcons.plain("Requires a Kat Bouquet!", ChatFormatting.RED)
-                ),
-                bouquets > 0
-        ), (p, s, a) -> {
-            ItemStack found = findFirstInventoryItem(p, "KAT_BOUQUET");
-            if (found.isEmpty()) {
-                MenuIcons.playErrorSound(p);
-                p.sendSystemMessage(Component.literal("You don't have a Kat Bouquet!").withStyle(ChatFormatting.RED));
-                return;
-            }
-            applySkipConsumable(p, profile, storage, upgrade, found, "KAT_BOUQUET");
-            open(p);
-        });
+        gui.setSlot(SLOT_CLOSE, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
 
-        MenuIcons.addNavigationRow(gui, 5, false);
         gui.setPlayerInventoryClickHandler((p, invIndex, clickedStack, action) -> {
-            String id = ItemRegistry.resolveItemId(clickedStack);
+            ItemStack realStack = p.getInventory().getItem(invIndex);
+            String id = ItemRegistry.resolveItemId(realStack);
             if ("KAT_FLOWER".equals(id) || "KAT_BOUQUET".equals(id)) {
-                applySkipConsumable(p, profile, storage, upgrade, clickedStack, id);
+                applySkipConsumable(p, profile, storage, upgrade, realStack, id);
                 open(p);
             }
         });
@@ -440,29 +337,43 @@ public final class KatGui {
             PetStorage storage,
             PetStorage.KatUpgrade upgrade
     ) {
-        ServerGui gui = new ServerGui(6, Component.literal("Pet Sitter"));
+        ServerGui gui = new ServerGui(ROWS, Component.literal("Pet Sitter"));
         gui.fillEmpty(ServerGui.glassPaneFiller());
 
         PetStorage.PetRecord upgraded = upgrade.pet().withRarity(upgrade.targetRarity());
         PetType type = PetRegistry.getOrDefault(upgraded.petTypeId());
         Rarity targetRarity = Optional.ofNullable(Rarity.fromName(upgraded.rarity())).orElse(type.highestRarity());
 
-        gui.setSlot(4, MenuIcons.button(
-                Items.BONE,
-                "Kat - Pet Sitter",
-                ChatFormatting.AQUA,
-                List.of(MenuIcons.plain("Your pet upgrade is complete!", ChatFormatting.GREEN))
-        ));
+        List<Component> claimLore = new ArrayList<>(PetLoreBuilder.buildMenuLore(upgraded, profile, false, false, false));
+        claimLore.add(Component.empty());
+        claimLore.add(MenuIcons.plain("Click to claim!", ChatFormatting.YELLOW));
 
-        gui.setSlot(13, MenuIcons.texturedHead(
-                type.textureHash(),
+        ServerGui.ClickHandler claimHandler = (p, s, a) -> {
+            ItemStack asItem = PetItemStackHelper.toItemStack(upgraded, profile);
+            if (!InventoryHelper.tryGive(p, asItem)) {
+                return;
+            }
+            storage.clearKatUpgrade();
+            profile.markDirty();
+            StatPipeline.invalidate(p.getUUID());
+            p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
+                    SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.3f);
+            p.sendSystemMessage(Component.literal("Kat finished upgrading your ")
+                    .withStyle(ChatFormatting.GREEN)
+                    .append(Component.literal(type.displayName()).withStyle(targetRarity.getColor()))
+                    .append(Component.literal("!").withStyle(ChatFormatting.GREEN)));
+            open(p);
+        };
+
+        gui.setSlot(SLOT_PET, MenuIcons.texturedHead(
+                type.textureHashFor(upgraded),
                 1,
                 PetLoreBuilder.buildDisplayName(upgraded, false),
-                PetLoreBuilder.buildMenuLore(upgraded, profile, false, false, false),
+                claimLore,
                 true
-        ));
+        ), claimHandler);
 
-        gui.setSlot(31, MenuIcons.button(
+        gui.setSlot(SLOT_ACTION, MenuIcons.button(
                 Items.EMERALD_BLOCK,
                 MenuIcons.text("Claim Upgraded Pet!", ChatFormatting.GREEN),
                 List.of(
@@ -475,34 +386,17 @@ public final class KatGui {
                         MenuIcons.plain("Click to claim!", ChatFormatting.YELLOW)
                 ),
                 true
-        ), (p, s, a) -> {
-            storage.clearKatUpgrade();
-            if (storage.hasSpace()) {
-                storage.addPet(upgraded);
-            } else {
-                ItemStack asItem = PetItemStackHelper.toItemStack(upgraded, profile);
-                DropDelivery.giveOrDrop(p, asItem);
-            }
-            profile.markDirty();
-            StatPipeline.invalidate(p.getUUID());
-            p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
-                    SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.3f);
-            p.sendSystemMessage(Component.literal("Kat finished upgrading your ")
-                    .withStyle(ChatFormatting.GREEN)
-                    .append(Component.literal(type.displayName()).withStyle(targetRarity.getColor()))
-                    .append(Component.literal("!").withStyle(ChatFormatting.GREEN)));
-            open(p);
-        });
+        ), claimHandler);
 
-        MenuIcons.addNavigationRow(gui, 5, false);
+        gui.setSlot(SLOT_CLOSE, MenuIcons.closeButton(), (p, s, a) -> p.closeContainer());
         gui.open(player);
     }
 
-    private static void startUpgrade(
+    private static void startStagedUpgrade(
             ServerPlayer player,
-            Selection sel,
             KatUpgradeRegistry.KatUpgradeSpec spec,
-            long coinsCost
+            long coinsCost,
+            List<PlayerMaterials.Ingredient> ingredients
     ) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         PetStorage storage = profile.getPetStorage();
@@ -511,7 +405,8 @@ public final class KatGui {
             open(player);
             return;
         }
-        PetStorage.PetRecord record = resolveSelectedRecord(player, storage, sel);
+        ItemStack staged = STAGED_PETS.get(player.getUUID());
+        PetStorage.PetRecord record = staged == null ? null : PetItemStackHelper.fromItemStack(staged);
         if (record == null) {
             MenuIcons.playErrorSound(player);
             open(player);
@@ -522,29 +417,14 @@ public final class KatGui {
             player.sendSystemMessage(Component.literal("You don't have enough coins!").withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasAllMaterials(player, spec.materials())) {
+        if (!PlayerMaterials.consumeAll(player, profile, ingredients)) {
             MenuIcons.playErrorSound(player);
             player.sendSystemMessage(Component.literal("You don't have the required materials!").withStyle(ChatFormatting.RED));
             return;
         }
 
-        // Deduct coins & materials
         profile.setPurse(profile.getPurse() - coinsCost);
-        for (KatUpgradeRegistry.Ingredient ing : spec.materials()) {
-            consumeInventoryItem(player, ing.itemId(), ing.count());
-        }
-
-        // Remove pet from source
-        if (sel.storagePetId() != null) {
-            storage.removePet(sel.storagePetId());
-            PetEntityManager.syncPlayer(player);
-        } else {
-            ItemStack slotStack = player.getInventory().getItem(sel.invSlotIndex());
-            slotStack.shrink(1);
-            player.getInventory().setChanged();
-        }
-
-        SELECTIONS.remove(player.getUUID());
+        STAGED_PETS.remove(player.getUUID());
         long now = System.currentTimeMillis();
         storage.setKatUpgrade(new PetStorage.KatUpgrade(
                 record,
@@ -581,6 +461,7 @@ public final class KatGui {
 
         stack.shrink(1);
         player.getInventory().setChanged();
+        player.inventoryMenu.sendAllDataToRemote();
 
         PetStorage.KatUpgrade next = upgrade.skipMs(skipMs);
         storage.setKatUpgrade(next);
@@ -595,64 +476,5 @@ public final class KatGui {
             player.sendSystemMessage(Component.literal("Gave Kat a " + label + "! Skipped " + daysText + " of wait time.")
                     .withStyle(ChatFormatting.GREEN));
         }
-    }
-
-    private static PetStorage.PetRecord resolveSelectedRecord(ServerPlayer player, PetStorage storage, Selection sel) {
-        if (sel == null) {
-            return null;
-        }
-        if (sel.storagePetId() != null) {
-            return storage.findPet(sel.storagePetId()).orElse(null);
-        }
-        if (sel.invSlotIndex() >= 0 && sel.invSlotIndex() < player.getInventory().getContainerSize()) {
-            return PetItemStackHelper.fromItemStack(player.getInventory().getItem(sel.invSlotIndex()));
-        }
-        return null;
-    }
-
-    private static int countInventoryItem(ServerPlayer player, String itemId) {
-        Inventory inv = player.getInventory();
-        int total = 0;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack stack = inv.getItem(i);
-            if (!stack.isEmpty() && itemId.equalsIgnoreCase(ItemRegistry.resolveItemId(stack))) {
-                total += stack.getCount();
-            }
-        }
-        return total;
-    }
-
-    private static ItemStack findFirstInventoryItem(ServerPlayer player, String itemId) {
-        Inventory inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack stack = inv.getItem(i);
-            if (!stack.isEmpty() && itemId.equalsIgnoreCase(ItemRegistry.resolveItemId(stack))) {
-                return stack;
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    private static boolean hasAllMaterials(ServerPlayer player, List<KatUpgradeRegistry.Ingredient> ingredients) {
-        for (KatUpgradeRegistry.Ingredient ing : ingredients) {
-            if (countInventoryItem(player, ing.itemId()) < ing.count()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static void consumeInventoryItem(ServerPlayer player, String itemId, int count) {
-        int remaining = count;
-        Inventory inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
-            ItemStack stack = inv.getItem(i);
-            if (!stack.isEmpty() && itemId.equalsIgnoreCase(ItemRegistry.resolveItemId(stack))) {
-                int take = Math.min(remaining, stack.getCount());
-                stack.shrink(take);
-                remaining -= take;
-            }
-        }
-        inv.setChanged();
     }
 }

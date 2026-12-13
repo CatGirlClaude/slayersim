@@ -4,6 +4,7 @@ import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
+import catgirlclaude.slayersim.pets.PetRegistry;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.ServerSignInput;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -40,7 +41,7 @@ public final class SandboxCatalogGui {
             37, 38, 39, 40, 41, 42, 43
     };
 
-    private static final int[] CATEGORY_SLOTS = {19, 21, 23, 25, 29, 31, 33};
+    private static final int[] CATEGORY_SLOTS = {19, 21, 23, 25, 28, 30, 32, 34};
 
     private SandboxCatalogGui() {
     }
@@ -60,10 +61,18 @@ public final class SandboxCatalogGui {
         CatalogCategory[] cats = CatalogCategory.values();
         for (int i = 0; i < cats.length && i < CATEGORY_SLOTS.length; i++) {
             CatalogCategory cat = cats[i];
-            int count = cat == CatalogCategory.ARMOR
-                    ? CatalogModel.getArmorSets().size()
-                    : CatalogModel.getItemsForCategory(cat).size();
-            String unit = cat == CatalogCategory.ARMOR ? "Armor Sets" : "Entries";
+            int count;
+            String unit;
+            if (cat == CatalogCategory.ARMOR) {
+                count = CatalogModel.getArmorSets().size();
+                unit = "Armor Sets";
+            } else if (cat == CatalogCategory.PETS) {
+                count = PetRegistry.all().size() + CatalogModel.getItemsForCategory(CatalogCategory.PETS).size();
+                unit = "Pets & Items";
+            } else {
+                count = CatalogModel.getItemsForCategory(cat).size();
+                unit = "Entries";
+            }
 
             gui.setSlot(CATEGORY_SLOTS[i], iconForCategory(cat, count, unit), (p, s, a) -> {
                 MenuIcons.playClickSound(p);
@@ -163,6 +172,10 @@ public final class SandboxCatalogGui {
         CatalogViewState active = viewState == null ? CatalogViewState.DEFAULT : viewState;
         if (category == CatalogCategory.ARMOR) {
             openArmorCategory(player, active);
+            return;
+        }
+        if (category == CatalogCategory.PETS) {
+            CentauriPetsGui.open(player);
             return;
         }
 
@@ -279,6 +292,67 @@ public final class SandboxCatalogGui {
                     List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
                 MenuIcons.playClickSound(p);
                 openArmorCategory(p, normalized.withPage(page + 1));
+            });
+        }
+
+        gui.fillEmpty(ServerGui.glassPaneFiller());
+        gui.open(player);
+    }
+
+    public static void openPetItems(ServerPlayer player, CatalogViewState viewState) {
+        CatalogViewState active = viewState == null ? CatalogViewState.DEFAULT : viewState;
+        List<SkyblockItem> items = CatalogModel.filterAndSortItems(
+                CatalogModel.getItemsForCategory(CatalogCategory.PETS), active);
+        int totalPages = Math.max(1, (int) Math.ceil(items.size() / (double) GRID_SLOTS.length));
+        int page = Math.clamp(active.page(), 0, totalPages - 1);
+        CatalogViewState normalized = active.withPage(page);
+
+        ServerGui gui = new ServerGui(6, Component.literal("Catalog - Pet Items"));
+
+        gui.setSlot(4, MenuIcons.button(
+                Items.NAME_TAG,
+                "Pet Items & Kat (" + (page + 1) + "/" + totalPages + ")",
+                ChatFormatting.LIGHT_PURPLE,
+                List.of(MenuIcons.plain("Pet Items, Kat Flowers, and Kat Bouquets.", ChatFormatting.GRAY))
+        ));
+
+        if (items.isEmpty()) {
+            gui.setSlot(22, noResultsIcon());
+        } else {
+            int start = page * GRID_SLOTS.length;
+            for (int i = 0; i < GRID_SLOTS.length; i++) {
+                int idx = start + i;
+                if (idx >= items.size()) {
+                    break;
+                }
+                SkyblockItem item = items.get(idx);
+                UpgradeFamily family = CatalogModel.findUpgradeFamily(item.getSkyblockId());
+                ItemStack preview = buildCategoryPreviewStack(item, family);
+                gui.setSlot(GRID_SLOTS[i], preview, (p, s, action) -> {
+                    if (family != null && action == ServerGui.ClickAction.RIGHT) {
+                        MenuIcons.playClickSound(p);
+                        openUpgradeFamily(p, family, CatalogCategory.PETS, normalized, CatalogViewState.DEFAULT);
+                        return;
+                    }
+                    CatalogModel.giveCatalogItem(p, item, 0, null, action);
+                });
+            }
+        }
+
+        if (page > 0) {
+            gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openPetItems(p, normalized.withPage(page - 1));
+            });
+        }
+        MenuIcons.addNavigationRow(gui, 5, "Catalog - Pets", CentauriPetsGui::open);
+        addFilterSortSearchBar(gui, normalized, nextState -> openPetItems(player, nextState));
+        if (page + 1 < totalPages) {
+            gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
+                    List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
+                MenuIcons.playClickSound(p);
+                openPetItems(p, normalized.withPage(page + 1));
             });
         }
 
@@ -782,6 +856,7 @@ public final class SandboxCatalogGui {
         Item icon = switch (cat) {
             case WEAPONS -> Items.DIAMOND_SWORD;
             case ARMOR -> Items.DIAMOND_CHESTPLATE;
+            case PETS -> Items.BONE;
             case COLLECTIONS -> Items.PAINTING;
             case MISCELLANEOUS -> Items.SHULKER_BOX;
             case UPGRADES -> Items.ENCHANTED_BOOK;

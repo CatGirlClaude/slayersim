@@ -120,25 +120,7 @@ public final class PetLoreBuilder {
 
         // Level / XP Progress
         lore.add(Component.empty());
-        if (PetLeveling.isMaxLevel(type, baseRarity, record.xp())) {
-            lore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
-            lore.add(MenuIcons.plain(SkyblockIcons.SMALL_TRIANGLE + " "
-                    + String.format(Locale.ROOT, "%,.0f XP", record.xp()), ChatFormatting.DARK_GRAY));
-        } else {
-            double into = PetLeveling.getXpIntoCurrentLevel(type, baseRarity, record.xp());
-            double req = PetLeveling.getXpRequiredForNextLevel(type, baseRarity, record.xp());
-            double pct = PetLeveling.getProgressPercent(type, baseRarity, record.xp());
-            lore.add(MenuIcons.line(
-                    MenuIcons.text("Progress to Level " + (level + 1) + ": ", ChatFormatting.GRAY),
-                    MenuIcons.text(String.format(Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW)
-            ));
-            lore.add(MenuIcons.skyblockBar(pct, 20, ChatFormatting.GREEN, ChatFormatting.WHITE,
-                    MenuIcons.line(
-                            MenuIcons.text(MenuIcons.formatCompactNumber(into), ChatFormatting.YELLOW),
-                            MenuIcons.text("/", ChatFormatting.GOLD),
-                            MenuIcons.text(MenuIcons.formatCompactNumber(req), ChatFormatting.YELLOW)
-                    )));
-        }
+        appendProgressLines(lore, record);
 
         if (KatUpgradeRegistry.hasUpgrade(type, baseRarity)) {
             lore.add(Component.empty());
@@ -159,6 +141,34 @@ public final class PetLoreBuilder {
             lore.add(MenuIcons.bold(effectiveRarity.getDisplayName() + " PET", effectiveRarity.getColor()));
         }
         return lore;
+    }
+
+    public static void appendProgressLines(List<Component> lore, PetStorage.PetRecord record) {
+        if (lore == null || record == null) {
+            return;
+        }
+        PetType type = PetRegistry.getOrDefault(record.petTypeId());
+        Rarity baseRarity = Optional.ofNullable(Rarity.fromName(record.rarity())).orElse(type.lowestRarity());
+        int level = PetLeveling.getLevelForXp(type, baseRarity, record.xp());
+        if (PetLeveling.isMaxLevel(type, baseRarity, record.xp())) {
+            lore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
+            lore.add(MenuIcons.plain(SkyblockIcons.SMALL_TRIANGLE + " "
+                    + String.format(Locale.ROOT, "%,.0f XP", record.xp()), ChatFormatting.DARK_GRAY));
+        } else {
+            double into = PetLeveling.getXpIntoCurrentLevel(type, baseRarity, record.xp());
+            double req = PetLeveling.getXpRequiredForNextLevel(type, baseRarity, record.xp());
+            double pct = PetLeveling.getProgressPercent(type, baseRarity, record.xp());
+            lore.add(MenuIcons.line(
+                    MenuIcons.text("Progress to Level " + (level + 1) + ": ", ChatFormatting.GRAY),
+                    MenuIcons.text(String.format(Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW)
+            ));
+            lore.add(MenuIcons.skyblockBar(pct, 20, ChatFormatting.GREEN, ChatFormatting.WHITE,
+                    MenuIcons.line(
+                            MenuIcons.text(MenuIcons.formatCompactNumber(into), ChatFormatting.YELLOW),
+                            MenuIcons.text("/", ChatFormatting.GOLD),
+                            MenuIcons.text(MenuIcons.formatCompactNumber(req), ChatFormatting.YELLOW)
+                    )));
+        }
     }
 
     private static ChatFormatting statStatValueColor(Stat stat) {

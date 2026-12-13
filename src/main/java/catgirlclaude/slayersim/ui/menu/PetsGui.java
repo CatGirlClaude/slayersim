@@ -3,12 +3,12 @@ package catgirlclaude.slayersim.ui.menu;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.items.InventoryHelper;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.pets.PetEntityManager;
 import catgirlclaude.slayersim.pets.PetItemRegistry;
 import catgirlclaude.slayersim.pets.PetItemStackHelper;
-import catgirlclaude.slayersim.pets.PetItemType;
 import catgirlclaude.slayersim.pets.PetLeveling;
 import catgirlclaude.slayersim.pets.PetLoreBuilder;
 import catgirlclaude.slayersim.pets.PetRegistry;
@@ -20,7 +20,6 @@ import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.ServerGui;
 import catgirlclaude.slayersim.ui.ServerSignInput;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
-import catgirlclaude.slayersim.world.DropDelivery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,6 +67,14 @@ public final class PetsGui {
     public static String textureHash(String petId) {
         PetType type = PetRegistry.get(petId);
         return type != null ? type.textureHash() : MenuIcons.TEX_PET_ENDERMAN;
+    }
+
+    public static String textureHash(PetStorage.PetRecord record) {
+        if (record == null) {
+            return MenuIcons.TEX_PET_ENDERMAN;
+        }
+        PetType type = PetRegistry.get(record.petTypeId());
+        return type != null ? type.textureHashFor(record) : MenuIcons.TEX_PET_ENDERMAN;
     }
 
     public static int maxLevel(String petId) {
@@ -151,19 +158,10 @@ public final class PetsGui {
         if (activePet.isPresent()) {
             PetStorage.PetRecord pet = activePet.get();
             PetType type = PetRegistry.getOrDefault(pet.petTypeId());
-            Rarity baseRarity = Optional.ofNullable(Rarity.fromName(pet.rarity())).orElse(type.lowestRarity());
             Rarity effRarity = PetStatCalculator.computeEffectiveRarity(pet);
-            int lvl = PetLeveling.getLevelForXp(type, baseRarity, pet.xp());
-            headerLore.add(MenuIcons.kv("Selected pet", "[Lvl " + lvl + "] " + type.displayName(), effRarity.getColor()));
+            headerLore.add(MenuIcons.kv("Selected pet", type.displayName(), effRarity.getColor()));
             headerLore.add(Component.empty());
-            if (PetLeveling.isMaxLevel(type, baseRarity, pet.xp())) {
-                headerLore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
-                headerLore.add(MenuIcons.plain(SkyblockIcons.SMALL_TRIANGLE + " "
-                        + String.format(Locale.ROOT, "%,.0f XP", pet.xp()), ChatFormatting.DARK_GRAY));
-            } else {
-                double pct = PetLeveling.getProgressPercent(type, baseRarity, pet.xp());
-                headerLore.add(MenuIcons.kv("Level Progress", String.format(Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW));
-            }
+            PetLoreBuilder.appendProgressLines(headerLore, pet);
         } else {
             headerLore.add(MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
         }
@@ -236,7 +234,7 @@ public final class PetsGui {
             boolean inExpShare = storage.isInExpShare(pet.id());
 
             gui.setSlot(PET_GRID_SLOTS[i], MenuIcons.texturedHead(
-                    type.textureHash(),
+                    type.textureHashFor(pet),
                     1,
                     PetLoreBuilder.buildDisplayName(pet, true),
                     PetLoreBuilder.buildMenuLore(pet, profile, active, inExpShare, true),
@@ -251,26 +249,37 @@ public final class PetsGui {
                 }
                 if (action == ServerGui.ClickAction.RIGHT) {
                     ItemStack petItem = PetItemStackHelper.toItemStack(pet, profile);
+                    if (!InventoryHelper.tryGive(p, petItem)) {
+                        return;
+                    }
                     storage.removePet(pet.id());
                     profile.markDirty();
                     StatPipeline.invalidate(p.getUUID());
                     PetEntityManager.syncPlayer(p);
-                    DropDelivery.giveOrDrop(p, petItem);
                     p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                             SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7f, 1.1f);
                     open(p, page);
                     return;
                 }
+                Rarity effRarity = PetStatCalculator.computeEffectiveRarity(pet);
                 if (active) {
                     storage.setActivePetId(null);
+                    p.sendSystemMessage(Component.literal("You despawned your ")
+                            .withStyle(ChatFormatting.GREEN)
+                            .append(Component.literal(type.displayName()).withStyle(effRarity.getColor()))
+                            .append(Component.literal("!").withStyle(ChatFormatting.GREEN)));
                 } else {
                     storage.setActivePetId(pet.id());
+                    p.sendSystemMessage(Component.literal("You summoned your ")
+                            .withStyle(ChatFormatting.GREEN)
+                            .append(Component.literal(type.displayName()).withStyle(effRarity.getColor()))
+                            .append(Component.literal("!").withStyle(ChatFormatting.GREEN)));
                 }
                 profile.markDirty();
                 StatPipeline.invalidate(p.getUUID());
                 PetEntityManager.syncPlayer(p);
                 MenuIcons.playClickSound(p);
-                open(p, page);
+                p.closeContainer();
             });
         }
 
@@ -429,33 +438,28 @@ public final class PetsGui {
             });
         }
 
-        // Allow clicking a Pet Item or converted Pet in player inventory while PetsGui is open
+        // Allow clicking a converted Pet in player inventory while PetsGui is open
         gui.setPlayerInventoryClickHandler((p, invIndex, clickedStack, action) -> {
             PetStorage.PetRecord clickedPet = PetItemStackHelper.fromItemStack(clickedStack);
             if (clickedPet != null) {
                 if (storage.addPet(clickedPet)) {
-                    clickedStack.shrink(1);
+                    p.getInventory().getItem(invIndex).shrink(1);
                     p.getInventory().setChanged();
+                    p.inventoryMenu.sendAllDataToRemote();
                     profile.markDirty();
                     MenuIcons.playClickSound(p);
                     open(p, page);
                 } else {
                     MenuIcons.playErrorSound(p);
+                    p.sendSystemMessage(Component.literal("Your Pets menu is full!").withStyle(ChatFormatting.RED));
                 }
                 return;
             }
             String itemId = ItemRegistry.resolveItemId(clickedStack);
-            PetItemType petItem = PetItemRegistry.get(itemId);
-            if (petItem != null && storage.getActivePet().isPresent()) {
-                PetStorage.PetRecord curActive = storage.getActivePet().get();
-                storage.addOrReplacePet(curActive.withHeldItem(Optional.of(petItem.id())));
-                clickedStack.shrink(1);
-                p.getInventory().setChanged();
-                profile.markDirty();
-                StatPipeline.invalidate(p.getUUID());
-                PetEntityManager.syncPlayer(p);
-                MenuIcons.playClickSound(p);
-                open(p, page);
+            if (PetItemRegistry.get(itemId) != null) {
+                MenuIcons.playErrorSound(p);
+                p.sendSystemMessage(Component.literal("Right-click directly on your summoned pet to give it this Pet Item!")
+                        .withStyle(ChatFormatting.YELLOW));
             }
         });
 

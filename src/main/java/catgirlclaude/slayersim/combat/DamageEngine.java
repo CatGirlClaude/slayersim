@@ -428,7 +428,7 @@ public final class DamageEngine {
             }
             int manaStealLvl = data.getEnchantLevel(Enchant.MANA_STEAL);
             if (manaStealLvl > 0) {
-                double maxMana = PlayerVitals.computeMaxMana(stats.get(Stat.INTELLIGENCE));
+                int maxMana = PlayerVitals.computeMaxMana(stats.get(Stat.INTELLIGENCE));
                 double restored = Enchant.MANA_STEAL.getManaStealRestore(manaStealLvl, maxMana);
                 vitals.restoreMana(restored, maxMana);
             }

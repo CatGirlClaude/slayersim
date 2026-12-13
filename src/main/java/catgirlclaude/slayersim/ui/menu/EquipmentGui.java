@@ -144,10 +144,10 @@ public final class EquipmentGui {
         if (activePet.isPresent()) {
             PetStorage.PetRecord pet = activePet.get();
             gui.setSlot(47, MenuIcons.texturedHead(
-                    PetsGui.textureHash(pet.petTypeId()),
+                    PetsGui.textureHash(pet),
                     1,
                     MenuIcons.line(
-                            MenuIcons.text("[Lvl " + PetsGui.maxLevel(pet.petTypeId()) + "] ", ChatFormatting.GRAY),
+                            MenuIcons.text("[Lvl " + PetsGui.currentLevel(pet) + "] ", ChatFormatting.GRAY),
                             MenuIcons.text(PetsGui.displayName(pet.petTypeId()), PetsGui.rarityColor(pet.rarity()))
                     ),
                     List.of(
@@ -472,7 +472,7 @@ public final class EquipmentGui {
             double ehp = hp * (1.0 + def / 100.0);
             int baseStrikes = (int) Math.floor(Math.max(0.0, fero) / 100.0);
             double remFero = Math.max(0.0, fero) - (baseStrikes * 100.0);
-            double manaPool = 100.0 + Math.max(0.0, intel);
+            int manaPool = catgirlclaude.slayersim.stats.PlayerVitals.computeMaxMana(intel);
 
             return List.of(
                     statCard(Items.GOLDEN_APPLE, Stat.HEALTH, hp, List.of(
@@ -575,7 +575,7 @@ public final class EquipmentGui {
                             MenuIcons.kv("Flat", "+" + MenuIcons.formatStatNumber(intel) + Stat.INTELLIGENCE.getIcon(), ChatFormatting.AQUA),
                             Component.empty(),
                             MenuIcons.kv("Magic Damage", "+" + MenuIcons.formatStatNumber(intel) + "%", ChatFormatting.AQUA),
-                            MenuIcons.kv("Mana Pool", MenuIcons.formatStatNumber(manaPool), ChatFormatting.AQUA),
+                            MenuIcons.kv("Mana Pool", String.format(Locale.ROOT, "%,d", manaPool), ChatFormatting.AQUA),
                             Component.empty(),
                             MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                     )),

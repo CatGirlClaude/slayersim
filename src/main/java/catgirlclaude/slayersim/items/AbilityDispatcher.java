@@ -181,9 +181,9 @@ public final class AbilityDispatcher {
 
         StatBlock stats = StatPipeline.getStats(player);
         PlayerVitals.State vitals = PlayerVitals.getOrCreate(player, stats);
-        double effectiveManaCost = ability.manaCost() * def.getManaCostMultiplier();
+        int effectiveManaCost = (int) Math.floor(Math.max(0.0, ability.manaCost() * def.getManaCostMultiplier()));
 
-        if (vitals.getCurrentMana() + vitals.getOverflowMana() < effectiveManaCost) {
+        if ((long) vitals.getCurrentMana() + (long) vitals.getOverflowMana() < effectiveManaCost) {
             player.sendSystemMessage(Component.literal("NOT ENOUGH MANA!").withStyle(ChatFormatting.RED));
             return true;
         }
@@ -207,7 +207,7 @@ public final class AbilityDispatcher {
         if (effectiveManaCost > 0) {
             ActionBarManager.showAbilityNotice(
                     player,
-                    Component.literal("-" + String.format(Locale.ROOT, "%.0f", effectiveManaCost) + " Mana (")
+                    Component.literal("-" + effectiveManaCost + " Mana (")
                             .withStyle(ChatFormatting.AQUA)
                             .append(Component.literal(ability.name()).withStyle(ChatFormatting.GOLD))
                             .append(Component.literal(")").withStyle(ChatFormatting.AQUA)),

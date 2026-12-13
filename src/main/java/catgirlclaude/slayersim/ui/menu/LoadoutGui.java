@@ -182,7 +182,7 @@ public final class LoadoutGui {
         Optional<PetStorage.PetRecord> activePet = profile.getPetStorage().getActivePet();
         gui.setSlot(21, activePet
                 .map(pet -> MenuIcons.texturedHead(
-                        PetsGui.textureHash(pet.petTypeId()),
+                        PetsGui.textureHash(pet),
                         1,
                         MenuIcons.line(
                                 MenuIcons.text("[Lvl " + PetsGui.currentLevel(pet) + "] ", ChatFormatting.GRAY),

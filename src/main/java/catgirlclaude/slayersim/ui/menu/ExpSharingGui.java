@@ -91,7 +91,7 @@ public final class ExpSharingGui {
                     lore.add(MenuIcons.kv("Effective Rate", String.format(Locale.ROOT, "%.1f%%", effectiveRate), ChatFormatting.GREEN));
                     lore.add(MenuIcons.plain("Click to remove from Exp Share!", ChatFormatting.RED));
                     gui.setSlot(slot, MenuIcons.texturedHead(
-                            type.textureHash(),
+                            type.textureHashFor(pet),
                             1,
                             PetLoreBuilder.buildDisplayName(pet, true),
                             lore,
@@ -131,7 +131,7 @@ public final class ExpSharingGui {
                     : MenuIcons.plain("All 3 Exp Share slots are full!", ChatFormatting.RED));
 
             gui.setSlot(GRID_SLOTS[i], MenuIcons.texturedHead(
-                    type.textureHash(),
+                    type.textureHashFor(pet),
                     1,
                     PetLoreBuilder.buildDisplayName(pet, true),
                     lore,

@@ -272,10 +272,10 @@ public final class ItemLoreBuilder {
                     lines.add(plain("Soulflow Cost: ", ChatFormatting.DARK_GRAY)
                             .append(plain(Integer.toString(ability.soulflowCost()), ChatFormatting.DARK_AQUA)));
                 }
-                double effectiveMana = ability.manaCost() * def.getManaCostMultiplier();
-                if (effectiveMana > 0.0) {
+                int effectiveMana = (int) Math.floor(Math.max(0.0, ability.manaCost() * def.getManaCostMultiplier()));
+                if (effectiveMana > 0) {
                     lines.add(plain("Mana Cost: ", ChatFormatting.DARK_GRAY)
-                            .append(plain(formatStatNumber(effectiveMana) + SkyblockIcons.INTELLIGENCE, ChatFormatting.AQUA)));
+                            .append(plain(effectiveMana + SkyblockIcons.INTELLIGENCE, ChatFormatting.AQUA)));
                 }
                 if (ability.vitalityCost() > 0) {
                     lines.add(plain("Vitality Cost: ", ChatFormatting.DARK_GRAY)

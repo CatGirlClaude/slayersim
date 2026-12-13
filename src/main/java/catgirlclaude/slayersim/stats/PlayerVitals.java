@@ -32,10 +32,10 @@ public final class PlayerVitals {
     // -------------------------------------------------------------------------
 
     /**
-     * Base Mana pool is 100 plus total Intelligence (1:1 scaling).
+     * Base Mana pool is 100 plus total Intelligence (1:1 scaling), always floored to an integer.
      */
-    public static double computeMaxMana(double intelligence) {
-        return 100.0 + Math.max(0.0, intelligence);
+    public static int computeMaxMana(double intelligence) {
+        return (int) Math.floor(100.0 + Math.max(0.0, intelligence));
     }
 
     /**
@@ -53,10 +53,18 @@ public final class PlayerVitals {
     }
 
     /**
-     * Natural Mana Regeneration every 1 second (20 ticks): 2% of Max Mana.
+     * Natural Mana Regeneration every 1 second (20 ticks): 2% of Max Mana, always floored to an integer.
      */
-    public static double computeNaturalManaRegen(double maxMana) {
-        return Math.max(0.0, maxMana) * 0.02;
+    public static int computeNaturalManaRegen(double maxMana) {
+        return computeNaturalManaRegen((int) Math.floor(Math.max(0.0, maxMana)), 1.0);
+    }
+
+    /**
+     * Natural Mana Regeneration every 1 second (20 ticks): 2% of Max Mana scaled by {@code multiplier},
+     * always floored to an integer.
+     */
+    public static int computeNaturalManaRegen(int maxMana, double multiplier) {
+        return (int) Math.floor(Math.max(0, maxMana) * 0.02 * Math.max(0.0, multiplier));
     }
 
     /**
@@ -135,7 +143,7 @@ public final class PlayerVitals {
     public static void tick(ServerPlayer player, StatBlock stats) {
         State state = getOrCreate(player, stats);
         double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
-        double maxMana = computeMaxMana(stats.get(Stat.INTELLIGENCE));
+        int maxMana = computeMaxMana(stats.get(Stat.INTELLIGENCE));
 
         state.clampToMax(maxHp, maxMana);
         state.tickCounter++;
@@ -144,7 +152,7 @@ public final class PlayerVitals {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         if (state.tickCounter % 20 == 0) {
             double manaMult = PetCombatHooks.getManaRegenMultiplier(profile);
-            state.currentMana = Math.min(maxMana, state.currentMana + computeNaturalManaRegen(maxMana) * manaMult);
+            state.restoreMana(computeNaturalManaRegen(maxMana, manaMult), maxMana);
         }
 
         // Health regenerates every 40 ticks (2s)
@@ -174,15 +182,7 @@ public final class PlayerVitals {
         }
 
         // Sync vanilla heart bar proportionally (integer half-hearts, never 0 while alive)
-        float vanillaMax = computeVanillaMaxHearts(maxHp);
-        AttributeInstance maxHpAttr = player.getAttribute(Attributes.MAX_HEALTH);
-        if (maxHpAttr != null && Math.abs(maxHpAttr.getBaseValue() - vanillaMax) > 0.01) {
-            maxHpAttr.setBaseValue(vanillaMax);
-        }
-        float targetHp = computeVanillaVisualHealth(state.currentHealth, maxHp, vanillaMax);
-        if (Math.abs(player.getHealth() - targetHp) > 0.001f) {
-            player.setHealth(targetHp);
-        }
+        syncVisualHealth(player, state, stats);
 
         // Sync movement speed
         AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -218,18 +218,34 @@ public final class PlayerVitals {
         }
     }
 
+    /**
+     * Synchronizes vanilla heart bar proportionally to SkyBlock health.
+     */
+    public static void syncVisualHealth(ServerPlayer player, State state, StatBlock stats) {
+        double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
+        float vanillaMax = computeVanillaMaxHearts(maxHp);
+        AttributeInstance maxHpAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHpAttr != null && Math.abs(maxHpAttr.getBaseValue() - vanillaMax) > 0.01) {
+            maxHpAttr.setBaseValue(vanillaMax);
+        }
+        float targetHp = computeVanillaVisualHealth(state.currentHealth, maxHp, vanillaMax);
+        if (Math.abs(player.getHealth() - targetHp) > 0.001f) {
+            player.setHealth(targetHp);
+        }
+    }
+
     public static final class State {
         private double currentHealth;
         private double absorption;
-        private double currentMana;
-        private double overflowMana;
+        private int currentMana;
+        private int overflowMana;
         private double healMultiplier = 1.0;
         private int tickCounter = 0;
         private long invulnerableUntilTick = 0L;
 
-        private State(double currentHealth, double currentMana) {
+        private State(double currentHealth, int currentMana) {
             this.currentHealth = currentHealth;
-            this.currentMana = currentMana;
+            this.currentMana = Math.max(0, currentMana);
         }
 
         public static State full(StatBlock stats) {
@@ -251,16 +267,20 @@ public final class PlayerVitals {
             this.absorption = Math.max(0.0, absorption);
         }
 
-        public double getCurrentMana() {
+        public int getCurrentMana() {
             return currentMana;
         }
 
-        public double getOverflowMana() {
+        public int getOverflowMana() {
             return overflowMana;
         }
 
         public void setOverflowMana(double overflowMana) {
-            this.overflowMana = Math.max(0.0, overflowMana);
+            this.overflowMana = (int) Math.floor(Math.max(0.0, overflowMana));
+        }
+
+        public void setOverflowMana(int overflowMana) {
+            this.overflowMana = Math.max(0, overflowMana);
         }
 
         public double getHealMultiplier() {
@@ -285,12 +305,13 @@ public final class PlayerVitals {
             return currentTick < this.invulnerableUntilTick;
         }
 
-        public void clampToMax(double maxHp, double maxMana) {
+        public void clampToMax(double maxHp, int maxMana) {
             if (currentHealth > maxHp) {
                 currentHealth = maxHp;
             }
-            if (currentMana > maxMana) {
-                currentMana = maxMana;
+            int safeMaxMana = Math.max(0, maxMana);
+            if (currentMana > safeMaxMana) {
+                currentMana = safeMaxMana;
             }
         }
 
@@ -329,28 +350,31 @@ public final class PlayerVitals {
         }
 
         /**
-         * Attempts to spend {@code cost} mana from regular mana first, then overflow mana.
+         * Attempts to spend {@code cost} mana (floored to {@code int}) from regular mana first,
+         * then overflow mana.
          */
         public boolean consumeMana(double cost) {
-            if (cost <= 0.0) {
+            int intCost = (int) Math.floor(Math.max(0.0, cost));
+            if (intCost <= 0) {
                 return true;
             }
-            if (currentMana + overflowMana < cost) {
+            if ((long) currentMana + (long) overflowMana < intCost) {
                 return false;
             }
-            if (currentMana >= cost) {
-                currentMana -= cost;
+            if (currentMana >= intCost) {
+                currentMana -= intCost;
                 return true;
             }
-            double remainder = cost - currentMana;
-            currentMana = 0.0;
+            int remainder = intCost - currentMana;
+            currentMana = 0;
             overflowMana -= remainder;
             return true;
         }
 
-        public void restoreMana(double amount, double maxMana) {
-            if (amount > 0.0) {
-                this.currentMana = Math.min(maxMana, this.currentMana + amount);
+        public void restoreMana(double amount, int maxMana) {
+            int intAmount = (int) Math.floor(Math.max(0.0, amount));
+            if (intAmount > 0) {
+                this.currentMana = Math.min(Math.max(0, maxMana), this.currentMana + intAmount);
             }
         }
 

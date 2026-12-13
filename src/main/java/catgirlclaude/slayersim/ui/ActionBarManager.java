@@ -95,7 +95,7 @@ public final class ActionBarManager {
 
         PlayerVitals.State vitals = PlayerVitals.getOrCreate(player, stats);
         double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
-        double maxMana = PlayerVitals.computeMaxMana(stats.get(Stat.INTELLIGENCE));
+        int maxMana = PlayerVitals.computeMaxMana(stats.get(Stat.INTELLIGENCE));
 
         Component bar = formatActionBar(
                 vitals.getCurrentHealth(),
@@ -117,6 +117,28 @@ public final class ActionBarManager {
             double mana,
             double maxMana,
             double overflowMana,
+            int soulflow,
+            Component centerOverride
+    ) {
+        return formatActionBar(
+                hp,
+                maxHp,
+                defense,
+                (int) Math.floor(Math.max(0.0, mana)),
+                (int) Math.floor(Math.max(0.0, maxMana)),
+                (int) Math.floor(Math.max(0.0, overflowMana)),
+                soulflow,
+                centerOverride
+        );
+    }
+
+    public static Component formatActionBar(
+            double hp,
+            double maxHp,
+            double defense,
+            int mana,
+            int maxMana,
+            int overflowMana,
             int soulflow,
             Component centerOverride
     ) {
@@ -143,16 +165,16 @@ public final class ActionBarManager {
         out.append(Component.literal("     "));
         out.append(Component.literal(String.format(
                 Locale.ROOT,
-                "%,.0f/%,.0f%s Mana",
-                Math.floor(Math.max(0.0, mana)),
-                Math.ceil(Math.max(1.0, maxMana)),
+                "%,d/%,d%s Mana",
+                Math.max(0, mana),
+                Math.max(1, maxMana),
                 SkyblockIcons.INTELLIGENCE
         )).withStyle(ChatFormatting.AQUA));
 
-        if (overflowMana >= 1.0) {
+        if (overflowMana >= 1) {
             out.append(Component.literal(String.format(
                     Locale.ROOT,
-                    " %,.0f%s",
+                    " %,d%s",
                     overflowMana,
                     SkyblockIcons.OVERFLOW_MANA
             )).withStyle(ChatFormatting.DARK_AQUA));

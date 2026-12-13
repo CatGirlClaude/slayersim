@@ -8,6 +8,7 @@ import catgirlclaude.slayersim.combat.PlayerDeathHandler;
 import catgirlclaude.slayersim.combat.ShortbowManager;
 import catgirlclaude.slayersim.commands.CollectionAndCraftingCommands;
 import catgirlclaude.slayersim.commands.DebugCommands;
+import catgirlclaude.slayersim.commands.DevCommands;
 import catgirlclaude.slayersim.commands.HelpCommand;
 import catgirlclaude.slayersim.commands.ItemCommands;
 import catgirlclaude.slayersim.commands.LoadoutCommands;
@@ -39,6 +40,7 @@ import catgirlclaude.slayersim.ui.ScoreboardManager;
 import catgirlclaude.slayersim.ui.ServerSignInput;
 import catgirlclaude.slayersim.ui.TabListManager;
 import catgirlclaude.slayersim.ui.menu.HexGui;
+import catgirlclaude.slayersim.ui.menu.KatGui;
 import catgirlclaude.slayersim.ui.menu.ShopSellSupport;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.BreakableBlockManager;
@@ -90,6 +92,7 @@ public class Slayersim implements ModInitializer {
             }
             SlayerQuestManager.onIslandChanged(player, island);
             PetEntityManager.clearPlayer(player);
+            PetInteractionHandler.clearPlayer(player.getUUID());
             ProfileManager.getProfile(player).setLastIslandId(island.getId());
             BreakableBlockManager.clearPlayer(player);
             IslandProtectionManager.syncPlayer(player);
@@ -100,6 +103,7 @@ public class Slayersim implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             HelpCommand.register(dispatcher);
             DebugCommands.register(dispatcher);
+            DevCommands.register(dispatcher);
             ItemCommands.register(dispatcher);
             LoadoutCommands.register(dispatcher);
             WarpManager.registerCommands(dispatcher);
@@ -182,6 +186,7 @@ public class Slayersim implements ModInitializer {
             ServerPlayer player = handler.getPlayer();
             ServerSignInput.clear(player.getUUID());
             HexGui.returnStagedItem(player);
+            KatGui.returnStagedPet(player);
             ShopSellSupport.clearPlayer(player.getUUID());
             PendingJoinQueue.cancel(player.getUUID());
             BreakableBlockManager.clearPlayer(player);
@@ -195,6 +200,7 @@ public class Slayersim implements ModInitializer {
             ItemLoreBuilder.clearPlayer(player.getUUID());
             NpcManager.clearPlayer(player.getUUID());
             PetEntityManager.clearPlayer(player);
+            PetInteractionHandler.clearPlayer(player.getUUID());
             PetCombatHooks.clearPlayer(player.getUUID());
             SlayerQuestManager.onPlayerDisconnect(player);
             ActionBarManager.clearPlayer(player.getUUID());
@@ -265,6 +271,7 @@ public class Slayersim implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             HexGui.clearAllSessions(server);
+            KatGui.clearAllSessions(server);
             ShopSellSupport.clearAll();
             PendingJoinQueue.clear();
             DropDelivery.clearAll();

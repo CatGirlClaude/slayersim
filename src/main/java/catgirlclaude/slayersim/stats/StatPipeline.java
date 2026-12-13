@@ -15,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -200,20 +202,46 @@ public final class StatPipeline {
         SOURCES.add(source);
     }
 
+    public record StatEntry(
+            Stat stat,
+            double base,
+            double flat,
+            double additivePercent,
+            double multiplicative,
+            double preClamp,
+            double finalValue,
+            List<StatModifier> modifiers
+    ) {
+    }
+
+    public record DetailedStats(
+            StatBlock stats,
+            Map<Stat, StatEntry> entries,
+            double speedCapBonus
+    ) {
+        public StatEntry entry(Stat stat) {
+            return entries.get(stat);
+        }
+    }
+
     public static StatBlock getStats(ServerPlayer player) {
         long tick = player.level().getServer().getTickCount();
         CachedStats cached = CACHE.get(player.getUUID());
         if (cached != null && (tick - cached.computedTick()) < CACHE_TTL_TICKS) {
             return cached.stats();
         }
+        DetailedStats detailed = computeDetailed(player);
+        CACHE.put(player.getUUID(), new CachedStats(detailed.stats(), tick));
+        return detailed.stats();
+    }
+
+    public static DetailedStats computeDetailed(ServerPlayer player) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         Accumulator acc = new Accumulator();
         for (StatSource source : SOURCES) {
             source.contribute(player, profile, acc);
         }
-        StatBlock computed = compute(StatBlock.basePlayerStats(), acc.getModifiers(), acc.getSpeedCapBonus());
-        CACHE.put(player.getUUID(), new CachedStats(computed, tick));
-        return computed;
+        return computeDetailed(StatBlock.basePlayerStats(), acc.getModifiers(), acc.getSpeedCapBonus());
     }
 
     public static void invalidate(UUID playerId) {
@@ -235,36 +263,65 @@ public final class StatPipeline {
      * Pure deterministic stat computation with optional dynamic Speed cap bonus.
      */
     public static StatBlock compute(StatBlock base, Collection<StatModifier> modifiers, double speedCapBonus) {
+        return computeDetailed(base, modifiers, speedCapBonus).stats();
+    }
+
+    /**
+     * Pure deterministic detailed stat computation preserving per-stat base, flat, additive %,
+     * multiplicative, pre-clamp, final values, and all contributing {@link StatModifier}s.
+     */
+    public static DetailedStats computeDetailed(
+            StatBlock base,
+            Collection<StatModifier> modifiers,
+            double speedCapBonus
+    ) {
         int count = Stat.values().length;
         double[] flat = new double[count];
         double[] additivePct = new double[count];
         double[] mult = new double[count];
+        List<List<StatModifier>> perStatMods = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             mult[i] = 1.0;
+            perStatMods.add(new ArrayList<>());
         }
 
-        for (StatModifier mod : modifiers) {
-            int idx = mod.stat().ordinal();
-            switch (mod.type()) {
-                case FLAT -> flat[idx] += mod.value();
-                case ADDITIVE_PERCENT -> additivePct[idx] += mod.value();
-                case MULTIPLICATIVE -> mult[idx] *= mod.value();
+        if (modifiers != null) {
+            for (StatModifier mod : modifiers) {
+                int idx = mod.stat().ordinal();
+                perStatMods.get(idx).add(mod);
+                switch (mod.type()) {
+                    case FLAT -> flat[idx] += mod.value();
+                    case ADDITIVE_PERCENT -> additivePct[idx] += mod.value();
+                    case MULTIPLICATIVE -> mult[idx] *= mod.value();
+                }
             }
         }
 
         double effectiveSpeedMax = Stat.SPEED.getMaxValue() + Math.max(0.0, speedCapBonus);
         StatBlock.Builder builder = StatBlock.builder();
+        EnumMap<Stat, StatEntry> entries = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) {
             int idx = stat.ordinal();
-            double raw = (base.get(stat) + flat[idx])
+            double baseVal = base.get(stat);
+            double raw = (baseVal + flat[idx])
                     * (1.0 + additivePct[idx] / 100.0)
                     * mult[idx];
             double clamped = stat == Stat.SPEED
                     ? Math.clamp(raw, stat.getMinValue(), effectiveSpeedMax)
                     : stat.clamp(raw);
             builder.set(stat, clamped);
+            entries.put(stat, new StatEntry(
+                    stat,
+                    baseVal,
+                    flat[idx],
+                    additivePct[idx],
+                    mult[idx],
+                    raw,
+                    clamped,
+                    List.copyOf(perStatMods.get(idx))
+            ));
         }
-        return builder.build();
+        return new DetailedStats(builder.build(), Collections.unmodifiableMap(entries), Math.max(0.0, speedCapBonus));
     }
 
     public static final class Accumulator {

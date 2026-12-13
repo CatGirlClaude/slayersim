@@ -37,7 +37,7 @@ public final class PetItems {
             lore.add(Component.empty());
             lore.addAll(item.effectLore());
             lore.add(Component.empty());
-            lore.add(MenuIcons.plain("Right-click to give to your active pet!", ChatFormatting.YELLOW));
+            lore.add(MenuIcons.plain("Right-click on your pet to give it this item!", ChatFormatting.YELLOW));
 
             ItemRegistry.register(new SimpleSkyblockItem(
                     item.id(),
@@ -62,7 +62,7 @@ public final class PetItems {
         registerIfAbsent(new SimpleSkyblockItem(
                 "KAT_FLOWER",
                 "Kat Flower",
-                Items.POPPY,
+                Items.RED_TULIP,
                 Rarity.SPECIAL,
                 ItemCategory.MISC,
                 "ITEM",

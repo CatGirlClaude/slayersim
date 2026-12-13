@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.combat.ShortbowManager;
 import catgirlclaude.slayersim.npc.NpcManager;
+import catgirlclaude.slayersim.pets.PetEntityManager;
 import catgirlclaude.slayersim.pets.PetItemStackHelper;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuItem;
 import catgirlclaude.slayersim.world.IslandProtectionManager;
@@ -145,6 +146,9 @@ public final class SkyblockItemUseGuard {
     }
 
     public static boolean blocksVanillaUseOn(ItemStack stack) {
+        if (PetItemStackHelper.isPetItemStack(stack)) {
+            return true;
+        }
         ItemDef def = resolveDef(stack);
         return def != null && blocksVanillaUseOn(def);
     }
@@ -167,6 +171,9 @@ public final class SkyblockItemUseGuard {
     }
 
     public static boolean blocksBlockMutationWithItem(ItemStack stack) {
+        if (PetItemStackHelper.isPetItemStack(stack)) {
+            return true;
+        }
         ItemDef def = resolveDef(stack);
         return def != null && blocksBlockMutationWithItem(def);
     }
@@ -265,6 +272,9 @@ public final class SkyblockItemUseGuard {
                 return InteractionResult.PASS;
             }
             if (PetItemStackHelper.isPetItemStack(stack)) {
+                if (hand == InteractionHand.MAIN_HAND) {
+                    return InteractionResult.PASS;
+                }
                 if (!level.isClientSide() && player instanceof ServerPlayer sp) {
                     IslandProtectionManager.resyncProtectedPlace(sp, level, hitResult.getBlockPos(), hitResult.getDirection());
                 }
@@ -275,7 +285,8 @@ public final class SkyblockItemUseGuard {
                 return InteractionResult.PASS;
             }
             if (hand == InteractionHand.MAIN_HAND
-                    && (AbilityDispatcher.hasRightClickAbility(def, player.isShiftKeyDown())
+                    && (def.item().getCategory() == ItemCategory.PET_ITEM
+                    || AbilityDispatcher.hasRightClickAbility(def, player.isShiftKeyDown())
                     || ShortbowManager.isShortbow(def))) {
                 return InteractionResult.PASS;
             }
@@ -323,6 +334,9 @@ public final class SkyblockItemUseGuard {
                 return InteractionResult.PASS;
             }
             if (PetItemStackHelper.isPetItemStack(stack)) {
+                if (hand == InteractionHand.MAIN_HAND) {
+                    return InteractionResult.PASS;
+                }
                 if (!level.isClientSide() && player instanceof ServerPlayer sp) {
                     sp.inventoryMenu.sendAllDataToRemote();
                 }
@@ -333,7 +347,8 @@ public final class SkyblockItemUseGuard {
                 return InteractionResult.PASS;
             }
             if (hand == InteractionHand.MAIN_HAND
-                    && (AbilityDispatcher.hasRightClickAbility(def, player.isShiftKeyDown())
+                    && (def.item().getCategory() == ItemCategory.PET_ITEM
+                    || AbilityDispatcher.hasRightClickAbility(def, player.isShiftKeyDown())
                     || ShortbowManager.isShortbow(def))) {
                 return InteractionResult.PASS;
             }
@@ -352,6 +367,7 @@ public final class SkyblockItemUseGuard {
             }
             if (entity == null
                     || NpcManager.isNpc(entity)
+                    || PetEntityManager.getPetOwner(entity) != null
                     || entity instanceof ArmorStand
                     || entity instanceof Mannequin
                     || entity instanceof Player

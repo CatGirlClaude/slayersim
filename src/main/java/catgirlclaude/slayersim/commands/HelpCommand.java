@@ -39,7 +39,7 @@ public final class HelpCommand {
                 section("Mobs & Slayers",
                         "/slayer [start|spawn <enderman|blaze> <1-4>|claim|cancel|status|autoslayer] | /mob spawn <type>, /mob zones"),
                 section("Debug",
-                        "/slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|skyblockxp add|set|reset|log|enableworld")
+                        "/slayersim stats|verbose|combat <0-60>|skill <id> ...|collection <id|all> set|add|max|reset|skyblockxp add|set|reset|log|enableworld | /dev printstats [stat]|printvitals|printeffects")
         );
     }
 

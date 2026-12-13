@@ -1,11 +1,14 @@
 package catgirlclaude.slayersim.pets;
 
+import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.StatBlock;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Immutable definition of a SkyBlock pet species (base stats, valid rarities, perks, texture).
@@ -87,6 +90,22 @@ public final class PetType {
 
     public String textureHash() {
         return textureHash;
+    }
+
+    public String textureHashForLevel(int level) {
+        if ("GOLDEN_DRAGON".equals(id) && level <= 100) {
+            return MenuIcons.TEX_PET_GOLDEN_DRAGON_EGG;
+        }
+        return textureHash;
+    }
+
+    public String textureHashFor(PetStorage.PetRecord record) {
+        if (record == null) {
+            return textureHash;
+        }
+        Rarity baseRarity = Optional.ofNullable(Rarity.fromName(record.rarity())).orElse(lowestRarity());
+        int level = PetLeveling.getLevelForXp(this, baseRarity, record.xp());
+        return textureHashForLevel(level);
     }
 
     public StatBlock baseStatsAt(Rarity rarity, int level) {

@@ -76,7 +76,7 @@ public final class CentauriGui {
                 "Item Catalog",
                 ChatFormatting.LIGHT_PURPLE,
                 List.of(
-                        MenuIcons.plain("Browse Weapons, Armor, Collections,", ChatFormatting.GRAY),
+                        MenuIcons.plain("Browse Weapons, Armor, Pets, Collections,", ChatFormatting.GRAY),
                         MenuIcons.plain("Misc, Upgrades, Accessories & Equipment.", ChatFormatting.GRAY),
                         Component.empty(),
                         MenuIcons.kv("Registered Items", Integer.toString(ItemRegistry.allIds().size()), ChatFormatting.AQUA),
@@ -160,23 +160,6 @@ public final class CentauriGui {
         ), (p, s, a) -> {
             MenuIcons.playClickSound(p);
             openGearTools(p);
-        });
-
-        gui.setSlot(31, MenuIcons.button(
-                Items.BONE,
-                "Pets",
-                ChatFormatting.AQUA,
-                List.of(
-                        MenuIcons.plain("Spawn any pet at any rarity & level,", ChatFormatting.GRAY),
-                        MenuIcons.plain("grant Pet XP, and get Kat Flowers.", ChatFormatting.GRAY),
-                        Component.empty(),
-                        MenuIcons.kv("Owned Pets", Integer.toString(profile.getPetStorage().getOwnedPets().size()), ChatFormatting.GREEN),
-                        Component.empty(),
-                        MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
-                )
-        ), (p, s, a) -> {
-            MenuIcons.playClickSound(p);
-            CentauriPetsGui.open(p);
         });
 
         MenuIcons.addNavigationRow(gui, 5, false);

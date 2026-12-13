@@ -332,7 +332,7 @@ public final class DebugCommands {
         )).withStyle(ChatFormatting.AQUA));
         player.sendSystemMessage(Component.literal(String.format(
                 Locale.ROOT,
-                "%s HP: %.0f/%.0f   %s Def: %.0f   %s Mana: %.0f/%.0f   %s Soulflow: %d",
+                "%s HP: %.0f/%.0f   %s Def: %.0f   %s Mana: %d/%d   %s Soulflow: %d",
                 SkyblockIcons.HEALTH, vitals.getCurrentHealth(), stats.get(Stat.HEALTH),
                 SkyblockIcons.DEFENSE, stats.get(Stat.DEFENSE),
                 SkyblockIcons.INTELLIGENCE, vitals.getCurrentMana(), PlayerVitals.computeMaxMana(stats.get(Stat.INTELLIGENCE)),

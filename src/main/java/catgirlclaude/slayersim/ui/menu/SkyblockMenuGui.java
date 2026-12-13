@@ -8,7 +8,7 @@ import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Rarity;
-import catgirlclaude.slayersim.pets.PetLeveling;
+import catgirlclaude.slayersim.pets.PetLoreBuilder;
 import catgirlclaude.slayersim.pets.PetRegistry;
 import catgirlclaude.slayersim.pets.PetStatCalculator;
 import catgirlclaude.slayersim.pets.PetType;
@@ -310,41 +310,11 @@ public final class SkyblockMenuGui {
                 )
         ), (p, slot, action) -> BagsGui.open(p));
 
-        List<Component> petLore = new ArrayList<>();
-        petLore.add(MenuIcons.plain("View and manage all of your Pets.", ChatFormatting.GRAY));
-        petLore.add(Component.empty());
-        petLore.add(MenuIcons.plain("Level up your pets faster by gaining", ChatFormatting.GRAY));
-        petLore.add(MenuIcons.plain("XP in their favorite skill!", ChatFormatting.GRAY));
-        petLore.add(Component.empty());
-        if (activePet.isPresent()) {
-            PetStorage.PetRecord pet = activePet.get();
-            PetType petType = PetRegistry.getOrDefault(pet.petTypeId());
-            Rarity baseRarity = java.util.Optional.ofNullable(Rarity.fromName(pet.rarity())).orElse(petType.lowestRarity());
-            Rarity effRarity = PetStatCalculator.computeEffectiveRarity(pet);
-            int level = PetLeveling.getLevelForXp(petType, baseRarity, pet.xp());
-            petLore.add(MenuIcons.kv("Selected pet",
-                    "[Lvl " + level + "] " + petType.displayName(),
-                    effRarity.getColor()));
-            petLore.add(Component.empty());
-            if (PetLeveling.isMaxLevel(petType, baseRarity, pet.xp())) {
-                petLore.add(MenuIcons.bold("MAX LEVEL", ChatFormatting.AQUA));
-            } else {
-                double pct = PetLeveling.getProgressPercent(petType, baseRarity, pet.xp());
-                petLore.add(MenuIcons.kv("Progress", String.format(java.util.Locale.ROOT, "%.1f%%", pct), ChatFormatting.YELLOW));
-            }
-        } else {
-            petLore.add(MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
-        }
-        petLore.add(Component.empty());
-        petLore.add(MenuIcons.plain("Also accessible via /pets.", ChatFormatting.DARK_GRAY));
-        petLore.add(Component.empty());
-        petLore.add(MenuIcons.plain("Click to view!", ChatFormatting.YELLOW));
-
         gui.setSlot(SLOT_PETS, MenuIcons.button(
                 Items.BONE,
                 "Pets",
                 ChatFormatting.GREEN,
-                petLore
+                buildSelectedPetLore(activePet)
         ), (p, slot, action) -> PetsGui.open(p));
 
         gui.setSlot(SLOT_CRAFTING_TABLE, MenuIcons.button(
@@ -495,5 +465,29 @@ public final class SkyblockMenuGui {
 
     public static int levelStackCount(int skyblockLevel) {
         return Math.clamp(Math.max(1, skyblockLevel), 1, 99);
+    }
+
+    public static List<Component> buildSelectedPetLore(Optional<PetStorage.PetRecord> activePet) {
+        List<Component> petLore = new ArrayList<>();
+        petLore.add(MenuIcons.plain("View and manage all of your Pets.", ChatFormatting.GRAY));
+        petLore.add(Component.empty());
+        petLore.add(MenuIcons.plain("Level up your pets faster by gaining", ChatFormatting.GRAY));
+        petLore.add(MenuIcons.plain("XP in their favorite skill!", ChatFormatting.GRAY));
+        petLore.add(Component.empty());
+        if (activePet != null && activePet.isPresent()) {
+            PetStorage.PetRecord pet = activePet.get();
+            PetType petType = PetRegistry.getOrDefault(pet.petTypeId());
+            Rarity effRarity = PetStatCalculator.computeEffectiveRarity(pet);
+            petLore.add(MenuIcons.kv("Selected pet", petType.displayName(), effRarity.getColor()));
+            petLore.add(Component.empty());
+            PetLoreBuilder.appendProgressLines(petLore, pet);
+        } else {
+            petLore.add(MenuIcons.kv("Selected pet", "None", ChatFormatting.RED));
+        }
+        petLore.add(Component.empty());
+        petLore.add(MenuIcons.plain("Also accessible via /pets.", ChatFormatting.DARK_GRAY));
+        petLore.add(Component.empty());
+        petLore.add(MenuIcons.plain("Click to view!", ChatFormatting.YELLOW));
+        return petLore;
     }
 }

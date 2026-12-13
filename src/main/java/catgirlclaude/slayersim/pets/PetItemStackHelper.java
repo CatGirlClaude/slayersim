@@ -37,12 +37,13 @@ public final class PetItemStackHelper {
         Rarity effectiveRarity = PetStatCalculator.computeEffectiveRarity(record);
 
         ItemStack stack = MenuIcons.texturedHead(
-                type.textureHash(),
+                type.textureHashFor(record),
                 1,
                 PetLoreBuilder.buildDisplayName(record, false),
                 PetLoreBuilder.buildMenuLore(record, profile, false, false, false),
                 false
         );
+        stack.remove(DataComponents.EQUIPPABLE);
 
         CompoundTag petTag = new CompoundTag();
         petTag.putString("id", record.id());

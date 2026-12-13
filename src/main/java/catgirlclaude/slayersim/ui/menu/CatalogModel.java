@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.DungeonFloor;
+import catgirlclaude.slayersim.items.InventoryHelper;
 import catgirlclaude.slayersim.items.ItemCategory;
 import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.ItemDef;
@@ -53,6 +54,7 @@ public final class CatalogModel {
     public enum CatalogCategory {
         WEAPONS("weapons", "Weapons", "Swords, Bows, Shortbows, and Wands."),
         ARMOR("armor", "Armor", "Armor sets and standalone pieces."),
+        PETS("pets", "Pets", "Pets, Pet Items, and Kat upgrade items."),
         COLLECTIONS("collections", "Collection Items", "Collection materials and their enchanted forms."),
         MISCELLANEOUS("miscellaneous", "Miscellaneous", "Utility items, crafting ingredients, and other items."),
         UPGRADES("upgrades", "Upgrades & Stones", "Upgrade books, Reforge Stones, and Power Stones."),
@@ -567,6 +569,11 @@ public final class CatalogModel {
         }
         if (cat.isArmor()) {
             return CatalogCategory.ARMOR;
+        }
+        if (cat == ItemCategory.PET_ITEM
+                || "KAT_FLOWER".equals(item.getSkyblockId())
+                || "KAT_BOUQUET".equals(item.getSkyblockId())) {
+            return CatalogCategory.PETS;
         }
         if (isUpgradeItem(item)) {
             return CatalogCategory.UPGRADES;
@@ -1267,8 +1274,8 @@ public final class CatalogModel {
         int count = action == ServerGui.ClickAction.RIGHT && item.isStackable() ? 64 : 1;
         ItemStack stack = createConfiguredStack(item, dungeonStatBoost, floor, count);
         ItemLoreBuilder.syncRequirementLore(stack, ProfileManager.getProfile(player));
-        if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
+        if (!InventoryHelper.tryGive(player, stack)) {
+            return;
         }
         playSpawnSound(player, 1.15f);
         String qty = count > 1 ? " x" + count : "";
@@ -1282,12 +1289,14 @@ public final class CatalogModel {
             DungeonFloor floor
     ) {
         SkyblockProfile profile = ProfileManager.getProfile(player);
+        List<ItemStack> stacks = new ArrayList<>(entry.pieces().size());
         for (SkyblockItem piece : entry.pieces()) {
             ItemStack stack = createConfiguredStack(piece, dungeonStatBoost, floor, 1);
             ItemLoreBuilder.syncRequirementLore(stack, profile);
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
-            }
+            stacks.add(stack);
+        }
+        if (!InventoryHelper.tryGiveAll(player, stacks)) {
+            return;
         }
         playSpawnSound(player, 1.3f);
         player.sendSystemMessage(MenuIcons.plain("Added " + entry.displayName() + " to inventory.", ChatFormatting.GREEN));
