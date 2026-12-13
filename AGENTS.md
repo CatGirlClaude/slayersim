@@ -120,7 +120,16 @@ Verified against the current project skeleton (`gradle.properties`, `build.gradl
 - Every warp must work both via `/warp <name>` and via registered prefixless aliases (e.g., `/end`, `/hub`, `/crimson`, `/sepulture`).
 
 ### 4.5 Player Data Persistence (`data/`)
-- Serialize player profiles (Combat XP, Slayer XP/levels, active quest, RNG Meter, Magical Power / Accessory Bag / selected Power / Tunings, Pets, Equipment, Wardrobe, Purse, settings) using **Codecs** (Fabric Data Attachment API or `SavedData` on the Overworld `ServerLevel`) so saving works reliably in singleplayer world saves.
+- Serialize player profiles (Combat XP, Slayer XP/levels, active quest, RNG Meter, Magical Power / Accessory Bag / selected Power / Tunings, Pets, Equipment, Wardrobe, Purse, Sacks, settings) using **Codecs** (Fabric Data Attachment API or `SavedData` on the Overworld `ServerLevel`) so saving works reliably in singleplayer world saves.
+
+### 4.6 Inventory-Full Policy (Never Drop GUI-Extracted Items)
+- **NEVER** drop items onto the ground (`player.drop(...)` or `DropDelivery.giveOrDrop(...)`) when taking items out of a GUI or storage menu (e.g., `/pets`, Kat, Item Catalog, Hex, Equipment, Wardrobe, Crafting, Sandbox commands) and the player's inventory is full.
+- Always check inventory capacity first using `InventoryHelper.canFit` / `InventoryHelper.tryGive` / `InventoryHelper.tryGiveAll` (skipping the locked SkyBlock Menu hotbar slot `8`). If the inventory is full, abort the extraction cleanly (leaving the item intact in its source menu/storage), play `MenuIcons.playErrorSound(player)`, and tell the player their inventory is full (or route overflow into the Stash system once implemented — **never** mention in-game that Stash is unavailable).
+- `DropDelivery` is strictly for world drops (mob kills / broken blocks with Auto-Pickup).
+
+### 4.7 Unified Sack-Aware Material System (`SackStorage` + `PlayerMaterials`)
+- Every system that checks or consumes crafting, upgrade, or NPC materials (Kat, Crafting/Supercraft, NPCs, Forge, etc.) **MUST** go through `catgirlclaude.slayersim.items.PlayerMaterials` rather than scanning `player.getInventory()` directly.
+- `PlayerMaterials` aggregates both the player's main inventory and persistent `SkyblockProfile#getSackStorage()` (`SackStorage`), validates `hasAll` atomically before mutation, and consumes from **Sacks first, then Inventory** (matching Hypixel SkyBlock behavior).
 
 ---
 
