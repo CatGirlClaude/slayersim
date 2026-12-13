@@ -72,6 +72,7 @@ public final class StatPipeline {
 
             long tick = player.level().getServer().getTickCount();
             PlayerBuffManager.contributeToStats(player.getUUID(), tick, acc);
+            PlayerBuffManager.contributeGodPotionStats(profile, acc);
             PetStatCalculator.contributeActivePetToPipeline(player, profile, acc);
         });
     }

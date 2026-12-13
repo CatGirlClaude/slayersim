@@ -16,6 +16,7 @@ import catgirlclaude.slayersim.mobs.SkyblockMobType;
 import catgirlclaude.slayersim.pets.PetCombatHooks;
 import catgirlclaude.slayersim.slayer.SlayerBossController;
 import catgirlclaude.slayersim.slayer.SlayerQuestManager;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
@@ -25,6 +26,7 @@ import catgirlclaude.slayersim.ui.menu.MenuIcons;
 import catgirlclaude.slayersim.world.DropDelivery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.server.MinecraftServer;
@@ -32,11 +34,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
@@ -46,6 +52,9 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.cubemob.MagmaCube;
 import net.minecraft.world.entity.monster.cubemob.Slime;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
@@ -153,6 +162,57 @@ public final class DamageEngine {
 
     public static double mitigateByTrueDefense(double damage, double trueDefense) {
         return Math.max(0.0, damage) * (100.0 / (Math.max(0.0, trueDefense) + 100.0));
+    }
+
+    /**
+     * Hypixel SkyBlock Fall Damage formula:
+     * Safe height is {@code 3 + featherFallingLevel} blocks; each excess block deals
+     * {@code 5% of MaxHealth}, reduced by {@code 5% per Feather Falling level}.
+     */
+    public static double calculateFallDamage(
+            double fallDistanceBlocks,
+            double maxHealth,
+            int featherFallingLevel
+    ) {
+        int safeLevel = Math.max(0, featherFallingLevel);
+        double excessBlocks = fallDistanceBlocks - (3.0 + safeLevel);
+        return calculateFallDamageFromExcess(excessBlocks, maxHealth, safeLevel);
+    }
+
+    /**
+     * Computes Hypixel SkyBlock Fall Damage from excess fall blocks beyond safe fall height.
+     */
+    public static double calculateFallDamageFromExcess(
+            double excessBlocks,
+            double maxHealth,
+            int featherFallingLevel
+    ) {
+        if (excessBlocks <= 0.0 || maxHealth <= 0.0) {
+            return 0.0;
+        }
+        double reduction = Math.min(1.0, 0.05 * Math.max(0, featherFallingLevel));
+        return maxHealth * 0.05 * excessBlocks * (1.0 - reduction);
+    }
+
+    /**
+     * Returns {@code true} when a {@link DamageSource} represents True Damage (environmental hazards,
+     * fire, lava, wither, drowning, suffocation, cactus, freezing, etc.).
+     */
+    public static boolean isEnvironmentalTrueDamage(DamageSource source) {
+        if (source == null) {
+            return false;
+        }
+        return source.is(DamageTypeTags.BYPASSES_ARMOR)
+                || source.is(DamageTypeTags.IS_FIRE)
+                || source.is(DamageTypes.LAVA)
+                || source.is(DamageTypes.WITHER)
+                || source.is(DamageTypes.WITHER_SKULL)
+                || source.is(DamageTypes.DROWN)
+                || source.is(DamageTypes.IN_WALL)
+                || source.is(DamageTypes.CACTUS)
+                || source.is(DamageTypes.FREEZE)
+                || source.is(DamageTypes.SWEET_BERRY_BUSH)
+                || source.is(DamageTypes.CRAMMING);
     }
 
     /**
@@ -685,7 +745,8 @@ public final class DamageEngine {
     }
 
     /**
-     * Handles incoming damage targeting a player, mitigating with Defense or True Defense.
+     * Handles incoming damage targeting a player, mitigating with Defense or True Defense,
+     * applying SkyBlock Fall Damage, and enforcing 10-tick hurt invulnerability frames.
      */
     public static boolean handleIncomingPlayerDamage(
             ServerPlayer target,
@@ -696,6 +757,73 @@ public final class DamageEngine {
         if (!(target.level() instanceof ServerLevel level)) {
             return false;
         }
+        long now = level.getServer().getTickCount();
+        StatBlock stats = StatPipeline.getStats(target);
+        SkyblockProfile profile = ProfileManager.getProfile(target);
+        PlayerVitals.State vitals = PlayerVitals.getOrCreate(target, stats);
+
+        if (source.is(DamageTypeTags.IS_FIRE)
+                && (target.hasEffect(MobEffects.FIRE_RESISTANCE) || profile.hasGodPotionActive())) {
+            if (target.isOnFire()) {
+                target.clearFire();
+            }
+            return false;
+        }
+
+        if (!source.is(DamageTypeTags.BYPASSES_COOLDOWN)
+                && (vitals.isInvulnerable(now) || vitals.isDamageInvulnerable(now) || target.invulnerableTime > 10)) {
+            return false;
+        }
+
+        if (source.is(DamageTypeTags.IS_FALL)) {
+            int ffLevel = getBootsFeatherFallingLevel(target, level);
+            double excessBlocks = Math.max(0.0, vanillaAmount - ffLevel);
+            if (excessBlocks <= 0.0) {
+                return false;
+            }
+            double fallDamage = calculateFallDamageFromExcess(excessBlocks, stats.get(Stat.HEALTH), ffLevel);
+            if (fallDamage <= 0.0) {
+                return false;
+            }
+            double absBefore = vitals.getAbsorption();
+            double hpBefore = vitals.getCurrentHealth();
+            boolean lethal = vitals.applyDamage(fallDamage);
+            double absorbed = Math.max(0.0, absBefore - vitals.getAbsorption());
+
+            vitals.grantDamageInvulnerability(now, PlayerVitals.HURT_INVULNERABILITY_TICKS);
+            target.invulnerableTime = 20;
+            PlayerVitals.syncVisualHealth(target, vitals, stats);
+
+            if (profile.isVerboseCombat() || SlayerSimLogger.isEnabled(SlayerSimLogger.Category.COMBAT, true)) {
+                String breakdown = formatIncomingDamageBreakdown(
+                        "Fall",
+                        true,
+                        fallDamage,
+                        0.0,
+                        0.0,
+                        fallDamage,
+                        absorbed,
+                        hpBefore,
+                        vitals.getCurrentHealth(),
+                        Math.max(1.0, stats.get(Stat.HEALTH)),
+                        lethal
+                );
+                if (profile.isVerboseCombat()) {
+                    target.sendSystemMessage(Component.literal(breakdown).withStyle(ChatFormatting.DARK_GRAY));
+                }
+                SlayerSimLogger.verbose(SlayerSimLogger.Category.COMBAT,
+                        target.getName().getString() + " " + breakdown);
+            }
+
+            level.broadcastDamageEvent(target, source);
+            broadcastHurtAnimation(level, target);
+
+            if (lethal && !PetCombatHooks.tryTriggerPhoenixRekindle(target, profile, stats, vitals, now)) {
+                PlayerDeathHandler.handleDeath(target, null);
+            }
+            return true;
+        }
+
         double rawDamage = Math.max(0.0, vanillaAmount * 5.0);
         Entity attacker = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
         if (attacker instanceof LivingEntity livingAttacker) {
@@ -704,7 +832,33 @@ public final class DamageEngine {
                 rawDamage = mobState.getAttackDamage();
             }
         }
-        return handleMobAttackPlayer(attacker, target, level, rawDamage, isTrueDamage);
+        boolean applied = handleMobAttackPlayer(attacker, target, level, rawDamage, isTrueDamage, source);
+        if (applied) {
+            vitals.grantDamageInvulnerability(now, PlayerVitals.HURT_INVULNERABILITY_TICKS);
+            target.invulnerableTime = 20;
+            PlayerVitals.syncVisualHealth(target, vitals, stats);
+        }
+        return applied;
+    }
+
+    private static int getBootsFeatherFallingLevel(ServerPlayer player, ServerLevel level) {
+        ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
+        if (boots.isEmpty()) {
+            return 0;
+        }
+        int sbLevel = 0;
+        ItemDef def = ItemRegistry.resolve(boots);
+        if (def != null) {
+            sbLevel = def.data().getEnchantLevel(Enchant.FEATHER_FALLING);
+        }
+        int vanillaLevel = 0;
+        var enchHolder = level.registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .get(Enchantments.FEATHER_FALLING);
+        if (enchHolder.isPresent()) {
+            vanillaLevel = EnchantmentHelper.getItemEnchantmentLevel(enchHolder.get(), boots);
+        }
+        return Math.max(sbLevel, vanillaLevel);
     }
 
     public static boolean handleMobAttackPlayer(
@@ -713,6 +867,17 @@ public final class DamageEngine {
             ServerLevel level,
             double rawDamage,
             boolean isTrueDamage
+    ) {
+        return handleMobAttackPlayer(attacker, target, level, rawDamage, isTrueDamage, null);
+    }
+
+    private static boolean handleMobAttackPlayer(
+            Entity attacker,
+            ServerPlayer target,
+            ServerLevel level,
+            double rawDamage,
+            boolean isTrueDamage,
+            DamageSource damageSource
     ) {
         long now = level.getServer().getTickCount();
         if (PlayerVitals.isInvulnerable(target, now)) {
@@ -736,10 +901,12 @@ public final class DamageEngine {
         double hpAfter = vitals.getCurrentHealth();
         double maxHp = Math.max(1.0, stats.get(Stat.HEALTH));
 
-        if (attacker != null) {
+        if (attacker != null || damageSource != null) {
             SkyblockProfile profile = ProfileManager.getProfile(target);
             if (profile.isVerboseCombat() || SlayerSimLogger.isEnabled(SlayerSimLogger.Category.COMBAT, true)) {
-                String attackerName = PlayerDeathHandler.resolveKillerName(attacker);
+                String attackerName = attacker != null
+                        ? PlayerDeathHandler.resolveKillerName(attacker)
+                        : damageSource.getMsgId();
                 String breakdown = formatIncomingDamageBreakdown(
                         attackerName,
                         isTrueDamage,
@@ -761,8 +928,12 @@ public final class DamageEngine {
             }
         }
 
+        if (damageSource != null) {
+            level.broadcastDamageEvent(target, damageSource);
+        } else {
+            level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
         broadcastHurtAnimation(level, target);
-        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 1.0f);
 
         if (lethal) {
             if (!PetCombatHooks.tryTriggerPhoenixRekindle(target, targetProfile, stats, vitals, now)) {

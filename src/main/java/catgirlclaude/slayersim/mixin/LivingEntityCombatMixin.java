@@ -54,7 +54,7 @@ public abstract class LivingEntityCombatMixin {
             if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 return;
             }
-            boolean trueDamage = source.is(DamageTypeTags.BYPASSES_ARMOR);
+            boolean trueDamage = DamageEngine.isEnvironmentalTrueDamage(source);
             boolean applied = DamageEngine.handleIncomingPlayerDamage(targetPlayer, source, amount, trueDamage);
             cir.setReturnValue(applied);
             return;

@@ -283,4 +283,26 @@ class DamageEngineTest {
                 fallbackBreakdown
         );
     }
+
+    @Test
+    void fallDamageScalesWithMaxHealthAndFeatherFalling() {
+        // <= 3 blocks deals 0 damage
+        assertEquals(0.0, DamageEngine.calculateFallDamage(3.0, 2_000.0, 0), 1e-6);
+
+        // 4 blocks -> 1 excess block -> 5% of Max Health (100 out of 2,000)
+        assertEquals(100.0, DamageEngine.calculateFallDamage(4.0, 2_000.0, 0), 1e-6);
+
+        // 23 blocks -> 20 excess blocks -> 100% of Max Health
+        assertEquals(2_000.0, DamageEngine.calculateFallDamage(23.0, 2_000.0, 0), 1e-6);
+
+        // Feather Falling V adds +5 safe blocks (safe up to 8) and reduces damage by 25%
+        assertEquals(0.0, DamageEngine.calculateFallDamage(8.0, 2_000.0, 5), 1e-6);
+        // Falling 18 blocks with FF5 -> 10 excess * 5% * 2000 * 0.75 = 750
+        assertEquals(750.0, DamageEngine.calculateFallDamage(18.0, 2_000.0, 5), 1e-6);
+
+        // Feather Falling X adds +10 safe blocks (safe up to 13) and reduces damage by 50%
+        assertEquals(0.0, DamageEngine.calculateFallDamage(13.0, 2_000.0, 10), 1e-6);
+        // Falling 23 blocks with FF10 -> 10 excess * 5% * 2000 * 0.50 = 500
+        assertEquals(500.0, DamageEngine.calculateFallDamage(23.0, 2_000.0, 10), 1e-6);
+    }
 }

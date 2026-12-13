@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlayerVitals {
 
     public static final double COMBAT_1_8_ATTACK_SPEED = 1024.0;
+    public static final long HURT_INVULNERABILITY_TICKS = 10L;
 
     private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
 
@@ -242,6 +243,7 @@ public final class PlayerVitals {
         private double healMultiplier = 1.0;
         private int tickCounter = 0;
         private long invulnerableUntilTick = 0L;
+        private long damageInvulnerableUntilTick = 0L;
 
         private State(double currentHealth, int currentMana) {
             this.currentHealth = currentHealth;
@@ -303,6 +305,20 @@ public final class PlayerVitals {
 
         public boolean isInvulnerable(long currentTick) {
             return currentTick < this.invulnerableUntilTick;
+        }
+
+        public long getDamageInvulnerableUntilTick() {
+            return damageInvulnerableUntilTick;
+        }
+
+        public void grantDamageInvulnerability(long currentTick, long durationTicks) {
+            if (durationTicks > 0L) {
+                this.damageInvulnerableUntilTick = Math.max(this.damageInvulnerableUntilTick, currentTick + durationTicks);
+            }
+        }
+
+        public boolean isDamageInvulnerable(long currentTick) {
+            return currentTick < this.damageInvulnerableUntilTick;
         }
 
         public void clampToMax(double maxHp, int maxMana) {

@@ -1,12 +1,17 @@
 package catgirlclaude.slayersim.ui;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
 import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,9 +68,9 @@ public final class ServerSignInput {
         ServerLevel level = player.level();
         int minY = level.getMinY();
         int maxY = level.getMaxY() - 1;
-        int y = Math.clamp(player.getBlockY() - 4, minY, maxY);
+        int y = Math.clamp(player.getBlockY() + 4, minY, maxY);
         if (y == player.getBlockY()) {
-            y = Math.clamp(player.getBlockY() + 4, minY, maxY);
+            y = Math.clamp(player.getBlockY() - 4, minY, maxY);
         }
         BlockPos pos = new BlockPos(player.getBlockX(), y, player.getBlockZ());
 
@@ -73,17 +78,42 @@ public final class ServerSignInput {
 
         player.connection.send(new ClientboundBlockUpdatePacket(pos, Blocks.OAK_SIGN.defaultBlockState()));
 
+        // Do NOT call fakeSign.setText(...) after setLevel(level): SignBlockEntity.setText calls
+        // ServerLevel.sendBlockUpdated(), which flags the chunk position dirty and overwrites the
+        // client's virtual sign at tick end, closing AbstractSignEditScreen immediately.
         SignBlockEntity fakeSign = new SignBlockEntity(pos, Blocks.OAK_SIGN.defaultBlockState());
         fakeSign.setLevel(level);
-        SignText text = new SignText()
+        player.connection.send(ClientboundBlockEntityDataPacket.create(
+                fakeSign,
+                (be, registries) -> buildSignUpdateTag(registries, line0, line1, line2, line3)
+        ));
+        player.connection.send(new ClientboundOpenSignEditorPacket(pos, true));
+    }
+
+    /**
+     * Builds the clientbound {@link SignBlockEntity} update NBT directly without mutating any
+     * {@link ServerLevel}-attached block entity.
+     */
+    public static CompoundTag buildSignUpdateTag(
+            HolderLookup.Provider registries,
+            String line0,
+            String line1,
+            String line2,
+            String line3
+    ) {
+        SignText front = new SignText()
                 .setMessage(0, Component.literal(line0 == null ? "" : line0))
                 .setMessage(1, Component.literal(line1 == null ? "" : line1))
                 .setMessage(2, Component.literal(line2 == null ? "" : line2))
                 .setMessage(3, Component.literal(line3 == null ? "" : line3));
-        fakeSign.setText(text, true);
+        SignText back = new SignText();
 
-        player.connection.send(ClientboundBlockEntityDataPacket.create(fakeSign));
-        player.connection.send(new ClientboundOpenSignEditorPacket(pos, true));
+        CompoundTag tag = new CompoundTag();
+        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        SignText.DIRECT_CODEC.encodeStart(ops, front).result().ifPresent(encoded -> tag.put("front_text", encoded));
+        SignText.DIRECT_CODEC.encodeStart(ops, back).result().ifPresent(encoded -> tag.put("back_text", encoded));
+        tag.putBoolean("is_waxed", false);
+        return tag;
     }
 
     public static boolean hasPending(UUID playerId) {

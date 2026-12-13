@@ -135,12 +135,12 @@ class BreakableBlockManagerTest {
         );
         world.put(minePos, firstBreak.nextWorldState());
         assertEquals(Blocks.COBBLESTONE.defaultBlockState(), world.get(minePos));
-        assertEquals(200L, firstBreak.activeState().replenishAtTick());
+        assertEquals(300L, firstBreak.activeState().replenishAtTick());
 
-        // If left as cobblestone until tick 200, it regenerates directly back to STONE
-        tickWorld(world, 199L);
+        // If left as cobblestone until tick 300, it regenerates directly back to STONE
+        tickWorld(world, 299L);
         assertEquals(Blocks.COBBLESTONE.defaultBlockState(), world.get(minePos));
-        tickWorld(world, 200L);
+        tickWorld(world, 300L);
         assertEquals(Blocks.STONE.defaultBlockState(), world.get(minePos));
         assertNull(BreakableBlockManager.getActiveReplenishState(IslandId.HUB, minePos));
 
@@ -164,15 +164,15 @@ class BreakableBlockManagerTest {
         );
         world.put(minePos, breakToBedrock.nextWorldState());
         assertEquals(Blocks.BEDROCK.defaultBlockState(), world.get(minePos));
-        assertEquals(450L, breakToBedrock.activeState().replenishAtTick());
+        assertEquals(550L, breakToBedrock.activeState().replenishAtTick());
 
         // Terminal BEDROCK stage rejects further breaking
         assertNull(BreakableBlockManager.resolveBreakTarget(IslandId.HUB, minePos, world.get(minePos)));
 
-        // Still bedrock at tick 449; directly restores to STONE at tick 450
-        tickWorld(world, 449L);
+        // Still bedrock at tick 549; directly restores to STONE at tick 550
+        tickWorld(world, 549L);
         assertEquals(Blocks.BEDROCK.defaultBlockState(), world.get(minePos));
-        tickWorld(world, 450L);
+        tickWorld(world, 550L);
         assertEquals(Blocks.STONE.defaultBlockState(), world.get(minePos));
         assertNull(BreakableBlockManager.getActiveReplenishState(IslandId.HUB, minePos));
     }
@@ -199,9 +199,9 @@ class BreakableBlockManagerTest {
         assertEquals(Blocks.BEDROCK.defaultBlockState(), world.get(coalPos));
         assertNull(BreakableBlockManager.resolveBreakTarget(IslandId.HUB, coalPos, world.get(coalPos)));
 
-        tickWorld(world, 149L);
+        tickWorld(world, 249L);
         assertEquals(Blocks.BEDROCK.defaultBlockState(), world.get(coalPos));
-        tickWorld(world, 150L);
+        tickWorld(world, 250L);
         assertEquals(Blocks.COAL_ORE.defaultBlockState(), world.get(coalPos));
     }
 
@@ -455,6 +455,67 @@ class BreakableBlockManagerTest {
         assertTrue(BreakableBlockManager.isOptimisticTimedBreakValid(3, 0.2f, 10));
         assertTrue(BreakableBlockManager.isOptimisticTimedBreakValid(9, 0.01f, 10));
         assertFalse(BreakableBlockManager.isOptimisticTimedBreakValid(8, 0.01f, 10));
+    }
+
+    @Test
+    void continuousHoldSeedsAndValidatesOptimisticStoneToCobblestoneContinuation() {
+        java.util.UUID playerId = java.util.UUID.randomUUID();
+        BlockPos minePos = new BlockPos(-10, 70, -160);
+
+        BreakableBlockManager.ResolvedBreakTarget stage0 = BreakableBlockManager.resolveBreakTarget(
+                IslandId.HUB, minePos, Blocks.STONE.defaultBlockState()
+        );
+        assertNotNull(stage0);
+
+        // Break Stone at tick 100 -> transitions to Cobblestone
+        BreakableBlockManager.BreakTransitionResult firstBreak = BreakableBlockManager.applyBreakTransition(
+                IslandId.HUB, minePos, Blocks.STONE.defaultBlockState(), stage0, 100L
+        );
+        assertEquals(Blocks.COBBLESTONE.defaultBlockState(), firstBreak.nextWorldState());
+
+        assertTrue(BreakableBlockManager.seedOptimisticContinuation(
+                playerId,
+                IslandId.HUB.getDimensionKey(),
+                IslandId.HUB,
+                minePos,
+                firstBreak.nextWorldState(),
+                0,
+                100L,
+                false
+        ));
+
+        // Client holds DESTROY across the 5-tick destroyDelay without sending START_DESTROY_BLOCK.
+        // At tick 112 (elapsed = 7 ticks after startTick 105), STOP_DESTROY_BLOCK arrives for Cobblestone.
+        assertTrue(BreakableBlockManager.validateOptimisticContinuation(
+                playerId,
+                IslandId.HUB.getDimensionKey(),
+                minePos,
+                0,
+                1,
+                112L,
+                0.15f,
+                40
+        ));
+
+        // Terminal BEDROCK does not seed a continuation
+        BreakableBlockManager.ResolvedBreakTarget stage1 = BreakableBlockManager.resolveBreakTarget(
+                IslandId.HUB, minePos, firstBreak.nextWorldState()
+        );
+        assertNotNull(stage1);
+        BreakableBlockManager.BreakTransitionResult secondBreak = BreakableBlockManager.applyBreakTransition(
+                IslandId.HUB, minePos, firstBreak.nextWorldState(), stage1, 112L
+        );
+        assertEquals(Blocks.BEDROCK.defaultBlockState(), secondBreak.nextWorldState());
+        assertFalse(BreakableBlockManager.seedOptimisticContinuation(
+                playerId,
+                IslandId.HUB.getDimensionKey(),
+                IslandId.HUB,
+                minePos,
+                secondBreak.nextWorldState(),
+                0,
+                112L,
+                true
+        ));
     }
 
     private static void tickWorld(Map<BlockPos, BlockState> world, long tick) {

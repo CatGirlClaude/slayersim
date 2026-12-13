@@ -87,6 +87,19 @@ class PlayerVitalsTest {
     }
 
     @Test
+    void damageInvulnerabilityEnforcesHalfSecondHurtIframes() {
+        StatBlock stats = StatBlock.basePlayerStats();
+        PlayerVitals.State state = PlayerVitals.State.full(stats);
+
+        assertFalse(state.isDamageInvulnerable(100L));
+        state.grantDamageInvulnerability(100L, PlayerVitals.HURT_INVULNERABILITY_TICKS);
+        assertEquals(110L, state.getDamageInvulnerableUntilTick());
+        assertTrue(state.isDamageInvulnerable(100L));
+        assertTrue(state.isDamageInvulnerable(109L));
+        assertFalse(state.isDamageInvulnerable(110L));
+    }
+
+    @Test
     void quantizesVanillaVisualHealthWithoutHalfHeartStalling() {
         // Exact full HP and above always map to exact vanillaMax
         assertEquals(20.0f, PlayerVitals.computeVanillaVisualHealth(100.0, 100.0, 20.0f));

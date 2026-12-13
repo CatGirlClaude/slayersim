@@ -47,6 +47,7 @@ public enum Enchant {
     PROTECTION("protection", "Protection", 7, false, ItemCategory::isArmor),
     REJUVENATE("rejuvenate", "Rejuvenate", 5, false, ItemCategory::isArmor),
     TRUE_PROTECTION("true_protection", "True Protection", 1, false, cat -> cat == ItemCategory.CHESTPLATE),
+    FEATHER_FALLING("feather_falling", "Feather Falling", 10, false, cat -> cat == ItemCategory.BOOTS),
 
     // Ultimate Enchants
     SWARM("swarm", "Swarm", 5, true, ItemCategory::isMeleeWeapon),
@@ -563,6 +564,21 @@ public enum Enchant {
                     MenuIcons.line(
                             MenuIcons.text("Grants ", ChatFormatting.GRAY),
                             MenuIcons.text("+5" + SkyblockIcons.TRUE_DEFENSE + " True Defense", ChatFormatting.WHITE),
+                            MenuIcons.text(".", ChatFormatting.GRAY)
+                    )
+            );
+            case FEATHER_FALLING -> List.of(
+                    MenuIcons.line(
+                            MenuIcons.text("Increases how high you can fall", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.line(
+                            MenuIcons.text("before taking fall damage by ", ChatFormatting.GRAY),
+                            MenuIcons.text(lvl + " ", ChatFormatting.GREEN),
+                            MenuIcons.text("and", ChatFormatting.GRAY)
+                    ),
+                    MenuIcons.line(
+                            MenuIcons.text("reduces fall damage by ", ChatFormatting.GRAY),
+                            MenuIcons.text((5 * lvl) + "%", ChatFormatting.GREEN),
                             MenuIcons.text(".", ChatFormatting.GRAY)
                     )
             );

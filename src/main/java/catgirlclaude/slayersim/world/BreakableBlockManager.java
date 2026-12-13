@@ -48,7 +48,7 @@ import java.util.function.BiPredicate;
  */
 public final class BreakableBlockManager {
 
-    public static final int COAL_MINE_REPLENISH_TICKS = 100; // 5 seconds
+    public static final int COAL_MINE_REPLENISH_TICKS = 200; // 10 seconds
     public static final int HUB_CROP_REPLENISH_TICKS = 1200; // 1 minute
 
     @FunctionalInterface
@@ -161,7 +161,7 @@ public final class BreakableBlockManager {
     public static void registerDefaults() {
         RULES.clear();
 
-        // Coal Mine stone: Stone -> Cobblestone -> Bedrock, replenishing back to Stone after 5s
+        // Coal Mine stone: Stone -> Cobblestone -> Bedrock, replenishing back to Stone after 10s
         register(new BreakableBlockRule(
                 "hub_coal_mine_stone",
                 IslandId.HUB,
@@ -189,7 +189,7 @@ public final class BreakableBlockManager {
                         .build()
         ));
 
-        // Coal Mine coal ore: skips Cobblestone -> Bedrock, replenishing back to Coal Ore after 5s
+        // Coal Mine coal ore: skips Cobblestone -> Bedrock, replenishing back to Coal Ore after 10s
         register(new BreakableBlockRule(
                 "hub_coal_mine_coal_ore",
                 IslandId.HUB,
@@ -736,6 +736,57 @@ public final class BreakableBlockManager {
         );
     }
 
+    public static boolean seedOptimisticContinuation(
+            UUID playerId,
+            ResourceKey<Level> dimension,
+            IslandId island,
+            BlockPos pos,
+            BlockState nextWorldState,
+            int selectedSlot,
+            long currentTick,
+            boolean unbreakableNextState
+    ) {
+        if (playerId == null || dimension == null || island == null || pos == null || nextWorldState == null || unbreakableNextState) {
+            return false;
+        }
+        ResolvedBreakTarget nextTarget = resolveBreakTarget(island, pos, nextWorldState);
+        if (nextTarget == null || nextTarget.stage().isInstantBreak()) {
+            return false;
+        }
+        // MultiPlayerGameMode.continueDestroyBlock sets destroyDelay = 5 and re-uses sameDestroyTarget(pos)
+        // without sending START_DESTROY_BLOCK when the player keeps holding DESTROY across a stage transition.
+        OPTIMISTIC_MINING.put(playerId, new OptimisticMiningStart(
+                dimension,
+                pos.immutable(),
+                nextWorldState,
+                nextTarget,
+                selectedSlot,
+                currentTick + 5L
+        ));
+        return true;
+    }
+
+    public static boolean validateOptimisticContinuation(
+            UUID playerId,
+            ResourceKey<Level> dimension,
+            BlockPos pos,
+            int selectedSlot,
+            int stageIndex,
+            long nowTick,
+            float destroyProgressPerTick,
+            int requiredBreakTicks
+    ) {
+        if (playerId == null || dimension == null || pos == null) {
+            return false;
+        }
+        OptimisticMiningStart start = OPTIMISTIC_MINING.remove(playerId);
+        if (start == null || !start.matches(dimension, pos, selectedSlot, stageIndex)) {
+            return false;
+        }
+        int elapsed = (int) Math.max(0L, nowTick - start.startTick());
+        return isOptimisticTimedBreakValid(elapsed, destroyProgressPerTick, requiredBreakTicks);
+    }
+
     private static void completeBreak(
             ServerPlayer player,
             ServerLevel level,
@@ -747,10 +798,24 @@ public final class BreakableBlockManager {
     ) {
         long currentTick = level.getServer() != null ? level.getServer().getTickCount() : 0L;
         BreakTransitionResult transition = applyBreakTransition(island, pos, brokenState, target, currentTick);
-        level.setBlock(pos, transition.nextWorldState(), 3);
+        BlockState nextState = transition.nextWorldState();
+        level.setBlock(pos, nextState, 3);
         if (clientPredictedBreak) {
             // Update client's BlockStatePredictionHandler before ClientboundBlockChangedAckPacket arrives.
             player.connection.send(new ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
+            if (transition.activeState() != null && !transition.activeState().isTerminal()) {
+                boolean unbreakable = nextState.getDestroySpeed(level, pos) < 0.0f;
+                seedOptimisticContinuation(
+                        player.getUUID(),
+                        level.dimension(),
+                        island,
+                        pos,
+                        nextState,
+                        player.getInventory().getSelectedSlot(),
+                        currentTick,
+                        unbreakable
+                );
+            }
         }
         level.levelEvent(
                 clientPredictedBreak ? player : null,
