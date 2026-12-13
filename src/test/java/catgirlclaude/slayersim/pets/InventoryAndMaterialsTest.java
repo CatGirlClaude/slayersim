@@ -11,6 +11,7 @@ import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItemUseGuard;
 import catgirlclaude.slayersim.ui.menu.CatalogModel;
 import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import catgirlclaude.slayersim.ui.menu.PetsGui;
 import catgirlclaude.slayersim.ui.menu.SkyblockMenuGui;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponentInitializers;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -165,5 +167,33 @@ class InventoryAndMaterialsTest {
                 "Converted Pet Item heads must not carry EQUIPPABLE component");
         assertTrue(SkyblockItemUseGuard.blocksVanillaUseOn(petItem),
                 "Converted Pet Item heads must still block ground placement");
+    }
+
+    @Test
+    void addingDuplicateIdPetNeverVoidsExistingPetAndPetItemsAreSingleStack() {
+        PetStorage storage = PetStorage.empty();
+        PetStorage.PetRecord first = new PetStorage.PetRecord("dup-id", "ENDER_DRAGON", "LEGENDARY", 10_000.0, Optional.empty());
+        PetStorage.PetRecord second = new PetStorage.PetRecord("dup-id", "GOLDEN_DRAGON", "LEGENDARY", 20_000.0, Optional.empty());
+
+        assertTrue(storage.addPet(first));
+        assertTrue(storage.addPet(second));
+        assertEquals(2, storage.getOwnedPets().size(), "Duplicate pet ID on addPet must mint a new ID instead of overwriting");
+        assertEquals("ENDER_DRAGON", storage.getOwnedPets().get(0).petTypeId());
+        assertEquals("GOLDEN_DRAGON", storage.getOwnedPets().get(1).petTypeId());
+        assertFalse(storage.getOwnedPets().get(0).id().equals(storage.getOwnedPets().get(1).id()));
+
+        SkyblockProfile profile = SkyblockProfile.createDefault();
+        ItemStack petStack = PetItemStackHelper.toItemStack(first, profile);
+        assertEquals(1, petStack.getMaxStackSize(), "Converted Pet Items must not stack together");
+    }
+
+    @Test
+    void petsGuiSearchFilterResetsWhenMenuCloses() {
+        UUID playerId = UUID.randomUUID();
+        PetsGui.setSearchQuery(playerId, "dragon");
+        assertEquals("dragon", PetsGui.getSearchQuery(playerId));
+
+        PetsGui.onMenuClosed(playerId);
+        assertEquals("", PetsGui.getSearchQuery(playerId));
     }
 }

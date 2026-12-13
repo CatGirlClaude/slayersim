@@ -7,6 +7,7 @@ import catgirlclaude.slayersim.items.InventoryHelper;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.pets.PetEntityManager;
+import catgirlclaude.slayersim.pets.PetInteractionHandler;
 import catgirlclaude.slayersim.pets.PetItemRegistry;
 import catgirlclaude.slayersim.pets.PetItemStackHelper;
 import catgirlclaude.slayersim.pets.PetLeveling;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -52,8 +54,54 @@ public final class PetsGui {
     private static final String[] SORT_LABELS = {"Rarity", "A to Z", "Z to A", "Pet Exp", "Skill"};
     private static final Map<UUID, Integer> SORT_MODE = new ConcurrentHashMap<>();
     private static final Map<UUID, String> SEARCH_QUERY = new ConcurrentHashMap<>();
+    private static final Set<UUID> INTERNAL_REOPEN = ConcurrentHashMap.newKeySet();
 
     private PetsGui() {
+    }
+
+    public static void clearSearchQuery(UUID playerId) {
+        if (playerId != null) {
+            SEARCH_QUERY.remove(playerId);
+        }
+    }
+
+    public static String getSearchQuery(UUID playerId) {
+        return playerId == null ? "" : SEARCH_QUERY.getOrDefault(playerId, "");
+    }
+
+    public static void setSearchQuery(UUID playerId, String query) {
+        if (playerId == null) {
+            return;
+        }
+        if (query == null || query.isBlank()) {
+            SEARCH_QUERY.remove(playerId);
+        } else {
+            SEARCH_QUERY.put(playerId, query.trim());
+        }
+    }
+
+    public static void onMenuClosed(UUID playerId) {
+        if (playerId != null && !INTERNAL_REOPEN.contains(playerId)) {
+            SEARCH_QUERY.remove(playerId);
+        }
+    }
+
+    private static void reopenPreservingSearch(ServerPlayer player, int pageIndex) {
+        UUID playerId = player.getUUID();
+        INTERNAL_REOPEN.add(playerId);
+        try {
+            open(player, pageIndex);
+        } finally {
+            INTERNAL_REOPEN.remove(playerId);
+        }
+    }
+
+    private static boolean matchesQuery(PetStorage.PetRecord pet, String lowerQuery) {
+        if (lowerQuery == null || lowerQuery.isEmpty()) {
+            return true;
+        }
+        return displayName(pet.petTypeId()).toLowerCase(Locale.ROOT).contains(lowerQuery)
+                || pet.petTypeId().toLowerCase(Locale.ROOT).contains(lowerQuery);
     }
 
     public static String displayName(String petId) {
@@ -111,9 +159,7 @@ public final class PetsGui {
 
         List<PetStorage.PetRecord> filtered = new ArrayList<>();
         for (PetStorage.PetRecord pet : storage.getOwnedPets()) {
-            if (query.isEmpty()
-                    || displayName(pet.petTypeId()).toLowerCase(Locale.ROOT).contains(query)
-                    || pet.petTypeId().toLowerCase(Locale.ROOT).contains(query)) {
+            if (matchesQuery(pet, query)) {
                 filtered.add(pet);
             }
         }
@@ -139,6 +185,7 @@ public final class PetsGui {
         int page = Math.clamp(pageIndex, 0, totalPages - 1);
 
         ServerGui gui = new ServerGui(6, Component.literal("(" + (page + 1) + "/" + totalPages + ") Pets"));
+        gui.setCloseHandler(p -> onMenuClosed(p.getUUID()));
         gui.fillBorder(ServerGui.glassPaneFiller());
 
         double playerPetGrowth = StatPipeline.getStats(player).get(Stat.PET_GROWTH);
@@ -215,7 +262,7 @@ public final class PetsGui {
                 profile.markDirty();
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                         SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.4f);
-                open(p, page);
+                reopenPreservingSearch(p, page);
             } else {
                 MenuIcons.playErrorSound(p);
             }
@@ -244,7 +291,7 @@ public final class PetsGui {
                     storage.toggleFavorite(pet.id());
                     profile.markDirty();
                     MenuIcons.playClickSound(p);
-                    open(p, page);
+                    reopenPreservingSearch(p, page);
                     return;
                 }
                 if (action == ServerGui.ClickAction.RIGHT) {
@@ -258,7 +305,7 @@ public final class PetsGui {
                     PetEntityManager.syncPlayer(p);
                     p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                             SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7f, 1.1f);
-                    open(p, page);
+                    reopenPreservingSearch(p, page);
                     return;
                 }
                 Rarity effRarity = PetStatCalculator.computeEffectiveRarity(pet);
@@ -361,7 +408,7 @@ public final class PetsGui {
             if (action == ServerGui.ClickAction.RIGHT) {
                 SEARCH_QUERY.remove(p.getUUID());
                 MenuIcons.playClickSound(p);
-                open(p, 0);
+                reopenPreservingSearch(p, 0);
                 return;
             }
             MenuIcons.playClickSound(p);
@@ -401,7 +448,7 @@ public final class PetsGui {
             profile.markDirty();
             PetEntityManager.syncPlayer(p);
             MenuIcons.playClickSound(p);
-            open(p, page);
+            reopenPreservingSearch(p, page);
         });
 
         // Slot 52: Sort
@@ -420,21 +467,21 @@ public final class PetsGui {
             int next = Math.floorMod(sortIdx + step, SORT_LABELS.length);
             SORT_MODE.put(p.getUUID(), next);
             MenuIcons.playClickSound(p);
-            open(p, page);
+            reopenPreservingSearch(p, page);
         });
 
         if (page > 0) {
             gui.setSlot(45, MenuIcons.button(Items.ARROW, "Previous Page", ChatFormatting.GREEN,
                     List.of(MenuIcons.plain("Page " + page, ChatFormatting.YELLOW))), (p, s, a) -> {
                 MenuIcons.playClickSound(p);
-                open(p, page - 1);
+                reopenPreservingSearch(p, page - 1);
             });
         }
         if (page + 1 < totalPages) {
             gui.setSlot(53, MenuIcons.button(Items.ARROW, "Next Page", ChatFormatting.GREEN,
                     List.of(MenuIcons.plain("Page " + (page + 2), ChatFormatting.YELLOW))), (p, s, a) -> {
                 MenuIcons.playClickSound(p);
-                open(p, page + 1);
+                reopenPreservingSearch(p, page + 1);
             });
         }
 
@@ -442,16 +489,12 @@ public final class PetsGui {
         gui.setPlayerInventoryClickHandler((p, invIndex, clickedStack, action) -> {
             PetStorage.PetRecord clickedPet = PetItemStackHelper.fromItemStack(clickedStack);
             if (clickedPet != null) {
-                if (storage.addPet(clickedPet)) {
-                    p.getInventory().getItem(invIndex).shrink(1);
-                    p.getInventory().setChanged();
-                    p.inventoryMenu.sendAllDataToRemote();
-                    profile.markDirty();
-                    MenuIcons.playClickSound(p);
-                    open(p, page);
-                } else {
-                    MenuIcons.playErrorSound(p);
-                    p.sendSystemMessage(Component.literal("Your Pets menu is full!").withStyle(ChatFormatting.RED));
+                ItemStack realStack = p.getInventory().getItem(invIndex);
+                if (PetInteractionHandler.addConvertedPetToMenu(p, realStack, clickedPet)) {
+                    if (!matchesQuery(clickedPet, query)) {
+                        clearSearchQuery(p.getUUID());
+                    }
+                    reopenPreservingSearch(p, page);
                 }
                 return;
             }

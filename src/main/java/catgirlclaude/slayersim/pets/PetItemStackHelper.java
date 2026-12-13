@@ -43,6 +43,7 @@ public final class PetItemStackHelper {
                 PetLoreBuilder.buildMenuLore(record, profile, false, false, false),
                 false
         );
+        stack.set(DataComponents.MAX_STACK_SIZE, 1);
         stack.remove(DataComponents.EQUIPPABLE);
 
         CompoundTag petTag = new CompoundTag();

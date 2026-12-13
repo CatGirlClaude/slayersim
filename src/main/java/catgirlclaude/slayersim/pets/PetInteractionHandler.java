@@ -66,6 +66,12 @@ public final class PetInteractionHandler {
                 return InteractionResult.CONSUME;
             }
             ItemStack held = sp.getItemInHand(hand);
+            PetStorage.PetRecord convertedPet = PetItemStackHelper.fromItemStack(held);
+            if (convertedPet != null) {
+                LAST_ACTION_TICK.put(sp.getUUID(), tick);
+                addConvertedPetToMenu(sp, held, convertedPet);
+                return InteractionResult.CONSUME;
+            }
             String itemId = ItemRegistry.resolveItemId(held);
             PetItemType petItem = PetItemRegistry.get(itemId);
             if (petItem != null) {
@@ -169,21 +175,29 @@ public final class PetInteractionHandler {
     }
 
     public static boolean addConvertedPetToMenu(ServerPlayer player, ItemStack stack, PetStorage.PetRecord petRecord) {
+        if (player == null || stack == null || stack.isEmpty() || petRecord == null) {
+            return false;
+        }
+        PetType type = PetRegistry.get(petRecord.petTypeId());
+        if (type == null) {
+            MenuIcons.playErrorSound(player);
+            player.sendSystemMessage(Component.literal("Unknown pet type: " + petRecord.petTypeId())
+                    .withStyle(ChatFormatting.RED));
+            return false;
+        }
         SkyblockProfile profile = ProfileManager.getProfile(player);
         PetStorage storage = profile.getPetStorage();
-        if (!storage.hasSpace()) {
+        if (!storage.addPet(petRecord)) {
             MenuIcons.playErrorSound(player);
             player.sendSystemMessage(Component.literal("Your Pets menu is full! (" + storage.getMaxPetSlots() + " max)")
                     .withStyle(ChatFormatting.RED));
-            return true;
+            return false;
         }
-        PetType type = PetRegistry.getOrDefault(petRecord.petTypeId());
         Rarity effective = PetStatCalculator.computeEffectiveRarity(petRecord);
         int level = PetLeveling.getLevelForXp(type,
                 Optional.ofNullable(Rarity.fromName(petRecord.rarity())).orElse(type.lowestRarity()),
                 petRecord.xp());
 
-        storage.addPet(petRecord);
         profile.markDirty();
         stack.shrink(1);
         player.getInventory().setChanged();

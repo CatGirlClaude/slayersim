@@ -139,6 +139,10 @@ public final class PetStorage {
         public PetRecord withFavorite(boolean nextFavorite) {
             return new PetRecord(id, petTypeId, rarity, xp, heldItemId, nextFavorite, candyUsed);
         }
+
+        public PetRecord withId(String nextId) {
+            return new PetRecord(nextId, petTypeId, rarity, xp, heldItemId, favorite, candyUsed);
+        }
     }
 
     public record KatUpgrade(
@@ -262,7 +266,10 @@ public final class PetStorage {
         if (record == null || !hasSpace()) {
             return false;
         }
-        addOrReplacePet(record);
+        PetRecord toInsert = findPet(record.id()).isPresent()
+                ? record.withId(UUID.randomUUID().toString())
+                : record;
+        ownedPets.add(toInsert);
         return true;
     }
 
