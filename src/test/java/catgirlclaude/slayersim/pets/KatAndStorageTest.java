@@ -3,9 +3,12 @@ package catgirlclaude.slayersim.pets;
 import catgirlclaude.slayersim.data.PetStorage;
 import catgirlclaude.slayersim.items.ItemRegistry;
 import catgirlclaude.slayersim.items.Rarity;
+import catgirlclaude.slayersim.ui.menu.KatGui;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -101,5 +104,99 @@ class KatAndStorageTest {
         assertFalse(decoded.isShowNametags());
         assertTrue(decoded.getActiveKatUpgrade().isPresent());
         assertEquals("UNCOMMON", decoded.getActiveKatUpgrade().get().targetRarity());
+    }
+
+    @Test
+    void formatNaturalDurationMatchesReferenceCaptures() {
+        assertEquals("Ready!", KatUpgradeRegistry.formatNaturalDuration(0L));
+        assertEquals("Ready!", KatUpgradeRegistry.formatNaturalDuration(-5_000L));
+        assertEquals("1 second", KatUpgradeRegistry.formatNaturalDuration(1_000L));
+        assertEquals("27 minutes", KatUpgradeRegistry.formatNaturalDuration(27L * 60_000L));
+        assertEquals("54 minutes", KatUpgradeRegistry.formatNaturalDuration(54L * 60_000L));
+        assertEquals("1 hour", KatUpgradeRegistry.formatNaturalDuration(KatUpgradeRegistry.HOUR_MS));
+        assertEquals("1 day", KatUpgradeRegistry.formatNaturalDuration(KatUpgradeRegistry.DAY_MS));
+        assertEquals("4 days 12 hours", KatUpgradeRegistry.formatNaturalDuration(4L * KatUpgradeRegistry.DAY_MS + 12L * KatUpgradeRegistry.HOUR_MS));
+        assertEquals("5 days", KatUpgradeRegistry.formatNaturalDuration(5L * KatUpgradeRegistry.DAY_MS));
+    }
+
+    @Test
+    void hireKatDescriptionAndConfirmWarningMatchReferenceCaptures() {
+        List<String> glaciteLines = KatGui.buildHireKatDescriptionLines(
+                "Glacite Golem", ChatFormatting.DARK_PURPLE, "4 days 12 hours"
+        ).stream().map(Component::getString).toList();
+        assertEquals(List.of(
+                "Kat will take care of your Glacite",
+                "Golem for 4 days 12 hours then its",
+                "rarity will be upgraded!"
+        ), glaciteLines);
+
+        List<String> endermiteLines = KatGui.buildHireKatDescriptionLines(
+                "Endermite", ChatFormatting.DARK_PURPLE, "27 minutes"
+        ).stream().map(Component::getString).toList();
+        assertEquals(List.of(
+                "Kat will take care of your Endermite",
+                "for 27 minutes then its rarity will be",
+                "upgraded!"
+        ), endermiteLines);
+
+        List<String> blackCatLines = KatGui.buildHireKatDescriptionLines(
+                "Black Cat", ChatFormatting.GOLD, "54 minutes"
+        ).stream().map(Component::getString).toList();
+        assertEquals(List.of(
+                "Kat will take care of your Black Cat",
+                "for 54 minutes then its rarity will be",
+                "upgraded!"
+        ), blackCatLines);
+
+        List<String> confirmLines = KatGui.buildConfirmWarningLines("27 minutes")
+                .stream().map(Component::getString).toList();
+        assertEquals(List.of(
+                "WARNING: You will not be able to",
+                "retrieve your pet for 27 minutes",
+                "and its level will change as a result",
+                "of the rarity upgrade."
+        ), confirmLines);
+    }
+
+    @Test
+    void hireKatLoreFormatsCostOrderCountsAndFooterStates() {
+        KatUpgradeRegistry.KatUpgradeSpec glaciteSpec = KatUpgradeRegistry.getUpgrade("GLACITE_GOLEM", Rarity.EPIC);
+        assertNotNull(glaciteSpec);
+        List<String> missingMatsLore = KatGui.buildHireKatLore(
+                "Glacite Golem", ChatFormatting.DARK_PURPLE, glaciteSpec, 2_492_500L, false, false
+        ).stream().map(Component::getString).toList();
+        assertEquals(List.of(
+                "Kat will take care of your Glacite",
+                "Golem for 5 days then its rarity will",
+                "be upgraded!",
+                "",
+                "Cost",
+                "Glacite Amalgamation x8",
+                "2,492,500 Coins",
+                "",
+                "You don't have the required items!"
+        ), missingMatsLore);
+
+        KatUpgradeRegistry.KatUpgradeSpec blackCatSpec = KatUpgradeRegistry.getUpgrade("BLACK_CAT", Rarity.LEGENDARY);
+        assertNotNull(blackCatSpec);
+        List<String> readyLore = KatGui.buildHireKatLore(
+                "Black Cat", ChatFormatting.GOLD, blackCatSpec, 700_000L, true, true
+        ).stream().map(Component::getString).toList();
+        assertEquals(List.of(
+                "Kat will take care of your Black Cat",
+                "for 1 hour then its rarity will be",
+                "upgraded!",
+                "",
+                "Cost",
+                "Black Woolen Yarn",
+                "700,000 Coins",
+                "",
+                "Click to hire Kat!"
+        ), readyLore);
+
+        List<String> missingCoinsLore = KatGui.buildHireKatLore(
+                "Black Cat", ChatFormatting.GOLD, blackCatSpec, 700_000L, true, false
+        ).stream().map(Component::getString).toList();
+        assertEquals("You don't have enough coins!", missingCoinsLore.getLast());
     }
 }

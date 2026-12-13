@@ -92,6 +92,41 @@ public final class KatUpgradeRegistry {
         return sb.toString().trim();
     }
 
+    /**
+     * Formats a duration in natural English units (e.g. {@code "4 days 12 hours"},
+     * {@code "27 minutes"}, {@code "1 hour"}) matching Hypixel Kat's GUI text.
+     */
+    public static String formatNaturalDuration(long durationMs) {
+        if (durationMs <= 0L) {
+            return "Ready!";
+        }
+        long totalSeconds = (durationMs + 999L) / 1000L;
+        long days = totalSeconds / 86_400L;
+        long hours = (totalSeconds % 86_400L) / 3_600L;
+        long minutes = (totalSeconds % 3_600L) / 60L;
+        long seconds = totalSeconds % 60L;
+
+        StringBuilder sb = new StringBuilder();
+        appendNaturalUnit(sb, days, "day");
+        appendNaturalUnit(sb, hours, "hour");
+        appendNaturalUnit(sb, minutes, "minute");
+        appendNaturalUnit(sb, seconds, "second");
+        return sb.toString();
+    }
+
+    private static void appendNaturalUnit(StringBuilder sb, long amount, String singular) {
+        if (amount <= 0L) {
+            return;
+        }
+        if (!sb.isEmpty()) {
+            sb.append(' ');
+        }
+        sb.append(amount).append(' ').append(singular);
+        if (amount != 1L) {
+            sb.append('s');
+        }
+    }
+
     private static void registerAll() {
         // Scatha (0.28 Common -> Legendary)
         register(new KatUpgradeSpec("SCATHA", Rarity.COMMON, Rarity.UNCOMMON, 50_000L, HOUR_MS,
