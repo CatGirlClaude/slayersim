@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.crafting.RecipeRegistry;
 import catgirlclaude.slayersim.crafting.SkyblockRecipe;
 import catgirlclaude.slayersim.data.PetStorage;
+import catgirlclaude.slayersim.data.PlayerProfiles;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.items.Rarity;
@@ -383,6 +384,7 @@ public final class SkyblockMenuGui {
             }
         });
 
+        PlayerProfiles accounts = ProfileManager.getAccounts(player);
         gui.setSlot(SLOT_PROFILES, MenuIcons.button(
                 Items.NAME_TAG,
                 "Profile Management",
@@ -396,11 +398,11 @@ public final class SkyblockMenuGui {
                         Component.empty(),
                         MenuIcons.line(
                                 MenuIcons.text("Profiles: ", ChatFormatting.GRAY),
-                                MenuIcons.text("1", ChatFormatting.YELLOW),
+                                MenuIcons.text(String.valueOf(accounts.getProfileCount()), ChatFormatting.YELLOW),
                                 MenuIcons.text("/", ChatFormatting.GOLD),
-                                MenuIcons.text("1", ChatFormatting.YELLOW)
+                                MenuIcons.text(String.valueOf(accounts.getMaxSlots()), ChatFormatting.YELLOW)
                         ),
-                        MenuIcons.kv("Playing on", "SkyBlock", ChatFormatting.GREEN),
+                        MenuIcons.kv("Playing on", profile.getFormattedDisplayName(), ChatFormatting.GREEN),
                         Component.empty(),
                         MenuIcons.plain("Play with friends using /coopadd <name>!", ChatFormatting.AQUA),
                         Component.empty(),
@@ -408,7 +410,10 @@ public final class SkyblockMenuGui {
                         Component.empty(),
                         MenuIcons.plain("Click to view!", ChatFormatting.YELLOW)
                 )
-        ));
+        ), (p, slot, action) -> {
+            MenuIcons.playClickSound(p);
+            ProfileManagementGui.open(p);
+        });
 
         gui.setSlot(SLOT_CLOSE, MenuIcons.closeButton(), (p, slot, action) -> p.closeContainer());
 

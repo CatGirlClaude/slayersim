@@ -27,7 +27,7 @@ public final class HelpCommand {
         return List.of(
                 Component.literal("=== SlayerSim Commands ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                 section("SkyBlock Menus",
-                        "/sb, /sbmenu - Open SkyBlock Menu | /boostercookie (/cookie), /effects (/potions), /levels, /skyblockxp, /skills, /bags, /pets, /settings, /collection, /recipes, /recipe <item>, /craft (/wb), /trades, /viewstash, /pickupstash, /clearstash"),
+                        "/sb, /sbmenu - Open SkyBlock Menu | /profiles (/profile [list|switch|create|delete]), /boostercookie (/cookie), /effects (/potions), /levels, /skyblockxp, /skills, /bags, /pets, /settings, /collection, /recipes, /recipe <item>, /craft (/wb), /trades, /viewstash, /pickupstash, /clearstash"),
                 section("Gear & Stats GUIs",
                         "/eq, /wardrobe (/wd), /maxwell (/mp), /tuning, /quiver, /jax, /fasttravel (/ft), /maddox, /hex, /reforges, /centauri, /catalog"),
                 section("Warps & Islands",

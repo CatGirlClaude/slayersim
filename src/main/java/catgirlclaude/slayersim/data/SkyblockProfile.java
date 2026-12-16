@@ -19,6 +19,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Persistent per-player SkyBlock profile stored in the Overworld's {@code SavedDataStorage}.
@@ -39,6 +40,23 @@ public final class SkyblockProfile {
                 Codec.LONG.optionalFieldOf("god_potion_ticks", 0L).forGetter(SkyblockLevelMeta::godPotionTicks),
                 Codec.STRING.listOf().optionalFieldOf("disabled_potion_effects", List.of()).forGetter(SkyblockLevelMeta::disabledPotionEffects)
         ).apply(instance, SkyblockLevelMeta::new));
+    }
+
+    private record ProfileMeta(
+            String profileId,
+            String profileName,
+            String profileModeId,
+            long createdAtMillis,
+            ProfileInventorySnapshot inventorySnapshot
+    ) {
+        static final MapCodec<ProfileMeta> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Codec.STRING.optionalFieldOf("profile_id", "").forGetter(ProfileMeta::profileId),
+                Codec.STRING.optionalFieldOf("profile_name", "").forGetter(ProfileMeta::profileName),
+                Codec.STRING.optionalFieldOf("profile_mode", ProfileMode.CLASSIC.getId()).forGetter(ProfileMeta::profileModeId),
+                Codec.LONG.optionalFieldOf("created_at_millis", 0L).forGetter(ProfileMeta::createdAtMillis),
+                ProfileInventorySnapshot.CODEC.optionalFieldOf("inventory_snapshot", ProfileInventorySnapshot.empty())
+                        .forGetter(ProfileMeta::inventorySnapshot)
+        ).apply(instance, ProfileMeta::new));
     }
 
     public static final Codec<SkyblockProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -67,7 +85,10 @@ public final class SkyblockProfile {
                                             SlayerStorage.CODEC.optionalFieldOf("slayer_data", SlayerStorage.empty()),
                                             Codec.mapPair(
                                                     SackStorage.CODEC.optionalFieldOf("sacks", SackStorage.empty()),
-                                                    StashStorage.CODEC.optionalFieldOf("stash", StashStorage.empty())
+                                                    Codec.mapPair(
+                                                            StashStorage.CODEC.optionalFieldOf("stash", StashStorage.empty()),
+                                                            ProfileMeta.MAP_CODEC
+                                                    )
                                             )
                                     )
                             )
@@ -80,28 +101,43 @@ public final class SkyblockProfile {
                                     p.getSkyblockLevelMeta(),
                                     Pair.of(
                                             p.getSlayerStorage(),
-                                            Pair.of(p.getSackStorage(), p.getStashStorage())
+                                            Pair.of(
+                                                    p.getSackStorage(),
+                                                    Pair.of(p.getStashStorage(), p.getProfileMeta())
+                                            )
                                     )
                             )
                     )
             ))
     ).apply(instance, (combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
             equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
-            freeHexMode, hasJoinedSkyblock, lastIslandId, colFloorsAndMeta) -> new SkyblockProfile(
-            combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
-            equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
-            freeHexMode, hasJoinedSkyblock, lastIslandId,
-            colFloorsAndMeta.getFirst(),
-            colFloorsAndMeta.getSecond().getFirst(),
-            colFloorsAndMeta.getSecond().getSecond().getFirst().bonusXp(),
-            colFloorsAndMeta.getSecond().getSecond().getFirst().showLevelsInChat(),
-            colFloorsAndMeta.getSecond().getSecond().getFirst().selectedEmblem(),
-            colFloorsAndMeta.getSecond().getSecond().getFirst().godPotionTicks(),
-            colFloorsAndMeta.getSecond().getSecond().getSecond().getFirst(),
-            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getFirst(),
-            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getSecond(),
-            colFloorsAndMeta.getSecond().getSecond().getFirst().disabledPotionEffects()
-    )));
+            freeHexMode, hasJoinedSkyblock, lastIslandId, colFloorsAndMeta) -> {
+        var lvlMeta = colFloorsAndMeta.getSecond().getSecond().getFirst();
+        var slayerSacksStashProfile = colFloorsAndMeta.getSecond().getSecond().getSecond();
+        var sacksStashProfile = slayerSacksStashProfile.getSecond();
+        var stashAndProfileMeta = sacksStashProfile.getSecond();
+        var profileMeta = stashAndProfileMeta.getSecond();
+        return new SkyblockProfile(
+                combatXp, skillXp, slayerXp, purse, soulflow, petStorage, accessoryBag,
+                equipmentStorage, loadoutStorage, quiverStorage, sandboxMode, verboseCombat,
+                freeHexMode, hasJoinedSkyblock, lastIslandId,
+                colFloorsAndMeta.getFirst(),
+                colFloorsAndMeta.getSecond().getFirst(),
+                lvlMeta.bonusXp(),
+                lvlMeta.showLevelsInChat(),
+                lvlMeta.selectedEmblem(),
+                lvlMeta.godPotionTicks(),
+                slayerSacksStashProfile.getFirst(),
+                sacksStashProfile.getFirst(),
+                stashAndProfileMeta.getFirst(),
+                lvlMeta.disabledPotionEffects(),
+                profileMeta.profileId(),
+                profileMeta.profileName(),
+                ProfileMode.fromId(profileMeta.profileModeId()),
+                profileMeta.createdAtMillis(),
+                profileMeta.inventorySnapshot()
+        );
+    }));
 
     private double combatXp;
     private final EnumMap<SkillType, Double> skillXp;
@@ -128,6 +164,11 @@ public final class SkyblockProfile {
     private final StashStorage stashStorage;
     private long godPotionRemainingTicks;
     private final EnumSet<SkyblockPotionEffect> disabledPotionEffects;
+    private final String profileId;
+    private String profileName;
+    private ProfileMode profileMode;
+    private long createdAtMillis;
+    private ProfileInventorySnapshot inventorySnapshot;
     private transient long requirementVersion = 1L;
     private transient Runnable dirtyCallback;
 
@@ -443,6 +484,72 @@ public final class SkyblockProfile {
             StashStorage stashStorage,
             List<String> disabledPotionEffectIds
     ) {
+        this(
+                combatXp,
+                skillXp,
+                slayerXp,
+                purse,
+                soulflow,
+                petStorage,
+                accessoryBag,
+                equipmentStorage,
+                loadoutStorage,
+                quiverStorage,
+                sandboxMode,
+                verboseCombat,
+                freeHexMode,
+                hasJoinedSkyblock,
+                lastIslandId,
+                collectionStorage,
+                completedDungeonFloorCodes,
+                bonusSkyblockXp,
+                showSkyblockLevelsInChat,
+                selectedEmblem,
+                godPotionRemainingTicks,
+                slayerStorage,
+                sackStorage,
+                stashStorage,
+                disabledPotionEffectIds,
+                "",
+                "",
+                ProfileMode.CLASSIC,
+                0L,
+                ProfileInventorySnapshot.empty()
+        );
+    }
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SkillType, Double> skillXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
+            boolean sandboxMode,
+            boolean verboseCombat,
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId,
+            CollectionStorage collectionStorage,
+            List<String> completedDungeonFloorCodes,
+            int bonusSkyblockXp,
+            boolean showSkyblockLevelsInChat,
+            String selectedEmblem,
+            long godPotionRemainingTicks,
+            SlayerStorage slayerStorage,
+            SackStorage sackStorage,
+            StashStorage stashStorage,
+            List<String> disabledPotionEffectIds,
+            String profileId,
+            String profileName,
+            ProfileMode profileMode,
+            long createdAtMillis,
+            ProfileInventorySnapshot inventorySnapshot
+    ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
         if (skillXp != null) {
@@ -502,9 +609,20 @@ public final class SkyblockProfile {
                 }
             }
         }
+        this.profileId = (profileId == null || profileId.isBlank()) ? UUID.randomUUID().toString() : profileId;
+        this.profileName = profileName == null ? "" : profileName.trim();
+        this.profileMode = profileMode == null ? ProfileMode.CLASSIC : profileMode;
+        this.createdAtMillis = createdAtMillis > 0L ? createdAtMillis : System.currentTimeMillis();
+        this.inventorySnapshot = inventorySnapshot == null ? ProfileInventorySnapshot.empty() : inventorySnapshot;
     }
 
     public static SkyblockProfile createDefault() {
+        return createNew("", ProfileMode.CLASSIC, System.currentTimeMillis());
+    }
+
+    public static SkyblockProfile createNew(String profileName, ProfileMode mode, long createdAtMillis) {
+        ProfileMode resolvedMode = mode == null ? ProfileMode.CLASSIC : mode;
+        boolean classicDefaults = resolvedMode == ProfileMode.CLASSIC;
         return new SkyblockProfile(
                 0.0,
                 Map.of(),
@@ -516,13 +634,26 @@ public final class SkyblockProfile {
                 EquipmentStorage.empty(),
                 LoadoutStorage.empty(),
                 QuiverStorage.empty(),
-                true,
+                classicDefaults,
                 false,
-                true,
+                classicDefaults,
                 false,
                 IslandId.PRIVATE_ISLAND.getId(),
                 CollectionStorage.empty(),
-                List.of()
+                List.of(),
+                0,
+                true,
+                "none",
+                0L,
+                SlayerStorage.empty(),
+                SackStorage.empty(),
+                StashStorage.empty(),
+                List.of(),
+                UUID.randomUUID().toString(),
+                profileName == null ? "" : profileName.trim(),
+                resolvedMode,
+                createdAtMillis > 0L ? createdAtMillis : System.currentTimeMillis(),
+                ProfileInventorySnapshot.empty()
         );
     }
 
@@ -828,6 +959,72 @@ public final class SkyblockProfile {
                 godPotionRemainingTicks,
                 getDisabledPotionEffectIds()
         );
+    }
+
+    private ProfileMeta getProfileMeta() {
+        return new ProfileMeta(
+                profileId,
+                profileName,
+                profileMode.getId(),
+                createdAtMillis,
+                inventorySnapshot
+        );
+    }
+
+    public String getProfileId() {
+        return profileId;
+    }
+
+    public String getProfileName() {
+        return (profileName == null || profileName.isBlank()) ? "Apple" : profileName;
+    }
+
+    public boolean hasAssignedProfileName() {
+        return profileName != null && !profileName.isBlank();
+    }
+
+    public void setProfileName(String profileName) {
+        String normalized = profileName == null ? "" : profileName.trim();
+        if (!normalized.equals(this.profileName)) {
+            this.profileName = normalized;
+            markDirty();
+        }
+    }
+
+    public ProfileMode getProfileMode() {
+        return profileMode;
+    }
+
+    public void setProfileMode(ProfileMode profileMode) {
+        ProfileMode resolved = profileMode == null ? ProfileMode.CLASSIC : profileMode;
+        if (this.profileMode != resolved) {
+            this.profileMode = resolved;
+            markDirty();
+        }
+    }
+
+    public long getCreatedAtMillis() {
+        return createdAtMillis;
+    }
+
+    public void setCreatedAtMillis(long createdAtMillis) {
+        if (createdAtMillis > 0L && this.createdAtMillis != createdAtMillis) {
+            this.createdAtMillis = createdAtMillis;
+            markDirty();
+        }
+    }
+
+    public ProfileInventorySnapshot getInventorySnapshot() {
+        return inventorySnapshot;
+    }
+
+    public void setInventorySnapshot(ProfileInventorySnapshot inventorySnapshot) {
+        this.inventorySnapshot = inventorySnapshot == null ? ProfileInventorySnapshot.empty() : inventorySnapshot;
+        markDirty();
+    }
+
+    public String getFormattedDisplayName() {
+        return profileMode.formatDisplayPrefix() + getProfileName();
     }
 
     public int getBonusSkyblockXp() {

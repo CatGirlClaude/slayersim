@@ -14,6 +14,7 @@ import catgirlclaude.slayersim.commands.ItemCommands;
 import catgirlclaude.slayersim.commands.LoadoutCommands;
 import catgirlclaude.slayersim.commands.MobCommands;
 import catgirlclaude.slayersim.commands.NpcAndHexCommands;
+import catgirlclaude.slayersim.commands.ProfileCommands;
 import catgirlclaude.slayersim.commands.SlayerCommands;
 import catgirlclaude.slayersim.commands.StashCommands;
 import catgirlclaude.slayersim.crafting.RecipeRegistry;
@@ -116,6 +117,7 @@ public class Slayersim implements ModInitializer {
             CollectionAndCraftingCommands.register(dispatcher);
             SlayerCommands.register(dispatcher);
             StashCommands.register(dispatcher);
+            ProfileCommands.register(dispatcher);
         });
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
@@ -193,6 +195,9 @@ public class Slayersim implements ModInitializer {
             ServerSignInput.clear(player.getUUID());
             HexGui.returnStagedItem(player);
             KatGui.returnStagedPet(player);
+            if (SkyblockWorldScope.isActive()) {
+                ProfileManager.saveActiveInventorySnapshot(player);
+            }
             ShopSellSupport.clearPlayer(player.getUUID());
             PendingJoinQueue.cancel(player.getUUID());
             BreakableBlockManager.clearPlayer(player);

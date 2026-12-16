@@ -631,6 +631,22 @@ public final class SlayerQuestManager {
         }
     }
 
+    /**
+     * Fails any active boss on the outgoing profile before {@code activeSlot} changes.
+     */
+    public static void onProfileSwitch(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        clearRadiation(player.getUUID());
+        SlayerBossController boss = ACTIVE_BOSSES_BY_OWNER.remove(player.getUUID());
+        if (boss != null) {
+            ACTIVE_BOSSES_BY_ENTITY.remove(boss.getEntityId());
+            boss.despawn(player.level().getServer());
+            markQuestFailed(player, "You switched profiles!");
+        }
+    }
+
     public static void onPlayerDisconnect(ServerPlayer player) {
         if (player == null) {
             return;

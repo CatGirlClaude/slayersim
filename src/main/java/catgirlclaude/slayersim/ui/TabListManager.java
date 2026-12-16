@@ -409,7 +409,7 @@ public final class TabListManager {
                 .map(p -> p.petTypeId() + " (" + p.rarity() + ")")
                 .orElse("None");
         cells[slotIndex(2, 0)] = title("Account Info");
-        cells[slotIndex(2, 1)] = entry("Profile", "SkyBlock", ChatFormatting.YELLOW);
+        cells[slotIndex(2, 1)] = entry("Profile", profile.getFormattedDisplayName(), ChatFormatting.YELLOW);
         cells[slotIndex(2, 2)] = entry("Purse", String.format(Locale.ROOT, "%,.0f", profile.getPurse()), ChatFormatting.GOLD);
         cells[slotIndex(2, 3)] = entry("Bits", "0", ChatFormatting.AQUA);
         cells[slotIndex(2, 5)] = title("Skills");

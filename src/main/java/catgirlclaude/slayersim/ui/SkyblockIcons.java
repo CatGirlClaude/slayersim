@@ -93,6 +93,7 @@ public final class SkyblockIcons {
     public static final String FLAG = "\u2691";            // ⚑
     public static final String LIGHTNING = "\u26A1";       // ⚡
     public static final String CROWN = "\u265B";           // ♛
+    public static final String IRONMAN = "\u2672";         // ♲
     public static final String BIOHAZARD = Unicode.CRIT_CHANCE; // ☣
 
     public static final String COMBAT_SKILL = String.valueOf(Pua.SKILL_COMBAT);

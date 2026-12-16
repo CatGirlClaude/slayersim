@@ -1,5 +1,6 @@
 package catgirlclaude.slayersim.commands;
 
+import catgirlclaude.slayersim.data.PlayerProfiles;
 import catgirlclaude.slayersim.data.ProfileManager;
 import catgirlclaude.slayersim.data.SkyblockProfile;
 import catgirlclaude.slayersim.data.StashStorage;
@@ -61,6 +62,8 @@ public final class DevCommands {
                         .executes(ctx -> printStash(ctx.getSource())))
                 .then(Commands.literal("printregion")
                         .executes(ctx -> printRegion(ctx.getSource())))
+                .then(Commands.literal("printprofiles")
+                        .executes(ctx -> printProfiles(ctx.getSource())))
         );
     }
 
@@ -269,6 +272,38 @@ public final class DevCommands {
                     .withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(state.name())
                             .withStyle(state == RegionFlag.FlagState.ALLOW ? ChatFormatting.GREEN : ChatFormatting.RED)));
+        }
+        return 1;
+    }
+
+    private static int printProfiles(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerProfiles accounts = ProfileManager.getAccounts(player);
+        int activeSlot = accounts.getActiveSlot();
+        player.sendSystemMessage(Component.literal(String.format(
+                Locale.ROOT,
+                "=== /dev printprofiles (%d/%d, active=#%d) ===",
+                accounts.getProfileCount(), accounts.getMaxSlots(), activeSlot + 1
+        )).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        for (int i = 0; i < accounts.getMaxSlots(); i++) {
+            SkyblockProfile p = accounts.getProfileAt(i);
+            if (p == null) {
+                player.sendSystemMessage(Component.literal(" Slot #" + (i + 1) + ": <empty>")
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            } else {
+                boolean active = i == activeSlot;
+                player.sendSystemMessage(Component.literal(String.format(
+                        Locale.ROOT,
+                        " Slot #%d: %s (%s) | id=%s | snapshotItems=%d | purse=%.1f%s",
+                        i + 1,
+                        p.getFormattedDisplayName(),
+                        p.getProfileMode().getId(),
+                        p.getProfileId(),
+                        p.getInventorySnapshot().countNonEmptyItems(),
+                        p.getPurse(),
+                        active ? " [ACTIVE]" : ""
+                )).withStyle(active ? ChatFormatting.GREEN : ChatFormatting.AQUA));
+            }
         }
         return 1;
     }
