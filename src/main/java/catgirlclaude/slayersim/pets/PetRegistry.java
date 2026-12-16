@@ -446,16 +446,18 @@ public final class PetRegistry {
                         .build(),
                 List.of(
                         (r, lvl) -> perk("Flamboyant",
-                                MenuIcons.line(MenuIcons.text("Adds ", ChatFormatting.GRAY), MenuIcons.text(fmt(0.2 * lvl) + "%", ChatFormatting.GREEN), MenuIcons.text(" value to intimidation", ChatFormatting.GRAY)),
-                                MenuIcons.plain("accessories.", ChatFormatting.GRAY)),
+                                MenuIcons.line(MenuIcons.text("Adds ", ChatFormatting.GRAY), MenuIcons.text(fmt(0.2 * lvl), ChatFormatting.GREEN), MenuIcons.text(" levels to intimidation", ChatFormatting.GRAY)),
+                                MenuIcons.plain("accessories", ChatFormatting.GRAY)),
                         (r, lvl) -> perk("Repeat",
-                                MenuIcons.line(MenuIcons.text("Boosts potion duration by ", ChatFormatting.GRAY), MenuIcons.text(fmt(5.0 + 0.35 * lvl) + "%", ChatFormatting.GREEN), MenuIcons.text(".", ChatFormatting.GRAY))),
+                                MenuIcons.line(MenuIcons.text("Boosts potions duration by ", ChatFormatting.GRAY), MenuIcons.text(fmt(5.0 + 0.35 * lvl) + "%", ChatFormatting.GREEN), MenuIcons.text(".", ChatFormatting.GRAY))),
                         (r, lvl) -> r.ordinal() < Rarity.LEGENDARY.ordinal() ? List.of() : perk("Bird Discourse",
                                 MenuIcons.line(MenuIcons.text("Gives ", ChatFormatting.GRAY), MenuIcons.text("+" + fmt(5.0 + 0.25 * lvl) + SkyblockIcons.STRENGTH + " Strength", ChatFormatting.RED), MenuIcons.text(" to players", ChatFormatting.GRAY)),
-                                MenuIcons.line(MenuIcons.text("within ", ChatFormatting.GRAY), MenuIcons.text("20", ChatFormatting.GREEN), MenuIcons.text(" blocks.", ChatFormatting.GRAY))),
+                                MenuIcons.line(MenuIcons.text("within ", ChatFormatting.GRAY), MenuIcons.text("20", ChatFormatting.GREEN), MenuIcons.text(" blocks", ChatFormatting.GRAY)),
+                                MenuIcons.plain("Doesn't stack", ChatFormatting.DARK_GRAY)),
                         (r, lvl) -> r.ordinal() < Rarity.LEGENDARY.ordinal() ? List.of() : perk("Parrot Feather Infusion",
-                                MenuIcons.line(MenuIcons.text("When summoned or in your Pets menu,", ChatFormatting.GRAY)),
-                                MenuIcons.line(MenuIcons.text("boosts ", ChatFormatting.GRAY), MenuIcons.text("God Potion", ChatFormatting.RED), MenuIcons.text(" duration by ", ChatFormatting.GRAY), MenuIcons.text(fmt(0.2 * lvl) + "%", ChatFormatting.GREEN), MenuIcons.text(".", ChatFormatting.GRAY)))
+                                MenuIcons.plain("When summoned or in your Pets menu,", ChatFormatting.GRAY),
+                                MenuIcons.line(MenuIcons.text("boost the duration of consumed ", ChatFormatting.GRAY), MenuIcons.text("God", ChatFormatting.RED)),
+                                MenuIcons.line(MenuIcons.text("Potions ", ChatFormatting.RED), MenuIcons.text("and ", ChatFormatting.GRAY), MenuIcons.text("Mixins ", ChatFormatting.RED), MenuIcons.text("by ", ChatFormatting.GRAY), MenuIcons.text(fmt(0.2 * lvl) + "%", ChatFormatting.GREEN), MenuIcons.text(".", ChatFormatting.GRAY)))
                 )
         ));
     }

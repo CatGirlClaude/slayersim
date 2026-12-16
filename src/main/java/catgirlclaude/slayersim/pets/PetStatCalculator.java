@@ -267,6 +267,35 @@ public final class PetStatCalculator {
         return 1.0 + 0.002 * highestLevel;
     }
 
+    /**
+     * Returns the regular potion duration multiplier from the Parrot Pet's {@code Repeat} perk
+     * ({@code 1.0 + (5.0 + 0.35 * level) / 100.0} when an Epic+ Parrot is the active pet).
+     */
+    public static double getPotionDurationMultiplier(SkyblockProfile profile) {
+        if (profile == null) {
+            return 1.0;
+        }
+        Optional<PetStorage.PetRecord> activeOpt = profile.getPetStorage().getActivePet();
+        if (activeOpt.isEmpty()) {
+            return 1.0;
+        }
+        PetStorage.PetRecord active = activeOpt.get();
+        if (!"PARROT".equalsIgnoreCase(active.petTypeId())) {
+            return 1.0;
+        }
+        PetType parrotType = PetRegistry.get("PARROT");
+        if (parrotType == null) {
+            return 1.0;
+        }
+        Rarity effRarity = computeEffectiveRarity(active);
+        if (effRarity.ordinal() < Rarity.EPIC.ordinal()) {
+            return 1.0;
+        }
+        Rarity baseRarity = Optional.ofNullable(Rarity.fromName(active.rarity())).orElse(parrotType.lowestRarity());
+        int level = PetLeveling.getLevelForXp(parrotType, baseRarity, active.xp());
+        return 1.0 + (5.0 + 0.35 * level) / 100.0;
+    }
+
     private static double estimateFlatMagicFind(StatPipeline.Accumulator acc) {
         double flat = 0.0;
         for (StatModifier mod : acc.getModifiers()) {

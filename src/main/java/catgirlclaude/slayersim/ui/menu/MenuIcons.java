@@ -19,6 +19,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -28,6 +29,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -142,6 +144,13 @@ public final class MenuIcons {
             stack.set(DataComponents.MAX_STACK_SIZE, 99);
         }
         stack.setCount(clamped);
+        return stack;
+    }
+
+    public static ItemStack coloredPotion(int rgbColor, Component customName, List<Component> lore, boolean glint) {
+        ItemStack stack = button(Items.POTION, 1, customName, lore, glint);
+        stack.set(DataComponents.POTION_CONTENTS,
+                new PotionContents(Optional.empty(), Optional.of(rgbColor), List.of(), Optional.empty()));
         return stack;
     }
 

@@ -10,6 +10,7 @@ import catgirlclaude.slayersim.pets.PetItemRegistry;
 import catgirlclaude.slayersim.pets.PetItemType;
 import catgirlclaude.slayersim.pets.PetRegistry;
 import catgirlclaude.slayersim.pets.PetType;
+import catgirlclaude.slayersim.stats.SkyblockPotionEffect;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatModifier;
@@ -1335,6 +1336,12 @@ public final class StatsBreakdownGui {
                         return MenuIcons.texturedHead(pit.skullTextureHash(), title, lore, pit.glint());
                     }
                     return MenuIcons.button(pit.vanillaItem(), title, lore, pit.glint());
+                }
+            }
+            if (itemId.startsWith("POTION:")) {
+                SkyblockPotionEffect pe = SkyblockPotionEffect.fromId(itemId.substring("POTION:".length()));
+                if (pe != null) {
+                    return MenuIcons.coloredPotion(pe.getPotionColorRgb(), title, lore, false);
                 }
             }
             SkyblockItem sbItem = ItemRegistry.get(itemId);

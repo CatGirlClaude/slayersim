@@ -71,6 +71,14 @@ public interface SkyblockItem {
         return List.of();
     }
 
+    default List<Component> getExtraLore(ItemData data, SkyblockProfile profile) {
+        return getExtraLore(data);
+    }
+
+    default boolean hasProfileDependentLore() {
+        return false;
+    }
+
     default List<Component> getRequirementLore(ItemData data) {
         return List.of();
     }

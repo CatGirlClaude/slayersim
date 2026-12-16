@@ -203,7 +203,10 @@ public final class EquipmentGui {
                 "Active Effects",
                 ChatFormatting.GREEN,
                 effectLore
-        ));
+        ), (p, s, a) -> {
+            MenuIcons.playClickSound(p);
+            ActiveEffectsGui.open(p, 0, true);
+        });
 
         gui.setSlot(51, MenuIcons.button(
                 Items.DIAMOND,

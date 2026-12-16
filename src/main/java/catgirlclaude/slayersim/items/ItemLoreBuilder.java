@@ -2,6 +2,7 @@ package catgirlclaude.slayersim.items;
 
 import catgirlclaude.slayersim.data.EquipmentStorage;
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.pets.PetStatCalculator;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.ui.SkyblockIcons;
@@ -296,7 +297,7 @@ public final class ItemLoreBuilder {
         }
 
         // Extra lore
-        List<Component> extra = item.getExtraLore(data);
+        List<Component> extra = item.getExtraLore(data, profile);
         if (!extra.isEmpty()) {
             lines.addAll(extra);
             appendBlankLine(lines);
@@ -438,7 +439,8 @@ public final class ItemLoreBuilder {
             List<Component> existingLines,
             SkyblockProfile profile
     ) {
-        if (def == null || profile == null || def.getRequirements().isEmpty()) {
+        if (def == null || profile == null
+                || (def.getRequirements().isEmpty() && !def.item().hasProfileDependentLore())) {
             return null;
         }
         List<Component> expected = buildLoreLines(def, profile);
@@ -496,20 +498,25 @@ public final class ItemLoreBuilder {
             return;
         }
         syncPlayerItems(player, profile);
-        LAST_SYNCED_REQ_VERSION.put(player.getUUID(), profile.getRequirementVersion());
+        LAST_SYNCED_REQ_VERSION.put(player.getUUID(), computeLoreSyncFingerprint(profile));
     }
 
     public static void syncIfProgressionChanged(ServerPlayer player, SkyblockProfile profile) {
         if (player == null || profile == null) {
             return;
         }
-        long currentVersion = profile.getRequirementVersion();
+        long currentVersion = computeLoreSyncFingerprint(profile);
         Long lastSynced = LAST_SYNCED_REQ_VERSION.get(player.getUUID());
         if (lastSynced != null && lastSynced == currentVersion) {
             return;
         }
         syncPlayerItems(player, profile);
         LAST_SYNCED_REQ_VERSION.put(player.getUUID(), currentVersion);
+    }
+
+    private static long computeLoreSyncFingerprint(SkyblockProfile profile) {
+        long parrotBits = Double.doubleToLongBits(PetStatCalculator.getGodPotionParrotMultiplier(profile));
+        return profile.getRequirementVersion() * 31L + parrotBits;
     }
 
     public static void clearPlayer(UUID playerId) {

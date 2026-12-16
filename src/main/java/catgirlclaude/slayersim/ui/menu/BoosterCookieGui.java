@@ -192,7 +192,17 @@ public final class BoosterCookieGui {
                         Component.empty(),
                         MenuIcons.plain("Click to open!", ChatFormatting.YELLOW)
                 )
-        ), (p, slot, action) -> notifyComingSoon(p, "Toggle Potion Effects"));
+        ), (p, slot, action) -> {
+            SkyblockProfile latest = ProfileManager.getProfile(p);
+            if (!latest.isSandboxMode()) {
+                MenuIcons.playErrorSound(p);
+                p.sendSystemMessage(MenuIcons.plain(
+                        "You need an active Booster Cookie to toggle potion effects!", ChatFormatting.RED));
+                return;
+            }
+            MenuIcons.playClickSound(p);
+            TogglePotionEffectsGui.open(p, 0, TogglePotionEffectsGui.ReturnTarget.BOOSTER_COOKIE, fromSkyblockMenu);
+        });
 
         gui.setSlot(SLOT_AUCTION_HOUSE, MenuIcons.button(
                 Items.GOLDEN_HORSE_ARMOR,

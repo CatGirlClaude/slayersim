@@ -18,6 +18,7 @@ import catgirlclaude.slayersim.slayer.SlayerBossController;
 import catgirlclaude.slayersim.slayer.SlayerQuestManager;
 import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
+import catgirlclaude.slayersim.stats.SkyblockPotionEffect;
 import catgirlclaude.slayersim.stats.Stat;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -525,7 +526,8 @@ public final class DamageEngine {
                 : stats;
 
         double additiveBonus = CombatXpManager.getCombatDamageBonusPercent(combatLevel)
-                + PetCombatHooks.getAdditiveDamageBonus(shooter, target, profile);
+                + PetCombatHooks.getAdditiveDamageBonus(shooter, target, profile)
+                + PlayerBuffManager.getBowDamageBonusPercent(profile);
         double multiplicative = Math.max(0.0, damageScale);
         if (bowDef != null && bowUsable) {
             ItemData data = bowDef.data();
@@ -763,10 +765,15 @@ public final class DamageEngine {
         PlayerVitals.State vitals = PlayerVitals.getOrCreate(target, stats);
 
         if (source.is(DamageTypeTags.IS_FIRE)
-                && (target.hasEffect(MobEffects.FIRE_RESISTANCE) || profile.hasGodPotionActive())) {
+                && (target.hasEffect(MobEffects.FIRE_RESISTANCE)
+                        || PlayerBuffManager.hasActiveEffect(profile, SkyblockPotionEffect.FIRE_RESISTANCE))) {
             if (target.isOnFire()) {
                 target.clearFire();
             }
+            return false;
+        }
+        if (source.is(DamageTypes.DROWN)
+                && PlayerBuffManager.hasActiveEffect(profile, SkyblockPotionEffect.WATER_BREATHING)) {
             return false;
         }
 
@@ -885,6 +892,14 @@ public final class DamageEngine {
         }
         StatBlock stats = StatPipeline.getStats(target);
         SkyblockProfile targetProfile = ProfileManager.getProfile(target);
+        if (attacker != null && !isTrueDamage) {
+            double dodgeChance = PlayerBuffManager.computeDodgeChance(targetProfile);
+            if (dodgeChance > 0.0 && ThreadLocalRandom.current().nextDouble() < dodgeChance) {
+                level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                        SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.35f, 1.6f);
+                return false;
+            }
+        }
         double clampedRaw = Math.max(0.0, rawDamage)
                 * PetCombatHooks.getIncomingDamageMultiplier(target, attacker, targetProfile);
         double defenseStat = isTrueDamage ? stats.get(Stat.TRUE_DEFENSE) : stats.get(Stat.DEFENSE);

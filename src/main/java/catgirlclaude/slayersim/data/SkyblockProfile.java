@@ -5,6 +5,7 @@ import catgirlclaude.slayersim.collection.CollectionRegistry;
 import catgirlclaude.slayersim.items.DungeonFloor;
 import catgirlclaude.slayersim.slayer.SlayerType;
 import catgirlclaude.slayersim.stats.SkillType;
+import catgirlclaude.slayersim.stats.SkyblockPotionEffect;
 import catgirlclaude.slayersim.world.IslandId;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
@@ -24,12 +25,19 @@ import java.util.Set;
  */
 public final class SkyblockProfile {
 
-    private record SkyblockLevelMeta(int bonusXp, boolean showLevelsInChat, String selectedEmblem, long godPotionTicks) {
+    private record SkyblockLevelMeta(
+            int bonusXp,
+            boolean showLevelsInChat,
+            String selectedEmblem,
+            long godPotionTicks,
+            List<String> disabledPotionEffects
+    ) {
         static final MapCodec<SkyblockLevelMeta> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.INT.optionalFieldOf("bonus_skyblock_xp", 0).forGetter(SkyblockLevelMeta::bonusXp),
                 Codec.BOOL.optionalFieldOf("show_sb_level_in_chat", true).forGetter(SkyblockLevelMeta::showLevelsInChat),
                 Codec.STRING.optionalFieldOf("selected_emblem", "none").forGetter(SkyblockLevelMeta::selectedEmblem),
-                Codec.LONG.optionalFieldOf("god_potion_ticks", 0L).forGetter(SkyblockLevelMeta::godPotionTicks)
+                Codec.LONG.optionalFieldOf("god_potion_ticks", 0L).forGetter(SkyblockLevelMeta::godPotionTicks),
+                Codec.STRING.listOf().optionalFieldOf("disabled_potion_effects", List.of()).forGetter(SkyblockLevelMeta::disabledPotionEffects)
         ).apply(instance, SkyblockLevelMeta::new));
     }
 
@@ -91,7 +99,8 @@ public final class SkyblockProfile {
             colFloorsAndMeta.getSecond().getSecond().getFirst().godPotionTicks(),
             colFloorsAndMeta.getSecond().getSecond().getSecond().getFirst(),
             colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getFirst(),
-            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getSecond()
+            colFloorsAndMeta.getSecond().getSecond().getSecond().getSecond().getSecond(),
+            colFloorsAndMeta.getSecond().getSecond().getFirst().disabledPotionEffects()
     )));
 
     private double combatXp;
@@ -118,6 +127,7 @@ public final class SkyblockProfile {
     private final SackStorage sackStorage;
     private final StashStorage stashStorage;
     private long godPotionRemainingTicks;
+    private final EnumSet<SkyblockPotionEffect> disabledPotionEffects;
     private transient long requirementVersion = 1L;
     private transient Runnable dirtyCallback;
 
@@ -377,6 +387,62 @@ public final class SkyblockProfile {
             SackStorage sackStorage,
             StashStorage stashStorage
     ) {
+        this(
+                combatXp,
+                skillXp,
+                slayerXp,
+                purse,
+                soulflow,
+                petStorage,
+                accessoryBag,
+                equipmentStorage,
+                loadoutStorage,
+                quiverStorage,
+                sandboxMode,
+                verboseCombat,
+                freeHexMode,
+                hasJoinedSkyblock,
+                lastIslandId,
+                collectionStorage,
+                completedDungeonFloorCodes,
+                bonusSkyblockXp,
+                showSkyblockLevelsInChat,
+                selectedEmblem,
+                godPotionRemainingTicks,
+                slayerStorage,
+                sackStorage,
+                stashStorage,
+                List.of()
+        );
+    }
+
+    public SkyblockProfile(
+            double combatXp,
+            Map<SkillType, Double> skillXp,
+            Map<SlayerType, Long> slayerXp,
+            double purse,
+            int soulflow,
+            PetStorage petStorage,
+            AccessoryBag accessoryBag,
+            EquipmentStorage equipmentStorage,
+            LoadoutStorage loadoutStorage,
+            QuiverStorage quiverStorage,
+            boolean sandboxMode,
+            boolean verboseCombat,
+            boolean freeHexMode,
+            boolean hasJoinedSkyblock,
+            String lastIslandId,
+            CollectionStorage collectionStorage,
+            List<String> completedDungeonFloorCodes,
+            int bonusSkyblockXp,
+            boolean showSkyblockLevelsInChat,
+            String selectedEmblem,
+            long godPotionRemainingTicks,
+            SlayerStorage slayerStorage,
+            SackStorage sackStorage,
+            StashStorage stashStorage,
+            List<String> disabledPotionEffectIds
+    ) {
         this.combatXp = Math.max(0.0, combatXp);
         this.skillXp = new EnumMap<>(SkillType.class);
         if (skillXp != null) {
@@ -427,6 +493,15 @@ public final class SkyblockProfile {
         this.slayerStorage = slayerStorage == null ? SlayerStorage.empty() : slayerStorage;
         this.sackStorage = sackStorage == null ? SackStorage.empty() : sackStorage;
         this.stashStorage = stashStorage == null ? StashStorage.empty() : stashStorage;
+        this.disabledPotionEffects = EnumSet.noneOf(SkyblockPotionEffect.class);
+        if (disabledPotionEffectIds != null) {
+            for (String effectId : disabledPotionEffectIds) {
+                SkyblockPotionEffect parsed = SkyblockPotionEffect.fromId(effectId);
+                if (parsed != null) {
+                    this.disabledPotionEffects.add(parsed);
+                }
+            }
+        }
     }
 
     public static SkyblockProfile createDefault() {
@@ -746,7 +821,13 @@ public final class SkyblockProfile {
     }
 
     private SkyblockLevelMeta getSkyblockLevelMeta() {
-        return new SkyblockLevelMeta(bonusSkyblockXp, showSkyblockLevelsInChat, selectedEmblem, godPotionRemainingTicks);
+        return new SkyblockLevelMeta(
+                bonusSkyblockXp,
+                showSkyblockLevelsInChat,
+                selectedEmblem,
+                godPotionRemainingTicks,
+                getDisabledPotionEffectIds()
+        );
     }
 
     public int getBonusSkyblockXp() {
@@ -832,5 +913,70 @@ public final class SkyblockProfile {
             markDirty();
         }
         return this.godPotionRemainingTicks == 0L;
+    }
+
+    public boolean isPotionEffectDisabled(SkyblockPotionEffect effect) {
+        return effect != null && disabledPotionEffects.contains(effect);
+    }
+
+    public boolean isPotionEffectEnabled(SkyblockPotionEffect effect) {
+        return effect != null && !disabledPotionEffects.contains(effect);
+    }
+
+    public boolean togglePotionEffect(SkyblockPotionEffect effect) {
+        if (effect == null) {
+            return false;
+        }
+        boolean enabled;
+        if (disabledPotionEffects.contains(effect)) {
+            disabledPotionEffects.remove(effect);
+            enabled = true;
+        } else {
+            disabledPotionEffects.add(effect);
+            enabled = false;
+        }
+        markDirty();
+        return enabled;
+    }
+
+    public void setPotionEffectDisabled(SkyblockPotionEffect effect, boolean disabled) {
+        if (effect == null) {
+            return;
+        }
+        boolean changed = disabled
+                ? disabledPotionEffects.add(effect)
+                : disabledPotionEffects.remove(effect);
+        if (changed) {
+            markDirty();
+        }
+    }
+
+    public void setAllPotionEffectsDisabled(boolean disabled) {
+        boolean changed;
+        if (disabled) {
+            changed = disabledPotionEffects.addAll(List.of(SkyblockPotionEffect.values()));
+        } else {
+            changed = !disabledPotionEffects.isEmpty();
+            disabledPotionEffects.clear();
+        }
+        if (changed) {
+            markDirty();
+        }
+    }
+
+    public List<String> getDisabledPotionEffectIds() {
+        if (disabledPotionEffects.isEmpty()) {
+            return List.of();
+        }
+        List<String> ids = new ArrayList<>(disabledPotionEffects.size());
+        for (SkyblockPotionEffect effect : disabledPotionEffects) {
+            ids.add(effect.getId());
+        }
+        Collections.sort(ids);
+        return List.copyOf(ids);
+    }
+
+    public int getDisabledPotionEffectCount() {
+        return disabledPotionEffects.size();
     }
 }

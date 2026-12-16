@@ -1,8 +1,15 @@
 package catgirlclaude.slayersim.stats;
 
 import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.ui.menu.MenuIcons;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,12 +22,26 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tracks temporary stat buffs (e.g., Soulcry Ferocity) and heal-over-time effects
- * (e.g., Wand of Atonement) per player.
+ * Tracks temporary stat buffs (e.g., Soulcry Ferocity), heal-over-time effects
+ * (e.g., Wand of Atonement), and individual God Potion effects ({@link SkyblockPotionEffect})
+ * per player, including Booster Cookie per-effect toggles and vanilla status effect sync.
  */
 public final class PlayerBuffManager {
 
-    public record ActiveEffect(String id, String displayName, long remainingTicks) {
+    private static final int VANILLA_EFFECT_REFRESH_TICKS = 300;
+
+    public record ActiveEffect(
+            String id,
+            String displayName,
+            long remainingTicks,
+            SkyblockPotionEffect potionEffect,
+            boolean enabled,
+            ChatFormatting nameColor,
+            List<Component> descriptionLines
+    ) {
+        public ActiveEffect(String id, String displayName, long remainingTicks) {
+            this(id, displayName, remainingTicks, null, true, ChatFormatting.LIGHT_PURPLE, List.of());
+        }
     }
 
     private record StatBuff(
@@ -73,29 +94,26 @@ public final class PlayerBuffManager {
     }
 
     /**
-     * Applies flat stat bonuses granted by an active God Potion ({@code GOD_POTION_2}).
+     * Applies flat stat bonuses granted by each enabled {@link SkyblockPotionEffect}
+     * while the player has an active God Potion ({@code GOD_POTION_2}).
      */
     public static void contributeGodPotionStats(SkyblockProfile profile, StatPipeline.Accumulator acc) {
         if (profile == null || acc == null || !profile.hasGodPotionActive()) {
             return;
         }
-        String src = "God Potion";
         StatModifierCategory cat = StatModifierCategory.POTION_EFFECT;
-        acc.addFlat(Stat.HEALTH, 100.0, src, cat);
-        acc.addFlat(Stat.DEFENSE, 66.0, src, cat);
-        acc.addFlat(Stat.TRUE_DEFENSE, 20.0, src, cat);
-        acc.addFlat(Stat.STRENGTH, 95.0, src, cat);
-        acc.addFlat(Stat.CRIT_CHANCE, 25.0, src, cat);
-        acc.addFlat(Stat.CRIT_DAMAGE, 80.0, src, cat);
-        acc.addFlat(Stat.FEROCITY, 2.0, src, cat);
-        acc.addFlat(Stat.INTELLIGENCE, 100.0, src, cat);
-        acc.addFlat(Stat.SPEED, 220.0, src, cat);
-        acc.addFlat(Stat.MAGIC_FIND, 88.0, src, cat);
-        acc.addFlat(Stat.PET_GROWTH, 20.0, src, cat);
-        acc.addFlat(Stat.HEALTH_REGEN, 50.0, src, cat);
-        acc.addFlat(Stat.MINING_SPEED, 200.0, src, cat);
-        acc.addFlat(Stat.MINING_FORTUNE, 25.0, src, cat);
-        acc.addFlat(Stat.COMBAT_WISDOM, 20.0, src, cat);
+        for (SkyblockPotionEffect effect : SkyblockPotionEffect.values()) {
+            if (!profile.isPotionEffectEnabled(effect)) {
+                continue;
+            }
+            StatBlock bonuses = effect.getStatBonuses();
+            for (Stat stat : Stat.values()) {
+                double val = bonuses.get(stat);
+                if (Math.abs(val) > 1e-6) {
+                    acc.addFlat(stat, val, effect.getStatsBreakdownLabel(), cat, effect.getStatsBreakdownTag());
+                }
+            }
+        }
     }
 
     public static void contributeToStats(UUID playerId, long currentTick, StatPipeline.Accumulator acc) {
@@ -153,9 +171,94 @@ public final class PlayerBuffManager {
         }
     }
 
+    public static boolean hasActiveEffect(SkyblockProfile profile, SkyblockPotionEffect effect) {
+        return profile != null && effect != null && profile.hasGodPotionActive() && profile.isPotionEffectEnabled(effect);
+    }
+
+    public static double getBowDamageBonusPercent(SkyblockProfile profile) {
+        return hasActiveEffect(profile, SkyblockPotionEffect.ARCHERY) ? 80.0 : 0.0;
+    }
+
+    public static double getBonusManaRegenPerSecond(SkyblockProfile profile) {
+        return hasActiveEffect(profile, SkyblockPotionEffect.MANA) ? 9.6 : 0.0;
+    }
+
+    public static double computeDodgeChance(SkyblockProfile profile) {
+        double missMultiplier = 1.0;
+        if (hasActiveEffect(profile, SkyblockPotionEffect.DODGE)) {
+            missMultiplier *= 0.6;
+        }
+        if (hasActiveEffect(profile, SkyblockPotionEffect.AGILITY)) {
+            missMultiplier *= 0.6;
+        }
+        return 1.0 - missMultiplier;
+    }
+
+    public static double getConsumeAbsorptionAmount(SkyblockProfile profile) {
+        if (profile == null) {
+            return 0.0;
+        }
+        if (profile.isPotionEffectEnabled(SkyblockPotionEffect.ABSORPTION)
+                || profile.isPotionEffectEnabled(SkyblockPotionEffect.ADRENALINE)) {
+            return 375.0;
+        }
+        return 0.0;
+    }
+
+    /**
+     * Returns the vanilla {@link MobEffects#JUMP_BOOST} amplifier to apply:
+     * {@code 3} (Jump Boost IV) when {@link SkyblockPotionEffect#JUMP_BOOST} is active &amp; enabled,
+     * {@code 2} (Jump Boost III) when only {@link SkyblockPotionEffect#RABBIT} is active &amp; enabled,
+     * or {@code -1} when neither is active/enabled.
+     */
+    public static int computeTargetJumpBoostAmplifier(SkyblockProfile profile) {
+        if (hasActiveEffect(profile, SkyblockPotionEffect.JUMP_BOOST)) {
+            return 3;
+        }
+        if (hasActiveEffect(profile, SkyblockPotionEffect.RABBIT)) {
+            return 2;
+        }
+        return -1;
+    }
+
+    public static void syncVanillaEffects(ServerPlayer player, SkyblockProfile profile) {
+        if (player == null) {
+            return;
+        }
+        syncSingleVanillaEffect(player, MobEffects.JUMP_BOOST, computeTargetJumpBoostAmplifier(profile));
+        syncSingleVanillaEffect(player, MobEffects.HASTE,
+                hasActiveEffect(profile, SkyblockPotionEffect.HASTE) ? 3 : -1);
+        syncSingleVanillaEffect(player, MobEffects.FIRE_RESISTANCE,
+                hasActiveEffect(profile, SkyblockPotionEffect.FIRE_RESISTANCE) ? 0 : -1);
+        syncSingleVanillaEffect(player, MobEffects.NIGHT_VISION,
+                hasActiveEffect(profile, SkyblockPotionEffect.NIGHT_VISION) ? 0 : -1);
+        syncSingleVanillaEffect(player, MobEffects.WATER_BREATHING,
+                hasActiveEffect(profile, SkyblockPotionEffect.WATER_BREATHING) ? 0 : -1);
+    }
+
+    private static void syncSingleVanillaEffect(ServerPlayer player, Holder<MobEffect> effect, int targetAmplifier) {
+        MobEffectInstance existing = player.getEffect(effect);
+        if (targetAmplifier < 0) {
+            if (existing != null) {
+                player.removeEffect(effect);
+            }
+            return;
+        }
+        // Vanilla addEffect ignores a lower amplifier if a higher amplifier is still active;
+        // remove first whenever the amplifier changes (e.g., Jump Boost IV -> Rabbit VI).
+        if (existing != null && existing.getAmplifier() != targetAmplifier) {
+            player.removeEffect(effect);
+        }
+        player.addEffect(new MobEffectInstance(effect, VANILLA_EFFECT_REFRESH_TICKS, targetAmplifier, true, false, false));
+    }
+
     public static String formatDisplayName(String buffId) {
         if (buffId == null || buffId.isBlank()) {
             return "Unknown Effect";
+        }
+        SkyblockPotionEffect potion = SkyblockPotionEffect.fromId(buffId);
+        if (potion != null) {
+            return potion.getDisplayName();
         }
         return switch (buffId) {
             case "soulcry_ferocity" -> "Soulcry";
@@ -190,22 +293,22 @@ public final class PlayerBuffManager {
     }
 
     /**
-     * Returns all unexpired active effects for {@code playerId} (including persistent profile effects
-     * such as God Potion when {@code profile != null}), sorted by remaining ticks descending
-     * and then display name ascending.
+     * Returns all unexpired active effects for {@code playerId} (including each individual
+     * {@link SkyblockPotionEffect} when God Potion is active on {@code profile}), sorted by
+     * remaining ticks descending and then display name ascending.
      */
     public static List<ActiveEffect> getActiveEffects(UUID playerId, long currentTick, SkyblockProfile profile) {
         if (playerId == null && (profile == null || !profile.hasGodPotionActive())) {
             return List.of();
         }
-        Map<String, Long> remainingById = new LinkedHashMap<>();
+        Map<String, Long> tempRemainingById = new LinkedHashMap<>();
         if (playerId != null) {
             List<StatBuff> statBuffs = STAT_BUFFS.get(playerId);
             if (statBuffs != null) {
                 for (StatBuff buff : statBuffs) {
                     if (currentTick < buff.expiresAtTick()) {
                         long remaining = buff.expiresAtTick() - currentTick;
-                        remainingById.merge(buff.buffId(), remaining, Math::max);
+                        tempRemainingById.merge(buff.buffId(), remaining, Math::max);
                     }
                 }
             }
@@ -214,25 +317,60 @@ public final class PlayerBuffManager {
                 for (HealOverTimeBuff hot : hotBuffs) {
                     if (currentTick < hot.expiresAtTick()) {
                         long remaining = hot.expiresAtTick() - currentTick;
-                        remainingById.merge(hot.buffId(), remaining, Math::max);
+                        tempRemainingById.merge(hot.buffId(), remaining, Math::max);
                     }
                 }
             }
         }
-        if (profile != null && profile.hasGodPotionActive()) {
-            remainingById.put("god_potion", profile.getGodPotionRemainingTicks());
-        }
-        if (remainingById.isEmpty()) {
-            return List.of();
-        }
-        List<ActiveEffect> effects = new ArrayList<>(remainingById.size());
-        for (Map.Entry<String, Long> entry : remainingById.entrySet()) {
+
+        List<ActiveEffect> effects = new ArrayList<>();
+        for (Map.Entry<String, Long> entry : tempRemainingById.entrySet()) {
             String id = entry.getKey();
-            effects.add(new ActiveEffect(id, formatDisplayName(id), entry.getValue()));
+            effects.add(new ActiveEffect(
+                    id,
+                    formatDisplayName(id),
+                    entry.getValue(),
+                    null,
+                    true,
+                    ChatFormatting.LIGHT_PURPLE,
+                    temporaryDescriptionLines(id)
+            ));
+        }
+
+        if (profile != null && profile.hasGodPotionActive()) {
+            long godTicks = profile.getGodPotionRemainingTicks();
+            for (SkyblockPotionEffect pe : SkyblockPotionEffect.values()) {
+                effects.add(new ActiveEffect(
+                        pe.getId(),
+                        pe.getDisplayName(),
+                        godTicks,
+                        pe,
+                        profile.isPotionEffectEnabled(pe),
+                        pe.getNameColor(),
+                        pe.getDescriptionLines()
+                ));
+            }
+        }
+
+        if (effects.isEmpty()) {
+            return List.of();
         }
         effects.sort(Comparator.comparingLong(ActiveEffect::remainingTicks).reversed()
                 .thenComparing(ActiveEffect::displayName));
         return List.copyOf(effects);
+    }
+
+    private static List<Component> temporaryDescriptionLines(String buffId) {
+        return switch (buffId) {
+            case "soulcry_ferocity" -> List.of(
+                    MenuIcons.plain("Active item ability buff from", ChatFormatting.GRAY),
+                    MenuIcons.plain("Voidedge / Vorpal / Atomsplit Katana.", ChatFormatting.GRAY)
+            );
+            case "wand_heal" -> List.of(
+                    MenuIcons.plain("Restores Health every second.", ChatFormatting.GRAY)
+            );
+            default -> List.of();
+        };
     }
 
     public static void clearPlayer(UUID playerId) {

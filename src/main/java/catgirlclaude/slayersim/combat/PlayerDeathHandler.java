@@ -1,5 +1,8 @@
 package catgirlclaude.slayersim.combat;
 
+import catgirlclaude.slayersim.data.ProfileManager;
+import catgirlclaude.slayersim.data.SkyblockProfile;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
 import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -67,6 +70,18 @@ public final class PlayerDeathHandler {
         player.removeAllEffects();
         player.resetFallDistance();
 
+        SkyblockProfile profile = ProfileManager.getProfile(player);
+        boolean lostGodPotion = false;
+        if (profile.hasGodPotionActive()) {
+            if (profile.isSandboxMode()) {
+                PlayerBuffManager.syncVanillaEffects(player, profile);
+            } else {
+                profile.setGodPotionRemainingTicks(0L);
+                StatPipeline.invalidate(player.getUUID());
+                lostGodPotion = true;
+            }
+        }
+
         IslandId island = IslandId.fromDimension(level.dimension());
         if (island != null) {
             WarpPoint spawn = IslandRegistry.getDefaultWarp(island);
@@ -110,6 +125,10 @@ public final class PlayerDeathHandler {
                         .append(Component.literal("You died.").withStyle(ChatFormatting.GRAY));
 
         player.sendSystemMessage(msg);
+        if (lostGodPotion) {
+            player.sendSystemMessage(Component.literal("Your God Potion effects were lost upon death!")
+                    .withStyle(ChatFormatting.RED));
+        }
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1.0f, 0.8f);
 
         for (Consumer<ServerPlayer> listener : LISTENERS) {

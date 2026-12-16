@@ -201,13 +201,15 @@ public final class DevCommands {
             return 1;
         }
         for (PlayerBuffManager.ActiveEffect effect : effects) {
+            String suffix = effect.enabled() ? "" : " [DISABLED]";
             player.sendSystemMessage(Component.literal(String.format(
                     Locale.ROOT,
-                    " %s (%s): %s (%d ticks)",
+                    " %s (%s): %s (%d ticks)%s",
                     effect.displayName(), effect.id(),
                     TabListManager.formatEffectDuration(effect.remainingTicks()),
-                    effect.remainingTicks()
-            )).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    effect.remainingTicks(),
+                    suffix
+            )).withStyle(effect.enabled() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
         }
         return 1;
     }

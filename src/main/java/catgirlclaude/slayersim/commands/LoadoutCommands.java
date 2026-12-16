@@ -18,6 +18,7 @@ import catgirlclaude.slayersim.pets.PetRegistry;
 import catgirlclaude.slayersim.pets.PetType;
 import catgirlclaude.slayersim.stats.StatPipeline;
 import catgirlclaude.slayersim.ui.menu.AccessoryBagGui;
+import catgirlclaude.slayersim.ui.menu.ActiveEffectsGui;
 import catgirlclaude.slayersim.ui.menu.BagsGui;
 import catgirlclaude.slayersim.ui.menu.BoosterCookieGui;
 import catgirlclaude.slayersim.ui.menu.EquipmentGui;
@@ -172,6 +173,14 @@ public final class LoadoutCommands {
             dispatcher.register(Commands.literal(cookieAlias)
                     .executes(ctx -> {
                         BoosterCookieGui.open(ctx.getSource().getPlayerOrException(), false);
+                        return 1;
+                    }));
+        }
+
+        for (String effectsAlias : List.of("effects", "potions")) {
+            dispatcher.register(Commands.literal(effectsAlias)
+                    .executes(ctx -> {
+                        ActiveEffectsGui.open(ctx.getSource().getPlayerOrException(), 0, false);
                         return 1;
                     }));
         }

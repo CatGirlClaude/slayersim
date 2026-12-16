@@ -66,8 +66,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -247,13 +245,12 @@ public class Slayersim implements ModInitializer {
                 SkyblockProfile profile = ProfileManager.getProfile(player);
                 if (profile.tickGodPotion()) {
                     StatPipeline.invalidate(player.getUUID());
+                    PlayerBuffManager.syncVanillaEffects(player, profile);
                     player.sendSystemMessage(Component.literal("Your God Potion effects have worn off!")
                             .withStyle(ChatFormatting.YELLOW));
                 }
-                if (tick % 20L == 0L && profile.hasGodPotionActive()) {
-                    player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, false));
-                    player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 300, 0, true, false, false));
-                    player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 300, 0, true, false, false));
+                if (tick % 20L == 0L) {
+                    PlayerBuffManager.syncVanillaEffects(player, profile);
                 }
                 StatBlock stats = StatPipeline.getStats(player);
                 ItemLoreBuilder.syncIfProgressionChanged(player, profile);

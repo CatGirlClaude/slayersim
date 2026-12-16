@@ -8,6 +8,8 @@ import catgirlclaude.slayersim.items.ItemData;
 import catgirlclaude.slayersim.items.Rarity;
 import catgirlclaude.slayersim.items.SkyblockItem;
 import catgirlclaude.slayersim.pets.PetStatCalculator;
+import catgirlclaude.slayersim.stats.PlayerBuffManager;
+import catgirlclaude.slayersim.stats.PlayerVitals;
 import catgirlclaude.slayersim.stats.SkillType;
 import catgirlclaude.slayersim.stats.StatBlock;
 import catgirlclaude.slayersim.stats.StatPipeline;
@@ -23,13 +25,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Hypixel SkyBlock God Potion ({@code GOD_POTION_2}) — grants combat/gathering/misc stat buffs
- * plus ambient Fire Resistance, Night Vision, and Water Breathing. Duration scales with Alchemy
- * skill level (+2% per level up to Lv 50) and the player's highest-level Legendary Parrot Pet
- * (+0.2% per level).
+ * Hypixel SkyBlock God Potion ({@code GOD_POTION_2}) — grants 31 positive potion effects
+ * for 12h base duration, scaling with Alchemy (+2% per level up to Lv 50) and the player's
+ * highest-level Legendary Parrot Pet (+0.2% per level).
  */
 public final class GodPotionItem implements SkyblockItem, AbilityItem {
 
@@ -43,10 +46,7 @@ public final class GodPotionItem implements SkyblockItem, AbilityItem {
             0,
             10,
             0,
-            List.of(
-                    MenuIcons.plain("Consume this potion to gain a", ChatFormatting.GRAY),
-                    MenuIcons.plain("massive boost to your stats!", ChatFormatting.GRAY)
-            )
+            List.of()
     );
 
     @Override
@@ -80,6 +80,11 @@ public final class GodPotionItem implements SkyblockItem, AbilityItem {
     }
 
     @Override
+    public String getCategorySubtitle() {
+        return "";
+    }
+
+    @Override
     public boolean isStackable() {
         return false;
     }
@@ -107,19 +112,85 @@ public final class GodPotionItem implements SkyblockItem, AbilityItem {
     }
 
     @Override
+    public boolean renderAbilitiesInLore() {
+        return false;
+    }
+
+    @Override
+    public boolean hasProfileDependentLore() {
+        return true;
+    }
+
+    @Override
     public List<Component> getExtraLore(ItemData data) {
-        return List.of(
-                MenuIcons.plain("Grants a huge bundle of positive", ChatFormatting.GRAY),
-                MenuIcons.plain("potion effects for 12+ hours.", ChatFormatting.GRAY),
-                Component.empty(),
-                MenuIcons.line(
-                        MenuIcons.text("Duration scales with ", ChatFormatting.GRAY),
-                        MenuIcons.text("Alchemy", ChatFormatting.GREEN),
-                        MenuIcons.text(" & ", ChatFormatting.GRAY),
-                        MenuIcons.text("Parrot Pet", ChatFormatting.GOLD),
-                        MenuIcons.text(".", ChatFormatting.GRAY)
-                )
-        );
+        return getExtraLore(data, null);
+    }
+
+    @Override
+    public List<Component> getExtraLore(ItemData data, SkyblockProfile profile) {
+        int alchemyLevel = profile != null ? Math.clamp(profile.getSkillLevel(SkillType.ALCHEMY), 0, 50) : 0;
+        double parrotMult = profile != null ? PetStatCalculator.getGodPotionParrotMultiplier(profile) : 1.0;
+        long totalTicks = computeDurationTicks(alchemyLevel, parrotMult);
+        long alchemyTicks = Math.round(BASE_DURATION_TICKS * (0.02 * alchemyLevel));
+
+        List<Component> lore = new ArrayList<>();
+        lore.add(MenuIcons.plain("Consume this potion to receive an", ChatFormatting.GRAY));
+        lore.add(MenuIcons.line(
+                MenuIcons.text("assortment of positive ", ChatFormatting.GRAY),
+                MenuIcons.text("potion effects", ChatFormatting.LIGHT_PURPLE),
+                MenuIcons.text("!", ChatFormatting.GRAY)
+        ));
+        lore.add(Component.empty());
+        lore.add(MenuIcons.line(
+                MenuIcons.text("Duration: ", ChatFormatting.GRAY),
+                MenuIcons.text(formatGodPotionDuration(totalTicks), ChatFormatting.GREEN)
+        ));
+        lore.add(MenuIcons.line(
+                MenuIcons.text("  +12h ", ChatFormatting.GREEN),
+                MenuIcons.text("Default", ChatFormatting.GRAY)
+        ));
+        if (alchemyLevel > 0) {
+            lore.add(MenuIcons.line(
+                    MenuIcons.text("  +" + formatGodPotionDuration(alchemyTicks) + " ", ChatFormatting.GREEN),
+                    MenuIcons.text("Alchemy Level", ChatFormatting.AQUA)
+            ));
+        }
+        if (parrotMult > 1.0001) {
+            lore.add(MenuIcons.line(
+                    MenuIcons.text("  " + formatParrotMultiplier(parrotMult) + " ", ChatFormatting.GREEN),
+                    MenuIcons.text("Parrot Pet", ChatFormatting.GOLD)
+            ));
+        }
+        lore.add(Component.empty());
+        lore.add(MenuIcons.plain("The duration of God Potions can be stacked!", ChatFormatting.GRAY));
+        lore.add(Component.empty());
+        lore.add(MenuIcons.plain("Right-click to consume!", ChatFormatting.YELLOW));
+        return lore;
+    }
+
+    public static String formatGodPotionDuration(long ticks) {
+        long totalMinutes = Math.round(Math.max(0L, ticks) / 1200.0);
+        long hours = totalMinutes / 60L;
+        long minutes = totalMinutes % 60L;
+        if (hours > 0L && minutes > 0L) {
+            return hours + "h " + minutes + "m";
+        }
+        if (hours > 0L) {
+            return hours + "h";
+        }
+        return minutes + "m";
+    }
+
+    public static String formatParrotMultiplier(double multiplier) {
+        String s = String.format(Locale.ROOT, "%.3f", multiplier);
+        int end = s.length();
+        while (end > 0 && s.charAt(end - 1) == '0') {
+            end--;
+        }
+        if (end > 0 && s.charAt(end - 1) == '.') {
+            end--;
+        }
+        return "x" + s.substring(0, end);
     }
 
     /**
@@ -144,6 +215,14 @@ public final class GodPotionItem implements SkyblockItem, AbilityItem {
         player.getInventory().setChanged();
         player.inventoryMenu.sendAllDataToRemote();
         StatPipeline.invalidate(player.getUUID());
+        PlayerBuffManager.syncVanillaEffects(player, profile);
+
+        double absorption = PlayerBuffManager.getConsumeAbsorptionAmount(profile);
+        if (absorption > 0.0) {
+            StatBlock stats = StatPipeline.getStats(player);
+            PlayerVitals.State vitals = PlayerVitals.getOrCreate(player, stats);
+            vitals.setAbsorption(Math.max(vitals.getAbsorption(), absorption));
+        }
 
         player.level().playSound(
                 null,

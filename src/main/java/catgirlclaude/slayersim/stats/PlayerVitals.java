@@ -65,7 +65,16 @@ public final class PlayerVitals {
      * always floored to an integer.
      */
     public static int computeNaturalManaRegen(int maxMana, double multiplier) {
-        return (int) Math.floor(Math.max(0, maxMana) * 0.02 * Math.max(0.0, multiplier));
+        return computeNaturalManaRegen(maxMana, multiplier, 0.0);
+    }
+
+    /**
+     * Natural Mana Regeneration every 1 second (20 ticks): 2% of Max Mana scaled by {@code multiplier}
+     * plus {@code flatBonusPerSecond} (e.g., Mana VIII potion), floored to an integer.
+     */
+    public static int computeNaturalManaRegen(int maxMana, double multiplier, double flatBonusPerSecond) {
+        return (int) Math.floor(Math.max(0, maxMana) * 0.02 * Math.max(0.0, multiplier)
+                + Math.max(0.0, flatBonusPerSecond));
     }
 
     /**
@@ -153,7 +162,8 @@ public final class PlayerVitals {
         SkyblockProfile profile = ProfileManager.getProfile(player);
         if (state.tickCounter % 20 == 0) {
             double manaMult = PetCombatHooks.getManaRegenMultiplier(profile);
-            state.restoreMana(computeNaturalManaRegen(maxMana, manaMult), maxMana);
+            double flatManaBonus = PlayerBuffManager.getBonusManaRegenPerSecond(profile);
+            state.restoreMana(computeNaturalManaRegen(maxMana, manaMult, flatManaBonus), maxMana);
         }
 
         // Health regenerates every 40 ticks (2s)
